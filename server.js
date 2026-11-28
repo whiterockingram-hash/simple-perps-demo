@@ -154,13 +154,14 @@ const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_US
   builder: BUILDER, builderFee: BUILDER_FEE, checkLocation, isBlockedPlace });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
 const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'og.png']);
 
 function serveFile(req, res) {
   let name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
-  if (!PUBLIC.has(name)) name = 'index.html'; // only the app's own files are served
+  // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
+  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name)) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
