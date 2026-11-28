@@ -186,10 +186,12 @@
     background:radial-gradient(120% 60% at 50% -10%,#2a1f3d 0%,var(--ink) 55%) fixed,var(--ink)}
   :focus-visible{outline:3px solid var(--tendie);outline-offset:2px}
   .pos{color:var(--lime)} .neg{color:var(--red)}
-  header h1{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:-.3px;white-space:nowrap}
+  header h1{font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:-.3px;white-space:nowrap;line-height:1}
   header .wallet{padding:8px 12px}
   header .left{gap:10px}
-  .logo{width:38px;height:38px;border-radius:50%;border:2px solid var(--sticker);box-shadow:2px 2px 0 #000;flex:0 0 auto}
+  .logo{width:68px;height:68px;border-radius:50%;border:3px solid var(--sticker);box-shadow:3px 3px 0 #000;flex:0 0 auto;transform:rotate(-6deg)}
+  .brandtxt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .brandtxt .badge{margin-left:2px}
   .badge{background:var(--tendie);color:var(--ink);font-family:var(--display);font-weight:400;font-size:10px;letter-spacing:.5px;
     border:2px solid #000;box-shadow:2px 2px 0 #000;transform:rotate(-5deg);padding:3px 8px;border-radius:8px}
   .badge.live{background:var(--lime);color:var(--ink)}
@@ -272,7 +274,7 @@
 </style>
 </head>
 <body>
-  <header><div class="left"><img src="mascot.png" class="logo" alt=""><h1>Simple Perps</h1><span class="badge" id="netBadge">TESTNET</span></div><button class="wallet" id="connect">Connect</button></header>
+  <header><div class="left"><img src="mascot.png" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><span class="badge" id="netBadge">TESTNET</span></div></div><button class="wallet" id="connect">Connect</button></header>
 
   <div class="banner" id="banner"></div>
 
