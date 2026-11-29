@@ -133,6 +133,49 @@ const t = async (name, fn) => { try { await fn(); console.log('ok  ', name); } c
     assert.ok(calls.some(c => c.url.endsWith('/me/messages') && c.body.recipient.comment_id === 'w1'));
   });
 
+  await t('connect flow: code -> stored token, Facebook-style token uses graph.facebook.com', async () => {
+    const calls2 = [];
+    const f2 = async (url, init = {}) => {
+      calls2.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+      const ok = j => ({ ok: true, status: 200, json: async () => j });
+      if (url.includes('/oauth/access_token')) return ok({ access_token: 'EAAfake' });
+      if (url.includes('17841464987250407?fields')) return ok({ id: '17841464987250407', username: 'simpleperps' });
+      if (url.includes('/media')) return ok({ data: [] });
+      return ok({ id: 'x' });
+    };
+    await q(`DELETE FROM ig_state`);
+    const env2 = { IG_APP_SECRET: 'sec', IG_VERIFY_TOKEN: 'vt' };
+    const b2 = createIgBot({ env: env2, q, fetch: f2, log: () => {} });
+    await b2.start();
+    const mkRes = () => { const r = { code: 0, body: '', headers: {} }; r.writeHead = (c, h) => { r.code = c; r.headers = h || {}; }; r.end = b => { r.body = b || ''; }; return r; };
+    const send = (res, code, body) => { res.writeHead(code); res.end(JSON.stringify(body)); };
+    let res = mkRes();
+    await b2.route({ method: 'GET', headers: {} }, res, new URL('http://x/api/ig/connect?key=nope'), { send });
+    assert.strictEqual(res.code, 403);
+    res = mkRes();
+    await b2.route({ method: 'GET', headers: {} }, res, new URL('http://x/api/ig/connect?key=vt'), { send });
+    assert.strictEqual(res.code, 302);
+    assert.ok(res.headers.Location.startsWith('https://www.facebook.com/dialog/oauth?client_id=2138537743427538'));
+    res = mkRes();
+    await b2.route({ method: 'GET', headers: {} }, res, new URL('http://x/api/ig/callback?code=abc&state=bad'), { send });
+    assert.strictEqual(res.code, 403);
+    res = mkRes();
+    await b2.route({ method: 'GET', headers: {} }, res, new URL('http://x/api/ig/callback?code=abc&state=vt'), { send });
+    assert.strictEqual(res.code, 200, res.body);
+    assert.ok(!res.body.includes('EAAfake'), 'token never shown on the page');
+    const [row] = await q(`SELECT v FROM ig_state WHERE k='token'`);
+    assert.strictEqual(row.v, 'EAAfake');
+    assert.strictEqual(await b2.handle({ id: 'fb1', text: 'APE', fromId: '5', username: 'bob' }), 'sent');
+    const dm = calls2.find(c => c.url.endsWith('/messages'));
+    assert.strictEqual(dm.url, 'https://graph.facebook.com/v21.0/17841464987250407/messages');
+    // a fresh bot picks the stored token up from the database
+    const b3 = createIgBot({ env: env2, q, fetch: f2, log: () => {} });
+    await b3.setup();
+    res = mkRes();
+    await b3.route({ method: 'GET', headers: {} }, res, new URL('http://x/api/ig/status'), { send });
+    assert.strictEqual(JSON.parse(res.body).on, true);
+  });
+
   await pool.end();
   done();
 })();

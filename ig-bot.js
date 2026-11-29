@@ -9,16 +9,22 @@
 //      and answers comments that came in before the bot was switched on)
 //
 // Settings (Render → Environment). The bot stays off until IG_ACCESS_TOKEN is set.
-//   IG_ACCESS_TOKEN   long-lived Instagram token for @simpleperps (refreshed automatically)
+//   IG_ACCESS_TOKEN   optional: a token for @simpleperps. Normally not needed: open
+//                     /api/ig/connect?key=<IG_VERIFY_TOKEN>, log in as @simpleperps, and the site
+//                     stores the token in the database itself (nobody has to copy it)
 //   IG_APP_SECRET     Meta app secret, used to check webhook signatures
 //   IG_VERIFY_TOKEN   any secret string; the same one goes in the Meta app's webhook settings
 //   IG_BOT_ENABLED    set to "off" to pause the bot without removing the token
 //   IG_KEYWORD        trigger word (default APE)
+//   IG_APP_ID, IG_USER_ID, IG_CONFIG_ID   Meta app id, @simpleperps id, login configuration id
 //   IG_DM_TEXT / IG_REPLY_TEXT   override the message texts
 
 const crypto = require('crypto');
 
-const GRAPH = 'https://graph.instagram.com/v21.0';
+const IG_GRAPH = 'https://graph.instagram.com/v21.0';
+const FB_GRAPH = 'https://graph.facebook.com/v21.0';
+const APP_ID_DEFAULT = '2138537743427538';      // Simple Perps Bot (Meta app)
+const IG_USER_ID_DEFAULT = '17841464987250407'; // @simpleperps
 const DAY = 86400e3;
 
 const DEFAULT_DM = `🦍 Welcome, ape! Here's your link: https://simpleperps.com
@@ -62,6 +68,12 @@ function createIgBot(opts = {}) {
   const replyText = env.IG_REPLY_TEXT || DEFAULT_REPLY;
   let token = env.IG_ACCESS_TOKEN || '';
   const on = () => !!token && env.IG_BOT_ENABLED !== 'off';
+  const appId = env.IG_APP_ID || APP_ID_DEFAULT;
+  const igUserId = env.IG_USER_ID || IG_USER_ID_DEFAULT;
+  // Facebook-issued tokens (newer Meta apps, "Unified login") start with EAA and use graph.facebook.com
+  const isFb = () => token.startsWith('EAA');
+  const acct = () => isFb() ? igUserId : 'me';
+  const callbackUrl = env.IG_CALLBACK_URL || 'https://simpleperps.com/api/ig/callback';
 
   let q = opts.q || null;
   if (!q && env.DATABASE_URL) {
@@ -76,7 +88,7 @@ function createIgBot(opts = {}) {
   const stats = { handled: 0, failed: 0, lastError: '' };
 
   async function graph(path, { method = 'GET', body } = {}) {
-    const r = await fetchFn(`${GRAPH}/${path}`, {
+    const r = await fetchFn(`${isFb() ? FB_GRAPH : IG_GRAPH}/${path}`, {
       method, signal: AbortSignal.timeout(15000),
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
@@ -116,7 +128,7 @@ function createIgBot(opts = {}) {
     const alreadyReplied = claimed[0].reply_ok;
     let dmOk = false, replyOk = false, err = '';
     try {
-      await graph('me/messages', { method: 'POST', body: { recipient: { comment_id: c.id }, message: { text: dmText } } });
+      await graph(`${acct()}/messages`, { method: 'POST', body: { recipient: { comment_id: c.id }, message: { text: dmText } } });
       dmOk = true;
     } catch (e) { err = 'dm: ' + e.message; }
     // only say "Sent you a DM" once the DM actually went out
@@ -137,7 +149,7 @@ function createIgBot(opts = {}) {
   async function sweep() {
     if (!on() || !q) return { checked: 0 };
     const since = Math.floor((Date.now() - 7 * DAY) / 1000);
-    const media = await graph(`me/media?fields=id,timestamp&limit=50&since=${since}`);
+    const media = await graph(`${acct()}/media?fields=id,timestamp&limit=50&since=${since}`);
     let checked = 0;
     for (const m of media.data || []) {
       let after = '';
@@ -157,7 +169,7 @@ function createIgBot(opts = {}) {
 
   // Long-lived tokens last 60 days; refresh once a week and keep the new one in the database
   async function refreshToken() {
-    if (!token || !q) return;
+    if (!token || !q || isFb()) return; // Facebook system-user tokens don't expire
     const [row] = await q(`SELECT updated_at FROM ig_state WHERE k='token'`);
     if (row && Date.now() - new Date(row.updated_at).getTime() < 7 * DAY) return;
     const r = await fetchFn(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`,
@@ -169,19 +181,54 @@ function createIgBot(opts = {}) {
     log('ig bot: token refreshed');
   }
 
+  async function whoAmI() {
+    try {
+      const me = isFb() ? await graph(`${igUserId}?fields=id,username`) : await graph('me?fields=user_id,username');
+      selfId = String(me.user_id || me.id || ''); stats.username = me.username || '';
+    } catch (e) { log('ig bot: ' + e.message); }
+  }
+
+  let ticking = false;
   async function start() {
-    if (!token) { log('Instagram bot off (no IG_ACCESS_TOKEN)'); return; }
     if (!q) { log('Instagram bot off (no DATABASE_URL)'); return; }
     await setup();
-    try { selfId = String((await graph('me?fields=user_id,username')).user_id || ''); } catch (e) { log('ig bot: ' + e.message); }
+    if (ticking) return;
+    ticking = true;
+    if (token) await whoAmI();
     const tick = async () => {
+      if (!on()) return;
       try { await refreshToken(); } catch (e) { log('ig bot: ' + e.message); }
       try { await sweep(); } catch (e) { stats.lastError = e.message; log('ig bot sweep: ' + e.message); }
     };
     tick();
     setInterval(tick, 15 * 60e3).unref();
-    log(`Instagram bot on (keyword ${keyword})`);
+    log(token ? `Instagram bot on (keyword ${keyword})` : 'Instagram bot waiting for @simpleperps to connect');
+    startTick = tick;
   }
+  let startTick = null;
+
+  // Swap the login code Meta sends back for a token, and keep it in the database
+  async function connect(code) {
+    const u = `${FB_GRAPH}/oauth/access_token?client_id=${appId}&client_secret=${encodeURIComponent(env.IG_APP_SECRET || '')}`
+      + `&redirect_uri=${encodeURIComponent(callbackUrl)}&code=${encodeURIComponent(code)}`;
+    const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.access_token) throw new Error(j.error?.message || 'Meta did not return a token');
+    token = j.access_token;
+    await q(`INSERT INTO ig_state (k, v) VALUES ('token', $1) ON CONFLICT (k) DO UPDATE SET v=$1, updated_at=now()`, [token]);
+    await whoAmI();
+    log(`ig bot: connected as @${stats.username || '?'}`);
+    if (startTick) startTick();
+  }
+
+  const page = (res, code, title, text) => {
+    res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>`
+      + `<body style="background:#0E0B15;color:#F7F4FF;font:18px system-ui;padding:40px 16px;max-width:560px;margin:auto">`
+      + `<h1 style="font-size:28px">${title}</h1><p>${text}</p></body>`);
+  };
+  const keyOk = k => !!env.IG_VERIFY_TOKEN && typeof k === 'string' && k.length === env.IG_VERIFY_TOKEN.length
+    && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(env.IG_VERIFY_TOKEN));
 
   const readRaw = req => new Promise((ok, fail) => {
     let d = ''; req.on('data', c => { d += c; if (d.length > 1e6) req.destroy(); });
@@ -189,6 +236,30 @@ function createIgBot(opts = {}) {
   });
 
   async function route(req, res, url, { send }) {
+    // Step 1 of connecting: /api/ig/connect?key=<IG_VERIFY_TOKEN> sends you to Meta's login
+    if (url.pathname === '/api/ig/connect') {
+      if (!keyOk(url.searchParams.get('key'))) { page(res, 403, 'Not allowed', 'This link needs the right key.'); return true; }
+      const loginUrl = `https://www.facebook.com/dialog/oauth?client_id=${appId}`
+        + `&config_id=${env.IG_CONFIG_ID || '1217715290924084'}&response_type=code&override_default_response_type=true`
+        + `&redirect_uri=${encodeURIComponent(callbackUrl)}&state=${encodeURIComponent(env.IG_VERIFY_TOKEN)}`;
+      res.writeHead(302, { Location: loginUrl }); res.end(); return true;
+    }
+    // Step 2: Meta sends the browser back here with a code
+    if (url.pathname === '/api/ig/callback') {
+      const p = url.searchParams;
+      if (!keyOk(p.get('state'))) { page(res, 403, 'Not allowed', 'Start from the connect link.'); return true; }
+      if (!p.get('code')) { page(res, 400, 'Not connected', p.get('error_description') || 'Meta did not send a login code.'); return true; }
+      if (!q) { page(res, 500, 'Not connected', 'The database is off.'); return true; }
+      try {
+        await connect(p.get('code'));
+        page(res, 200, 'Connected ✓', `The comment bot is now running for @${stats.username || 'simpleperps'}. You can close this page.`);
+      } catch (e) { page(res, 500, 'Not connected', String(e.message).replace(/[<>&]/g, '')); }
+      return true;
+    }
+    if (url.pathname === '/api/ig/status') {
+      send(res, 200, { on: on(), account: stats.username || null, sent: stats.handled, failed: stats.failed });
+      return true;
+    }
     if (url.pathname !== '/api/ig/webhook') return false;
     if (req.method === 'GET') {
       const p = url.searchParams;
@@ -206,7 +277,7 @@ function createIgBot(opts = {}) {
     return true;
   }
 
-  return { start, route, handle, sweep, setup, stats, isTrigger };
+  return { start, route, handle, sweep, setup, stats, isTrigger, connect };
 }
 
 module.exports = { createIgBot, verifySignature, commentsFromWebhook, matcher };
