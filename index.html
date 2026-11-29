@@ -422,6 +422,11 @@
     .wcard .wn,.wcard .wc{font-size:11px}
     .wedit{margin-left:auto;padding:4px 10px;font-size:12px}
   }
+  /* Pro page: slightly bigger text on the followed-market cards */
+  body.pro .wcard .wn,body.pro .wcard .wc{font-size:13.5px}
+  body.pro .wcard .wp{font-size:18px}
+  body.pro .wsum{font-size:13.5px} body.pro .wsum b{font-size:18px}
+  @media (max-width:640px){ body.pro .wcard .wn,body.pro .wcard .wc{font-size:12.5px} body.pro .wcard .wp{font-size:14px} }
   /* Opening splash: the ape face big, then it flies into the header */
   #splash{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease .45s;animation:splashSafety .3s ease 3.2s forwards}
   @keyframes splashSafety{to{opacity:0;visibility:hidden;pointer-events:none}}
