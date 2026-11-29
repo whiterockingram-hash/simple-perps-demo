@@ -398,7 +398,7 @@
   .wsum{display:flex;flex-direction:column;justify-content:center;padding:6px 12px;border-radius:14px;background:var(--deep);border:2px solid var(--line);font-size:12px;color:var(--mute);min-width:92px}
   .wsum b{font-family:var(--display);font-weight:400;font-size:15px;color:var(--sticker)}
   .wsum .pos,.wsum .neg{font-weight:800}
-  .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;flex:1;min-width:0}
+  .wcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;flex:1;min-width:0}
   .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border-radius:14px;border:2px solid var(--line);background:var(--dusk);color:var(--sticker);font:inherit;text-align:left;cursor:pointer;box-shadow:3px 3px 0 #000;min-width:0}
   .wcard:hover{border-color:var(--mute)}
   .wcard.on{border-color:var(--tendie)}
@@ -463,6 +463,7 @@
     <div id="posBox"></div>
     <button class="big plain" id="closeBtn">Close position</button>
     <button class="big plain" id="sharePosBtn" style="display:none">📸 Share this trade</button>
+    <button class="big plain" id="shareAcctBtn">🦍 Share my account</button>
     <div class="note" id="resNote"></div>
   </div>
   </div>
@@ -568,6 +569,18 @@
   </div>
 
   <!-- Trader profile -->
+  <div class="modal" id="acctModal" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+    <div class="box">
+      <button class="x" id="acctX" aria-label="Close">✕</button>
+      <h2 id="acctTitle">Share my account</h2>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Numbers come straight from your Hyperliquid account right now. They can't be edited.</p>
+      <img id="acctImg" alt="Preview of your account card" style="width:100%;border-radius:16px;border:2px solid var(--line);display:block;min-height:120px">
+      <label class="chk"><input type="checkbox" id="acctUsd" checked> Show dollar amounts</label>
+      <label class="chk"><input type="checkbox" id="acctAddr"> Show my wallet (lets anyone check it on Hyperliquid)</label>
+      <button class="big blue" id="acctGo" style="width:100%">Share</button>
+    </div>
+  </div>
+
   <div class="modal" id="profModal">
     <div class="box">
       <button class="x" id="profX" aria-label="Close">✕</button>
@@ -1720,6 +1733,102 @@
     } catch (e) { if (e.name !== 'AbortError') toast('Could not make the image: ' + e.message); }
   }
   $('sharePosBtn').onclick = () => curPos && shareTrade({ ...curPos, nickname: mine.leader?.nickname || mine.nickname || 'anon ape' });
+
+
+  // ---- Share my account: one card with account value, unrealized P&L and every open position ----
+  // Always pulled fresh from Hyperliquid for the connected wallet, never typed in.
+  const DEXES = ['', 'xyz', 'io'];
+  async function accountSnapshot() {
+    const states = await Promise.all(DEXES.map(d => post({ type: 'clearinghouseState', user, ...(d ? { dex: d } : {}) }).catch(() => null)));
+    let value = 0, upnl = 0, margin = 0; const positions = [];
+    states.forEach(st => {
+      if (!st) return;
+      value += Number(st.marginSummary?.accountValue) || 0;
+      for (const a of st.assetPositions || []) {
+        const p = a.position, pnl = Number(p.unrealizedPnl) || 0, used = Number(p.marginUsed) || 0;
+        upnl += pnl; margin += used;
+        positions.push({ coin: p.coin, side: Number(p.szi) > 0 ? 'long' : 'short', lev: Number(p.leverage?.value) || 1, roe: Number(p.returnOnEquity) * 100, pnl });
+      }
+    });
+    positions.sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+    return { value, upnl, upnlPct: margin ? upnl / margin * 100 : 0, positions, at: new Date() };
+  }
+  let acctSnap = null, acctBlob = null;
+  async function accountImage(sn, { usd, addr }) {
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), up = sn.upnl >= 0;
+    try { await Promise.all([document.fonts.load('400 100px "Dela Gothic One"'), document.fonts.load('700 40px "Bricolage Grotesque"')]); } catch {}
+    const D = sz => `400 ${sz}px "Dela Gothic One", system-ui, sans-serif`;
+    const B = (w, sz) => `${w} ${sz}px "Bricolage Grotesque", system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    const bg = g.createLinearGradient(0, 0, W * .4, H);
+    bg.addColorStop(0, '#1A1524'); bg.addColorStop(1, up ? '#0f3a12' : '#45091c');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.lineWidth = 10; g.strokeStyle = '#F7F4FF'; g.beginPath(); g.roundRect(30, 30, W - 60, H - 60, 48); g.stroke();
+    g.fillStyle = '#FFD23F'; g.font = D(34); g.fillText('Simple Perps', 90, 140);
+    g.fillStyle = '#F7F4FF'; g.font = D(54); g.fillText(`@${mine.leader?.nickname || mine.nickname || 'anon ape'}`, 90, 225);
+    g.fillStyle = '#A79FB8'; g.font = B(700, 34); g.fillText(usd ? 'Account value' : 'Unrealized P&L', 90, 320);
+    const fit = (txt, max, width) => { let sz = max; g.font = D(sz); while (g.measureText(txt).width > width && sz > 40) { sz -= 4; g.font = D(sz); } };
+    const big = usd ? money(sn.value) : `${up ? '+' : ''}${sn.upnlPct.toFixed(1)}%`;
+    fit(big, usd ? 150 : 170, W - 170);
+    g.fillStyle = usd ? '#F7F4FF' : up ? '#8CFF4A' : '#FF3B5C';
+    g.fillText(big, 80, usd ? 470 : 480);
+    if (usd) {
+      g.fillStyle = up ? '#8CFF4A' : '#FF3B5C';
+      const sub = `${up ? '+' : '−'}${money(Math.abs(sn.upnl))}  (${up ? '+' : ''}${sn.upnlPct.toFixed(1)}%)`;
+      fit(sub, 56, W - 180); g.fillText(sub, 90, 560);
+      g.fillStyle = '#A79FB8'; g.font = B(600, 28); g.fillText('unrealized P&L on open trades', 92, 602);
+    }
+    let y = 672;
+    g.fillStyle = '#A79FB8'; g.font = B(700, 32);
+    g.fillText(sn.positions.length ? `${sn.positions.length} open ${sn.positions.length === 1 ? 'trade' : 'trades'}` : 'No open trades right now', 90, y);
+    y += 30;
+    for (const p of sn.positions.slice(0, 5)) {
+      y += 80;
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.roundRect(80, y - 56, W - 160, 72, 18); g.fill();
+      g.fillStyle = '#F7F4FF'; g.font = D(40); g.fillText(label(p.coin), 104, y);
+      const sd = `${p.side === 'long' ? 'LONG' : 'SHORT'} ${Math.round(p.lev)}x`;
+      g.font = B(800, 30); g.fillStyle = p.side === 'long' ? '#8CFF4A' : '#FF3B5C'; g.fillText(sd, 400, y - 4);
+      g.textAlign = 'right'; g.font = D(40); g.fillStyle = p.roe >= 0 ? '#8CFF4A' : '#FF3B5C';
+      g.fillText(`${p.roe >= 0 ? '+' : ''}${p.roe.toFixed(1)}%${usd ? '' : ''}`, W - 104, y);
+      if (usd) { g.font = B(700, 26); g.fillStyle = '#D9D1E8'; g.fillText(`${p.pnl >= 0 ? '+' : '−'}${money(Math.abs(p.pnl))}`, W - 330, y - 4); }
+      g.textAlign = 'left';
+    }
+    if (sn.positions.length > 5) { g.fillStyle = '#A79FB8'; g.font = B(700, 28); g.fillText(`+ ${sn.positions.length - 5} more`, 92, y + 54); }
+    g.fillStyle = '#A79FB8'; g.font = B(600, 28);
+    const when = sn.at.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    g.fillText(`Live from Hyperliquid · ${when}${addr ? ` · ${user.slice(0, 6)}…${user.slice(-4)}` : ''}`, 90, H - 104);
+    g.fillText('simpleperps.com · not financial advice', 90, H - 64);
+    const m = await loadImg('mascot.png');
+    if (m) {
+      g.save(); g.translate(905, 175); g.rotate(.12);
+      g.fillStyle = '#000'; g.beginPath(); g.arc(8, 8, 104, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, 0, 104, 0, Math.PI * 2); g.fillStyle = '#F7F4FF'; g.fill();
+      g.beginPath(); g.arc(0, 0, 96, 0, Math.PI * 2); g.clip(); g.drawImage(m, -96, -96, 192, 192); g.restore();
+    }
+    return new Promise(ok => c.toBlob(ok, 'image/png'));
+  }
+  async function drawAcctPreview() {
+    if (!acctSnap) return;
+    acctBlob = await accountImage(acctSnap, { usd: $('acctUsd').checked, addr: $('acctAddr').checked });
+    const old = $('acctImg').src; $('acctImg').src = URL.createObjectURL(acctBlob); if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+  }
+  $('shareAcctBtn').onclick = async () => {
+    if (!user) return toast('Connect your wallet first');
+    $('acctModal').classList.add('show'); $('acctImg').removeAttribute('src'); $('acctGo').disabled = true;
+    try { acctSnap = await accountSnapshot(); await drawAcctPreview(); $('acctGo').disabled = false; }
+    catch (e) { toast('Could not load your account: ' + e.message); }
+  };
+  $('acctUsd').onchange = drawAcctPreview; $('acctAddr').onchange = drawAcctPreview;
+  $('acctX').onclick = () => $('acctModal').classList.remove('show');
+  $('acctGo').onclick = async () => {
+    if (!acctBlob) return;
+    const file = new File([acctBlob], 'simpleperps-account.png', { type: 'image/png' });
+    const text = `My Simple Perps account ${acctSnap.upnl >= 0 ? '🚀💎🙌' : '💀🧻'} simpleperps.com`;
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(acctBlob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Image saved'); }
+    } catch (e) { if (e.name !== 'AbortError') toast('Could not share: ' + e.message); }
+  };
 
   // One-tap copy: open the order sheet filled in like the leader's trade
   async function copyTrade(t) {
