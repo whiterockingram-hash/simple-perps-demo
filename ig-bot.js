@@ -5,7 +5,7 @@
 //
 // Two ways comments reach us:
 //   1. Instagram webhook (instant): POST /api/ig/webhook, set up in the Meta app
-//   2. A sweep every 15 minutes over the last 7 days of posts (catches anything the webhook missed,
+//   2. A sweep every 5 minutes over the last 7 days of posts (catches anything the webhook missed,
 //      and answers comments that came in before the bot was switched on)
 //
 // Settings (Render → Environment). The bot stays off until IG_ACCESS_TOKEN is set.
@@ -203,7 +203,7 @@ function createIgBot(opts = {}) {
       try { await sweep(); } catch (e) { stats.lastError = e.message; log('ig bot sweep: ' + e.message); }
     };
     tick();
-    setInterval(tick, 15 * 60e3).unref();
+    setInterval(tick, 5 * 60e3).unref();
     log(token ? `Instagram bot on (keyword ${keyword})` : 'Instagram bot waiting for @simpleperps to connect');
     startTick = tick;
   }
