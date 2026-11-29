@@ -189,7 +189,7 @@
   header h1{font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:-.3px;white-space:nowrap;line-height:1}
   header .wallet{padding:8px 12px}
   header .left{gap:10px}
-  .logo{width:68px;height:68px;border-radius:50%;border:3px solid var(--sticker);box-shadow:3px 3px 0 #000;flex:0 0 auto;transform:rotate(-6deg)}
+  .logo{width:84px;height:84px;border-radius:50%;border:3px solid var(--sticker);box-shadow:3px 3px 0 #000;flex:0 0 auto;transform:rotate(-6deg)}
   .brandtxt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
   .brandtxt .badge{margin-left:2px}
   .badge{background:var(--tendie);color:var(--ink);font-family:var(--display);font-weight:400;font-size:10px;letter-spacing:.5px;
@@ -422,10 +422,22 @@
     .wcard .wn,.wcard .wc{font-size:11px}
     .wedit{margin-left:auto;padding:4px 10px;font-size:12px}
   }
+  /* Opening splash: the ape face big, then it flies into the header */
+  #splash{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease .45s;animation:splashSafety .3s ease 3.2s forwards}
+  @keyframes splashSafety{to{opacity:0;visibility:hidden;pointer-events:none}}
+  #splash img{width:min(78vw,56vh);height:min(78vw,56vh);border-radius:50%;border:8px solid var(--sticker);box-shadow:12px 12px 0 #000;transform:rotate(-6deg);animation:apeIn .55s cubic-bezier(.2,1.4,.4,1) both;transition:transform .6s cubic-bezier(.6,0,.2,1)}
+  #splash .splashtxt{font-family:var(--display);font-size:clamp(30px,8vw,64px);color:var(--sticker);letter-spacing:-1px;transition:opacity .25s ease}
+  #splash.go{opacity:0;pointer-events:none}
+  #splash.go .splashtxt{opacity:0}
+  #splash.gone{display:none}
+  @keyframes apeIn{from{transform:rotate(-30deg) scale(.4);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){ #splash img{animation:none;transition:none} #splash{transition:opacity .2s ease} }
+  @media (max-width:420px){ .logo{width:76px;height:76px} }
 </style>
 </head>
 <body>
-  <header><div class="left"><img src="mascot.png" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><button class="wallet" id="connect">Connect</button></header>
+  <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
+  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><button class="wallet" id="connect">Connect</button></header>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
@@ -2384,6 +2396,28 @@
   document.addEventListener('visibilitychange', () => { if (!proOn) return; if (document.hidden) proDisconnect(); else proConnect(); });
   place();
 
+
+  // ---- Opening splash: big ape, then it flies into the header logo (once per visit; tap to skip) ----
+  (() => {
+    const sp = $('splash'), img = $('splashImg');
+    let seen = false; try { seen = sessionStorage.getItem('sp-splash') === '1'; sessionStorage.setItem('sp-splash', '1'); } catch {}
+    if (seen) { sp.classList.add('gone'); return; }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      const logo = document.querySelector('header .logo'), a = img.getBoundingClientRect(), b = logo.getBoundingClientRect();
+      if (!reduce && a.width && b.width) {
+        img.style.animation = 'none'; void img.offsetWidth; // let the fly-in transition take over from the pop-in
+        const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+        img.style.transform = `translate(${dx}px, ${dy}px) scale(${b.width / a.width}) rotate(-6deg)`;
+      }
+      sp.classList.add('go');
+      setTimeout(() => sp.classList.add('gone'), reduce ? 300 : 900);
+    };
+    sp.addEventListener('click', finish);
+    setTimeout(finish, reduce ? 700 : 1500);
+  })();
   { const v0 = new URLSearchParams(location.search).get('view'); if (v0 === 'board' || v0 === 'chat') setTimeout(() => setView(v0), 0); }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
