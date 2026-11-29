@@ -425,12 +425,12 @@
   /* Opening splash: the ape face big, then it flies into the header */
   #splash{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease .45s;animation:splashSafety .3s ease 3.2s forwards}
   @keyframes splashSafety{to{opacity:0;visibility:hidden;pointer-events:none}}
-  #splash img{width:min(78vw,56vh);height:min(78vw,56vh);border-radius:50%;border:8px solid var(--sticker);box-shadow:12px 12px 0 #000;transform:rotate(-6deg);animation:apeIn .55s cubic-bezier(.2,1.4,.4,1) both;transition:transform .6s cubic-bezier(.6,0,.2,1)}
+  #splash img{width:min(78vw,56vh);height:min(78vw,56vh);border-radius:50%;border:8px solid var(--sticker);box-shadow:12px 12px 0 #000;transform:rotate(-6deg);animation:apeIn .35s ease-out both;transition:transform .6s cubic-bezier(.6,0,.2,1)}
   #splash .splashtxt{font-family:var(--display);font-size:clamp(30px,8vw,64px);color:var(--sticker);letter-spacing:-1px;transition:opacity .25s ease}
   #splash.go{opacity:0;pointer-events:none}
   #splash.go .splashtxt{opacity:0}
   #splash.gone{display:none}
-  @keyframes apeIn{from{transform:rotate(-30deg) scale(.4);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+  @keyframes apeIn{from{transform:rotate(-6deg) scale(1.12);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){ #splash img{animation:none;transition:none} #splash{transition:opacity .2s ease} }
   @media (max-width:420px){ .logo{width:76px;height:76px} }
 </style>
