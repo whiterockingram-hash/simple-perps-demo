@@ -159,16 +159,17 @@ const igBot = createIgBot();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
-const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'og.png']);
+const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'og.png', 'privacy.html']);
 
 function serveFile(req, res) {
   let name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
+  if (name === 'privacy') name = 'privacy.html';
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name)) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
-      'Cache-Control': name === 'index.html' || name === 'sw.js' ? 'no-cache' : 'public, max-age=3600' });
+      'Cache-Control': name.endsWith('.html') || name === 'sw.js' ? 'no-cache' : 'public, max-age=3600' });
     res.end(buf);
   });
 }
