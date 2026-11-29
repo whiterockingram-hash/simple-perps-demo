@@ -1834,11 +1834,11 @@
     pos:    { title: 'Position' },
     chat:   { title: 'Trollbox', desk: true },
   };
-  const DEFAULT_ORDER = ['book', 'chart', 'order', 'depth', 'trades', 'pos', 'chat'];
+  const DEFAULT_ORDER = ['order', 'chart', 'book', 'depth', 'trades', 'pos', 'chat'];
   const ROW = 20, GAP = 14, MIN_W = 3, MAX_W = 12, MIN_H = 5, MAX_H = 48;
   // One-click starting points; people then drag and resize from there
   const PRESETS = {
-    centre:   { name: 'Chart centre', order: ['book', 'chart', 'order', 'depth', 'trades', 'pos', 'chat'],
+    centre:   { name: 'Chart centre', order: ['order', 'chart', 'book', 'depth', 'trades', 'pos', 'chat'],
       w: { book: 3, chart: 6, order: 3, depth: 6, trades: 3, pos: 6, chat: 3 }, h: { book: 24, chart: 16, order: 24, depth: 7, trades: 14, pos: 8, chat: 14 } },
     standard: { name: 'Standard', order: ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'],
       w: { chart: 8, order: 4, book: 4, depth: 4, trades: 4, pos: 8, chat: 4 }, h: { chart: 18, order: 18, book: 16, depth: 16, trades: 16, pos: 8, chat: 14 } },
