@@ -331,7 +331,7 @@
   .obtools button.on{background:var(--sticker);color:var(--ink)}
   /* depth chart */
   .depth{position:relative;height:220px}
-  @media (min-width:1100px){ body.pro .depth{height:340px} body.pro .tape{max-height:520px} }
+  
   .depth canvas{width:100%;height:100%;display:block}
   .depth .lbl{position:absolute;top:4px;font-size:11px;font-weight:700}
   /* recent trades */
@@ -345,24 +345,53 @@
   @keyframes tapeIn{from{background:rgba(255,210,63,.18)}to{background:transparent}}
   .wsdot{font-size:11px;color:var(--lime)} .wsdot.off{color:var(--mute)}
   /* docked order form (Pro desktop) */
-  .sheet.docked{position:static;transform:none;max-width:none;max-height:none;border:0;border-radius:0;background:transparent;padding:0;z-index:auto;transition:none;overflow:visible}
+  .sheet.docked{position:static;transform:none;max-width:none;margin:0;width:100%;max-height:none;border:0;border-radius:0;background:transparent;padding:0;z-index:auto;transition:none;overflow:visible}
   .sheet.docked .grab,.sheet.docked #sheetX{display:none}
   .sheet.docked .shead h2{font-size:16px}
   /* Pro on wide screens: free the page width, 12-column panel grid */
   @media (min-width:1100px){
     body.pro{max-width:1680px;padding-left:24px;padding-right:24px;padding-bottom:40px}
-    body.pro .progrid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;align-items:start}
-    body.pro .panel[data-w="3"]{grid-column:span 3} body.pro .panel[data-w="4"]{grid-column:span 4}
-    body.pro .panel[data-w="6"]{grid-column:span 6} body.pro .panel[data-w="8"]{grid-column:span 8}
-    body.pro .panel[data-w="12"]{grid-column:span 12}
+    body.pro .progrid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:20px;gap:14px;grid-auto-flow:dense;align-items:stretch}
+    body.pro .panel{overflow:hidden;position:relative}
+    body.pro .panel > .ph{cursor:grab;user-select:none;touch-action:none}
+    body.pro .panel.dragging{opacity:.55;outline:3px dashed var(--tendie);outline-offset:2px}
+    body.pro .panel.dragging > .ph{cursor:grabbing}
+    body.pro .panel > .pb{overflow:auto;display:flex;flex-direction:column}
+    body.pro .panel > .pb > *{flex:0 0 auto;width:100%}
+    body.pro .rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:3;
+      background:linear-gradient(135deg,transparent 50%,var(--mute) 50%,var(--mute) 58%,transparent 58%,transparent 70%,var(--mute) 70%,var(--mute) 78%,transparent 78%)}
+    body.pro .rz:hover{background:linear-gradient(135deg,transparent 50%,var(--tendie) 50%,var(--tendie) 58%,transparent 58%,transparent 70%,var(--tendie) 70%,var(--tendie) 78%,transparent 78%)}
+    body.pro .panel.collapsed .rz{display:none}
+    body.pro .panel.sizing::after{content:attr(data-size);position:absolute;right:28px;bottom:6px;background:var(--tendie);color:var(--ink);font-weight:800;font-size:12px;padding:2px 8px;border-radius:8px;border:2px solid #000}
+    /* fill the panel: chart, depth, tape and chat stretch to whatever size the panel is */
+    body.pro .panel[data-p="chart"] > .pb > .card{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+    body.pro .panel[data-p="chart"] #chart{flex:1 1 auto;height:auto;min-height:120px}
+    body.pro .panel[data-p="depth"] > .pb > .depth{flex:1 1 auto;height:auto;min-height:80px}
+    body.pro .panel[data-p="trades"] > .pb > .tape{flex:1 1 auto;max-height:none;min-height:0}
+    body.pro .panel[data-p="chat"] > .pb > .card{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+    body.pro .panel[data-p="chat"] .chatlist{flex:1 1 auto;height:auto;min-height:80px}
+    /* panels change their insides with their shape */
+    body.pro .ob.sbs .obcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    body.pro .ob.sbs .ask i{left:0;right:auto}
+    body.pro .ob.sbs .mid{margin-top:0}
+    body.pro .panel[data-p="trades"][data-shape="wide"] #tapeRows{column-count:2;column-gap:20px}
+    body.pro .panel[data-p="trades"][data-shape="wide"] #tapeRows .row{break-inside:avoid}
+    body.pro .panel[data-p="pos"][data-shape="wide"] #posBox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 28px}
+    body.pro .panel[data-p="pos"][data-shape="wide"] #acct{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+    body.pro .panel[data-p="pos"][data-shape="wide"] #acct > .poshead,body.pro .panel[data-p="pos"][data-shape="wide"] #acct > #posBox,
+    body.pro .panel[data-p="pos"][data-shape="wide"] #acct > #emptyBox,body.pro .panel[data-p="pos"][data-shape="wide"] #acct > .note{grid-column:1/-1}
+    body.pro .sheet.docked.split{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;align-items:start}
+    body.pro .sheet.docked.split > .shead,body.pro .sheet.docked.split > .side{grid-column:1/-1}
+    body.pro .sheet.docked.split .ocol2 > .sum{margin-top:0}
+    body.pro .panel[data-narrow="true"] .ob .hd span:last-child,body.pro .panel[data-narrow="true"] .ob .row span:last-child{display:none}
+    body.pro .panel[data-narrow="true"] .ob .hd,body.pro .panel[data-narrow="true"] .ob .row{grid-template-columns:1.2fr 1fr}
+    .layoutbar .presets{display:flex;gap:6px;align-items:center}
     body.pro .actionbar{display:none!important}
     body.pro #nav{max-width:520px}
     body.pro #nav button[data-v="chat"]{display:none}
-    body.pro .panel[data-p="chart"] #chart{height:440px}
-    body.pro .panel[data-p="chat"] .chatlist{height:360px}
     body.pro .toast{bottom:30px}
   }
-  @media (max-width:1099px){ .panel > .ph .wbtn{display:none} .layoutbar .wide{display:none} }
+  @media (max-width:1099px){ .panel > .ph .wbtn,.rz{display:none} .layoutbar .wide{display:none} }
   @media (prefers-reduced-motion: reduce){ .tape .row.new{animation:none} }
 </style>
 </head>
@@ -1795,17 +1824,28 @@
   // ================= Pro mode =================
   // One site, two layouts. Simple is the default. Pro adds a live order book, depth chart and trade tape,
   // and on wide screens turns the page into panels you can resize, collapse and reorder (saved per device).
+  // w = columns out of 12, h = rows of the desktop grid (one row is ROW px tall)
   const PANELS = {
-    chart:  { title: 'Chart',          w: 8 },
-    order:  { title: 'Order',          w: 4, desk: true },
-    book:   { title: 'Order book',     w: 4 },
-    depth:  { title: 'Depth',          w: 4 },
-    trades: { title: 'Recent trades',  w: 4 },
-    pos:    { title: 'Position',       w: 8 },
-    chat:   { title: 'Trollbox',       w: 4, desk: true },
+    chart:  { title: 'Chart' },
+    order:  { title: 'Order', desk: true },
+    book:   { title: 'Order book' },
+    depth:  { title: 'Depth' },
+    trades: { title: 'Recent trades' },
+    pos:    { title: 'Position' },
+    chat:   { title: 'Trollbox', desk: true },
   };
   const DEFAULT_ORDER = ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'];
-  const WIDTHS = [3, 4, 6, 8, 12];
+  const ROW = 20, GAP = 14, MIN_W = 3, MAX_W = 12, MIN_H = 5, MAX_H = 48;
+  // One-click starting points; people then drag and resize from there
+  const PRESETS = {
+    standard: { name: 'Standard', order: ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'],
+      w: { chart: 8, order: 4, book: 4, depth: 4, trades: 4, pos: 8, chat: 4 }, h: { chart: 18, order: 18, book: 16, depth: 16, trades: 16, pos: 8, chat: 14 } },
+    centre:   { name: 'Chart centre', order: ['book', 'chart', 'order', 'depth', 'trades', 'pos', 'chat'],
+      w: { book: 3, chart: 6, order: 3, depth: 6, trades: 3, pos: 6, chat: 3 }, h: { book: 24, chart: 16, order: 24, depth: 7, trades: 14, pos: 8, chat: 14 } },
+    scalper:  { name: 'Scalper', order: ['chart', 'book', 'trades', 'order', 'depth', 'pos', 'chat'],
+      w: { chart: 6, book: 3, trades: 3, order: 6, depth: 6, pos: 6, chat: 6 }, h: { chart: 14, book: 30, trades: 30, order: 16, depth: 10, pos: 8, chat: 12 } },
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wideMq = window.matchMedia('(min-width:1100px)');
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
                   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -1815,10 +1855,15 @@
     const saved = store.get('sp-layout', null);
     const order = (saved?.order || []).filter(id => PANELS[id]);
     for (const id of DEFAULT_ORDER) if (!order.includes(id)) order.push(id);
-    const w = {}, c = {};
-    for (const id of order) { w[id] = WIDTHS.includes(saved?.w?.[id]) ? saved.w[id] : PANELS[id].w; c[id] = !!saved?.c?.[id]; }
-    return { order, w, c };
+    const d = PRESETS.standard, w = {}, h = {}, c = {};
+    for (const id of order) {
+      w[id] = Number.isInteger(saved?.w?.[id]) ? clamp(saved.w[id], MIN_W, MAX_W) : d.w[id];
+      h[id] = Number.isInteger(saved?.h?.[id]) ? clamp(saved.h[id], MIN_H, MAX_H) : d.h[id];
+      c[id] = !!saved?.c?.[id];
+    }
+    return { order, w, h, c };
   }
+  const usePreset = key => { const pr = PRESETS[key]; layout = { order: [...pr.order], w: { ...pr.w }, h: { ...pr.h }, c: {} }; saveLayout(); arrange(); };
   const saveLayout = () => store.set('sp-layout', layout);
 
   // Where each moved piece lives in Simple mode, so it can go back exactly
@@ -1830,7 +1875,9 @@
   const grid = document.createElement('div'); grid.className = 'progrid'; grid.id = 'proGrid'; grid.style.display = 'none';
   $('tradeView').appendChild(grid);
   const bar = document.createElement('div'); bar.className = 'layoutbar'; bar.style.display = 'none';
-  bar.innerHTML = `<span class="wide">Use ↑ ↓ to move, ⇔ to resize, – to fold a panel.</span><button class="mini" id="layoutReset">Reset layout</button>`;
+  bar.innerHTML = `<span class="wide">Drag a panel by its title to move it. Drag the corner ◢ to resize. – folds it.</span>`
+    + `<span class="wide presets">Start from: ${Object.entries(PRESETS).map(([k, pr]) => `<button class="mini" data-preset="${k}">${pr.name}</button>`).join('')}</span>`
+    + `<button class="mini" id="layoutReset">Reset layout</button>`;
   $('tradeView').appendChild(bar);
   const panelEl = {};
   for (const id of DEFAULT_ORDER) {
@@ -1838,8 +1885,8 @@
     el.innerHTML = `<div class="ph"><h3>${PANELS[id].title}</h3>`
       + `<button class="wbtn" data-a="up" title="Move earlier" aria-label="Move ${PANELS[id].title} earlier">↑</button>`
       + `<button class="wbtn" data-a="down" title="Move later" aria-label="Move ${PANELS[id].title} later">↓</button>`
-      + `<button class="wbtn" data-a="size" title="Make wider or narrower" aria-label="Resize ${PANELS[id].title}">⇔</button>`
-      + `<button data-a="fold" title="Fold" aria-label="Fold ${PANELS[id].title}" aria-expanded="true">–</button></div><div class="pb"></div>`;
+      + `<button data-a="fold" title="Fold" aria-label="Fold ${PANELS[id].title}" aria-expanded="true">–</button></div><div class="pb"></div>`
+      + `<div class="rz" title="Drag to resize" aria-hidden="true"></div>`;
     panelEl[id] = el;
   }
   // new content: order book, depth chart, recent trades
@@ -1852,12 +1899,61 @@
     const id = btn.closest('.panel').dataset.p, a = btn.dataset.a, i = layout.order.indexOf(id);
     if (a === 'up' && i > 0) [layout.order[i - 1], layout.order[i]] = [layout.order[i], layout.order[i - 1]];
     if (a === 'down' && i < layout.order.length - 1) [layout.order[i + 1], layout.order[i]] = [layout.order[i], layout.order[i + 1]];
-    if (a === 'size') layout.w[id] = WIDTHS[(WIDTHS.indexOf(layout.w[id]) + 1) % WIDTHS.length];
     if (a === 'fold') layout.c[id] = !layout.c[id];
     saveLayout(); arrange();
     if (a === 'up' || a === 'down') panelEl[id].querySelector(`[data-a="${a}"]`).focus();
   };
-  $('layoutReset').onclick = () => { layout = { order: [...DEFAULT_ORDER], w: Object.fromEntries(DEFAULT_ORDER.map(k => [k, PANELS[k].w])), c: {} }; saveLayout(); arrange(); };
+  $('layoutReset').onclick = () => usePreset('standard');
+  bar.onclick = e => { const k = e.target.dataset.preset; if (k) usePreset(k); };
+
+  // ---- Drag to move (by the title bar) and drag the corner to resize: build it like Tetris ----
+  const colW = () => { const g = grid.getBoundingClientRect().width; return (g - GAP * 11) / 12; };
+  let drag = null;
+  grid.addEventListener('pointerdown', e => {
+    if (!(proOn && wideMq.matches) || e.button !== 0) return;
+    const panel = e.target.closest('.panel'); if (!panel) return;
+    const id = panel.dataset.p;
+    if (e.target.closest('.rz')) {
+      const r = panel.getBoundingClientRect();
+      drag = { kind: 'size', id, panel, x: e.clientX, y: e.clientY, w0: r.width, h0: r.height };
+    } else if (e.target.closest('.ph') && !e.target.closest('button')) {
+      drag = { kind: 'move', id, panel, x: e.clientX, y: e.clientY, moved: false };
+    } else return;
+    e.preventDefault();
+    panel.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (drag.kind === 'size') {
+      const cw = colW();
+      const w = clamp(Math.round((drag.w0 + (e.clientX - drag.x) + GAP) / (cw + GAP)), MIN_W, MAX_W);
+      const h = clamp(Math.round((drag.h0 + (e.clientY - drag.y) + GAP) / (ROW + GAP)), MIN_H, MAX_H);
+      if (w !== layout.w[drag.id] || h !== layout.h[drag.id]) { layout.w[drag.id] = w; layout.h[drag.id] = h; if (layout.c[drag.id]) layout.c[drag.id] = false; arrange(); }
+      drag.panel.dataset.size = `${w} × ${h}`;
+      drag.panel.classList.add('sizing');
+      return;
+    }
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.moved = true; drag.panel.classList.add('dragging');
+    // which panel is under the pointer? drop before it on its left/top half, after it on its right/bottom half
+    drag.panel.style.pointerEvents = 'none';
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('#proGrid .panel');
+    drag.panel.style.pointerEvents = '';
+    if (!over || over === drag.panel) return;
+    const r = over.getBoundingClientRect();
+    const after = (e.clientX - r.left) / r.width + (e.clientY - r.top) / r.height > 1;
+    const order = layout.order.filter(k => k !== drag.id);
+    let at = order.indexOf(over.dataset.p) + (after ? 1 : 0);
+    order.splice(at, 0, drag.id);
+    if (order.join() !== layout.order.join()) { layout.order = order; arrange(); saveLayout(); }
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    drag.panel.classList.remove('dragging', 'sizing'); delete drag.panel.dataset.size;
+    saveLayout(); drag = null; drawDepth();
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
   function arrange() {
     const desk = proOn && wideMq.matches;
@@ -1866,11 +1962,14 @@
       const show = proOn && (!PANELS[id].desk || desk) && (id !== 'pos' || acctEl.style.display !== 'none');
       el.style.display = show ? '' : 'none';
       el.dataset.w = layout.w[id];
+      el.style.gridColumn = desk ? `span ${layout.w[id]}` : '';
+      el.style.gridRow = desk ? `span ${layout.c[id] ? 2 : layout.h[id]}` : '';
       el.classList.toggle('collapsed', !!layout.c[id]);
       el.querySelector('[data-a="fold"]').textContent = layout.c[id] ? '+' : '–';
       el.querySelector('[data-a="fold"]').setAttribute('aria-expanded', String(!layout.c[id]));
-      grid.appendChild(el);
     }
+    const now = [...grid.children].map(e => e.dataset.p).join();
+    if (now !== layout.order.join()) for (const id of layout.order) grid.appendChild(panelEl[id]);
     if (desk) drawDepth();
   }
 
@@ -1896,6 +1995,7 @@
       if (view === 'chat') setView('trade');
     } else {
       sheetEl.classList.remove('docked'); sheetEl.setAttribute('aria-modal', 'true'); sheetEl.setAttribute('role', 'dialog');
+      if (typeof splitOrder === 'function') splitOrder(false);
       sendHome(sheetEl); sendHome(chatCardEl);
       if (view !== 'chat') stopChat();
     }
@@ -1956,9 +2056,20 @@
 
   const fmtSz = x => { const n = Number(x); return n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n.toPrecision(3); };
   const fmtBookPx = x => Number(x).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+  // How many price levels fit, and whether the book sits stacked (tall panel) or side by side (wide panel)
+  const ROW_PX = 19;
+  function bookFit() {
+    const desk = proOn && wideMq.matches, shape = panelEl.book.dataset.shape || 'tall';
+    if (!desk) return { side: false, n: 8 };
+    const pb = panelEl.book.querySelector('.pb'), tools = panelEl.book.querySelector('.obtools');
+    const room = pb.clientHeight - (tools?.offsetHeight || 0) - 24 - 26; // padding + header row
+    const side = shape === 'wide';
+    const n = side ? Math.floor((room - 44) / ROW_PX) : Math.floor((room - 44) / ROW_PX / 2);
+    return { side, n: clamp(n, 3, 40) };
+  }
   function drawBook() {
     if (!book?.levels) return;
-    const N = wideMq.matches ? 12 : 8;
+    const { side, n: N } = bookFit();
     const [bidsAll, asksAll] = book.levels;
     const bids = bidsAll.slice(0, N), asks = asksAll.slice(0, N);
     let cb = 0, ca = 0;
@@ -1968,10 +2079,14 @@
     const row = (l, cls) => `<div class="row ${cls}"><i style="width:${(l.tot / max * 100).toFixed(1)}%"></i><span>${fmtBookPx(l.px)}</span><span>${fmtSz(l.sz)}</span><span>${fmtSz(l.tot)}</span></div>`;
     const bestB = Number(bids[0]?.px), bestA = Number(asks[0]?.px);
     const spread = bestA && bestB ? bestA - bestB : 0, midPx = bestA && bestB ? (bestA + bestB) / 2 : 0;
-    $('ob').innerHTML = `<div class="hd"><span>Price</span><span>Size (${esc(M().short)})</span><span>Total</span></div>`
-      + aRows.slice().reverse().map(l => row(l, 'ask')).join('')
-      + `<div class="mid"><b class="${lastTickDir === 'down' ? 'neg' : 'pos'}">${midPx ? fmtBookPx(midPx) : '-'}</b><small>Spread ${spread ? fmtBookPx(spread) + ' (' + (spread / midPx * 100).toFixed(3) + '%)' : '-'}</small></div>`
-      + bRows.map(l => row(l, 'bid')).join('');
+    const hd = `<div class="hd"><span>Price</span><span>Size (${esc(M().short)})</span><span>Total</span></div>`;
+    const mid = `<div class="mid"><b class="${lastTickDir === 'down' ? 'neg' : 'pos'}">${midPx ? fmtBookPx(midPx) : '-'}</b><small>Spread ${spread ? fmtBookPx(spread) + ' (' + (spread / midPx * 100).toFixed(3) + '%)' : '-'}</small></div>`;
+    $('ob').classList.toggle('sbs', side);
+    $('ob').innerHTML = side
+      // wide: buyers on the left, sellers on the right, both starting at the best price at the top
+      ? mid + `<div class="obcols"><div class="obcol">${hd}${bRows.map(l => row(l, 'bid')).join('')}</div><div class="obcol">${hd}${aRows.map(l => row(l, 'ask')).join('')}</div></div>`
+      // tall: sellers above, buyers below, meeting at the price in the middle
+      : hd + aRows.slice().reverse().map(l => row(l, 'ask')).join('') + mid + bRows.map(l => row(l, 'bid')).join('');
     drawDepth();
   }
 
@@ -2008,6 +2123,41 @@
     g.textAlign = 'center'; g.fillStyle = '#F7F4FF'; g.fillText(fmtBookPx(mid), x(mid), H - 4);
   }
   window.addEventListener('resize', () => { if (proOn) drawDepth(); });
+
+  // Wide order panel: inputs on the left, summary and Confirm on the right
+  function splitOrder(on) {
+    const sh = sheetEl, has = sh.classList.contains('split');
+    if (on === has) return;
+    if (on) {
+      const c1 = document.createElement('div'), c2 = document.createElement('div');
+      c1.className = 'ocol1'; c2.className = 'ocol2';
+      const kids = [...sh.children], after = kids.indexOf($('side'));
+      for (const k of kids.slice(after + 1)) (k.classList.contains('sum') || k.id === 'goBtn' || k.id === 'sheetNote' ? c2 : c1).appendChild(k);
+      sh.append(c1, c2); sh.classList.add('split');
+    } else {
+      const c1 = sh.querySelector(':scope > .ocol1'), c2 = sh.querySelector(':scope > .ocol2');
+      for (const c of [c1, c2]) if (c) { while (c.firstChild) sh.insertBefore(c.firstChild, c); c.remove(); }
+      sh.classList.remove('split');
+    }
+  }
+
+  // Each panel reshapes its insides to fit: wide and short vs tall and slender (same information)
+  const shapeOf = (w, h) => w > h * 1.5 ? 'wide' : h > w * 1.3 ? 'tall' : 'square';
+  const shapeWatch = new ResizeObserver(entries => {
+    for (const en of entries) {
+      const el = en.target, { width, height } = en.contentRect;
+      if (!width || !height) continue;
+      const shape = el.classList.contains('collapsed') ? el.dataset.shape : shapeOf(width, height);
+      const changed = shape !== el.dataset.shape;
+      el.dataset.shape = shape;
+      el.dataset.narrow = String(width < 330);
+      const id = el.dataset.p;
+      if (id === 'book') drawBook();
+      if (id === 'depth') drawDepth();
+      if (id === 'order') splitOrder(shape === 'wide' && proOn && wideMq.matches);
+    }
+  });
+  for (const id of DEFAULT_ORDER) shapeWatch.observe(panelEl[id]);
 
   function addTrades(list) {
     if (!list.length) return;
