@@ -1863,7 +1863,7 @@
     const desk = proOn && wideMq.matches;
     for (const id of layout.order) {
       const el = panelEl[id];
-      const show = proOn && (!PANELS[id].desk || desk) && (id !== 'pos' || $('acct').style.display !== 'none');
+      const show = proOn && (!PANELS[id].desk || desk) && (id !== 'pos' || acctEl.style.display !== 'none');
       el.style.display = show ? '' : 'none';
       el.dataset.w = layout.w[id];
       el.classList.toggle('collapsed', !!layout.c[id]);
@@ -1876,26 +1876,27 @@
 
   // Move the existing pieces into panels (Pro) or back where they came from (Simple)
   const chartCard = $('chart').closest('.card');
+  const acctEl = $('acct'), sheetEl = $('sheet'), chatCardEl = document.querySelector('.chatcard');
   chartCard.id = chartCard.id || 'chartCard';
   function place() {
     const desk = proOn && wideMq.matches;
     document.body.classList.toggle('pro', proOn);
     grid.style.display = proOn ? '' : 'none';
     bar.style.display = proOn ? '' : 'none';
-    for (const el of [chartCard, $('acct'), $('sheet'), document.querySelector('.chatcard')]) remember(el);
+    for (const el of [chartCard, acctEl, sheetEl, chatCardEl]) remember(el);
     if (proOn) {
       panelEl.chart.querySelector('.pb').appendChild(chartCard);
-      panelEl.pos.querySelector('.pb').appendChild($('acct'));
-    } else { sendHome(chartCard); sendHome($('acct')); }
+      panelEl.pos.querySelector('.pb').appendChild(acctEl);
+    } else { sendHome(chartCard); sendHome(acctEl); }
     if (desk) {
       closeSheet();
-      $('sheet').classList.add('docked'); $('sheet').removeAttribute('aria-modal'); $('sheet').setAttribute('role', 'region');
-      panelEl.order.querySelector('.pb').appendChild($('sheet'));
-      panelEl.chat.querySelector('.pb').appendChild(document.querySelector('.chatcard'));
+      sheetEl.classList.add('docked'); sheetEl.removeAttribute('aria-modal'); sheetEl.setAttribute('role', 'region');
+      panelEl.order.querySelector('.pb').appendChild(sheetEl);
+      panelEl.chat.querySelector('.pb').appendChild(chatCardEl);
       if (view === 'chat') setView('trade');
     } else {
-      $('sheet').classList.remove('docked'); $('sheet').setAttribute('aria-modal', 'true'); $('sheet').setAttribute('role', 'dialog');
-      sendHome($('sheet')); sendHome(document.querySelector('.chatcard'));
+      sheetEl.classList.remove('docked'); sheetEl.setAttribute('aria-modal', 'true'); sheetEl.setAttribute('role', 'dialog');
+      sendHome(sheetEl); sendHome(chatCardEl);
       if (view !== 'chat') stopChat();
     }
     document.querySelectorAll('#modeSw button').forEach(b => { const on = (b.dataset.m === 'pro') === proOn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
