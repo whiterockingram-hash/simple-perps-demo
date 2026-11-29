@@ -814,7 +814,7 @@
 
   // ---- Chart -----------------------------------------------------------------------------
   const TFS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
-  let tf = '5m', candles = [];
+  let tf = '5m', candles = [], candlesKey = '', candleRetry = 0;
   $('tf').innerHTML = Object.keys(TFS).map(k => `<button data-tf="${k}" class="${k===tf?'on':''}">${k}</button>`).join('');
   $('tf').onclick = e => { const k = e.target.dataset.tf; if (!k) return; tf = k;
     document.querySelectorAll('#tf button').forEach(b => b.classList.toggle('on', b.dataset.tf === tf)); loadCandles(); };
@@ -864,17 +864,19 @@
   async function loadCandles() {
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
+    if (candlesKey !== want) { candles = []; candlesKey = ''; series.setData([]); }
+    clearTimeout(candleRetry);
     try {
       const rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
       if (want !== coin + tf) return; // user switched while loading
       candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
-      series.setData(candles);
+      series.setData(candles); candlesKey = want;
       chart.timeScale().fitContent();
-    } catch (e) { /* try again on the next refresh */ }
+    } catch (e) { if (want === coin + tf) candleRetry = setTimeout(loadCandles, 3000); } // retry soon, not in a minute
   }
 
   function tickCandle(px) {
-    if (!series || !candles.length) return;
+    if (!series || !candles.length || candlesKey !== coin + tf) return; // only tick the chart of the coin on screen
     const step = TFS[tf], bucket = Math.floor(Date.now() / 1000 / step) * step;
     const last = candles[candles.length - 1];
     if (bucket > last.time) candles.push({ time: bucket, open: last.close, high: Math.max(last.close, px), low: Math.min(last.close, px), close: px });
