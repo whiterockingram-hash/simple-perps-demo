@@ -1893,14 +1893,14 @@
       panelEl.order.querySelector('.pb').appendChild($('sheet'));
       panelEl.chat.querySelector('.pb').appendChild(document.querySelector('.chatcard'));
       if (view === 'chat') setView('trade');
-      if (!chatTimer && view === 'trade') startChat();
     } else {
       $('sheet').classList.remove('docked'); $('sheet').setAttribute('aria-modal', 'true'); $('sheet').setAttribute('role', 'dialog');
       sendHome($('sheet')); sendHome(document.querySelector('.chatcard'));
       if (view !== 'chat') stopChat();
     }
     document.querySelectorAll('#modeSw button').forEach(b => { const on = (b.dataset.m === 'pro') === proOn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    arrange();
+    arrange(); // panels go into the page first, then anything inside them can start
+    if (desk && !chatTimer && view === 'trade') startChat();
     if (proOn) proConnect(); else proDisconnect();
   }
   $('modeSw').onclick = e => { const m = e.target.dataset.m; if (!m) return; proOn = m === 'pro'; store.set('sp-mode', m); place(); };
