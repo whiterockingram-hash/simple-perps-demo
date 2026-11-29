@@ -13,7 +13,8 @@
 //                     /api/ig/connect?key=<IG_VERIFY_TOKEN>, log in as @simpleperps, and the site
 //                     stores the token in the database itself (nobody has to copy it)
 //   IG_APP_SECRET     Meta app secret, used to check webhook signatures
-//   IG_VERIFY_TOKEN   any secret string; the same one goes in the Meta app's webhook settings
+//   IG_VERIFY_TOKEN   secret key for the /api/ig/connect link
+//   IG_HOOK_VERIFY    the word typed into the Meta app's webhook "Verify token" box (falls back to IG_VERIFY_TOKEN)
 //   IG_BOT_ENABLED    set to "off" to pause the bot without removing the token
 //   IG_KEYWORD        trigger word (default APE)
 //   IG_APP_ID, IG_USER_ID, IG_CONFIG_ID   Meta app id, @simpleperps id, login configuration id
@@ -263,7 +264,8 @@ function createIgBot(opts = {}) {
     if (url.pathname !== '/api/ig/webhook') return false;
     if (req.method === 'GET') {
       const p = url.searchParams;
-      if (p.get('hub.mode') === 'subscribe' && env.IG_VERIFY_TOKEN && p.get('hub.verify_token') === env.IG_VERIFY_TOKEN) {
+      const hookWord = env.IG_HOOK_VERIFY || env.IG_VERIFY_TOKEN;
+      if (p.get('hub.mode') === 'subscribe' && hookWord && p.get('hub.verify_token') === hookWord) {
         res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(p.get('hub.challenge') || '');
       } else send(res, 403, { status: 'err' });
       return true;
