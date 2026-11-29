@@ -1834,14 +1834,14 @@
     pos:    { title: 'Position' },
     chat:   { title: 'Trollbox', desk: true },
   };
-  const DEFAULT_ORDER = ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'];
+  const DEFAULT_ORDER = ['book', 'chart', 'order', 'depth', 'trades', 'pos', 'chat'];
   const ROW = 20, GAP = 14, MIN_W = 3, MAX_W = 12, MIN_H = 5, MAX_H = 48;
   // One-click starting points; people then drag and resize from there
   const PRESETS = {
-    standard: { name: 'Standard', order: ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'],
-      w: { chart: 8, order: 4, book: 4, depth: 4, trades: 4, pos: 8, chat: 4 }, h: { chart: 18, order: 18, book: 16, depth: 16, trades: 16, pos: 8, chat: 14 } },
     centre:   { name: 'Chart centre', order: ['book', 'chart', 'order', 'depth', 'trades', 'pos', 'chat'],
       w: { book: 3, chart: 6, order: 3, depth: 6, trades: 3, pos: 6, chat: 3 }, h: { book: 24, chart: 16, order: 24, depth: 7, trades: 14, pos: 8, chat: 14 } },
+    standard: { name: 'Standard', order: ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'],
+      w: { chart: 8, order: 4, book: 4, depth: 4, trades: 4, pos: 8, chat: 4 }, h: { chart: 18, order: 18, book: 16, depth: 16, trades: 16, pos: 8, chat: 14 } },
     scalper:  { name: 'Scalper', order: ['chart', 'book', 'trades', 'order', 'depth', 'pos', 'chat'],
       w: { chart: 6, book: 3, trades: 3, order: 6, depth: 6, pos: 6, chat: 6 }, h: { chart: 14, book: 30, trades: 30, order: 16, depth: 10, pos: 8, chat: 12 } },
   };
@@ -1853,9 +1853,9 @@
   let layout = loadLayout();
   function loadLayout() {
     const saved = store.get('sp-layout', null);
-    const order = (saved?.order || []).filter(id => PANELS[id]);
+    const order = (saved?.order || PRESETS.centre.order).filter(id => PANELS[id]);
     for (const id of DEFAULT_ORDER) if (!order.includes(id)) order.push(id);
-    const d = PRESETS.standard, w = {}, h = {}, c = {};
+    const d = PRESETS.centre, w = {}, h = {}, c = {};
     for (const id of order) {
       w[id] = Number.isInteger(saved?.w?.[id]) ? clamp(saved.w[id], MIN_W, MAX_W) : d.w[id];
       h[id] = Number.isInteger(saved?.h?.[id]) ? clamp(saved.h[id], MIN_H, MAX_H) : d.h[id];
@@ -1903,7 +1903,7 @@
     saveLayout(); arrange();
     if (a === 'up' || a === 'down') panelEl[id].querySelector(`[data-a="${a}"]`).focus();
   };
-  $('layoutReset').onclick = () => usePreset('standard');
+  $('layoutReset').onclick = () => usePreset('centre');
   bar.onclick = e => { const k = e.target.dataset.preset; if (k) usePreset(k); };
 
   // ---- Drag to move (by the title bar) and drag the corner to resize: build it like Tetris ----
