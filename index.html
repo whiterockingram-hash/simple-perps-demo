@@ -272,15 +272,16 @@
   .rank{color:var(--mute)}
   @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
   /* Live tick: price and profit flash green/red with an arrow on each change (BitMEX-style) */
-  .price .tk,.stat b .ar{font-family:system-ui,'Segoe UI Symbol',sans-serif}
-  .price .tk{font-size:.5em;margin-left:8px;vertical-align:middle;display:inline-block;transition:color .2s}
-  .price .tk.up{color:var(--lime)} .price .tk.down{color:var(--red)}
+  .price .tk,.stat b .ar{display:inline-block;width:.7em;height:.6em;vertical-align:middle;border:0;padding:0}
+  .price .tk{margin-left:10px;font-size:.6em}
+  .stat b .ar{margin-left:4px}
+  .price .tk.up,.stat b .ar.up{background:var(--lime);clip-path:polygon(50% 0,100% 100%,0 100%)} .price .tk.down,.stat b .ar.down{background:var(--red);clip-path:polygon(0 0,100% 0,50% 100%)}
   .price{transition:color .6s ease}
   .price.flash-up{color:var(--lime);transition:none} .price.flash-down{color:var(--red);transition:none}
   .stat b.flash-up{text-shadow:0 0 12px rgba(140,255,74,.7)} .stat b.flash-down{text-shadow:0 0 12px rgba(255,59,92,.7)}
   .stat b{transition:text-shadow .6s ease}
   .stat.upnl span{font-weight:700;color:var(--sticker)} .stat.upnl b{font-size:1.25em;font-variant-numeric:tabular-nums}
-  .stat.upnl small{font-size:.7em;opacity:.85} .stat b .ar{font-size:.8em}
+  .stat.upnl small{font-size:.7em;opacity:.85}
   @media (prefers-reduced-motion: reduce){ .price.flash-up,.price.flash-down{color:inherit} }
   /* Trollbox */
   .chatlist{height:calc(100vh - 360px);min-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
@@ -296,10 +297,77 @@
   .chatin input:focus{outline:2px solid var(--tendie);outline-offset:1px}
   .livedot{font-size:12px;color:var(--lime);font-weight:700}
   .livedot.off{color:var(--mute)}
+  /* ================= Pro mode ================= */
+  .brandrow{display:flex;align-items:center;gap:8px}
+  .modesw{display:flex;background:var(--deep);border:2px solid #000;border-radius:9px;box-shadow:2px 2px 0 #000;overflow:hidden}
+  .modesw button{border:0;background:transparent;color:var(--mute);font:inherit;font-weight:800;font-size:11px;padding:3px 8px;cursor:pointer}
+  .modesw button.on{background:var(--sticker);color:var(--ink)}
+  .progrid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+  .panel{background:var(--dusk);border:2px solid var(--line);border-radius:18px;box-shadow:5px 5px 0 #000;min-width:0;display:flex;flex-direction:column}
+  .panel > .ph{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:2px solid var(--line)}
+  .panel > .ph h3{margin:0;flex:1;font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:-.2px}
+  .panel > .ph button{border:2px solid #000;background:var(--raise);color:var(--sticker);border-radius:8px;min-width:28px;height:26px;font:inherit;font-weight:800;font-size:12px;cursor:pointer;box-shadow:1px 1px 0 #000}
+  .panel > .ph button:hover{background:var(--line)}
+  .panel > .pb{padding:12px 14px;min-height:0;flex:1}
+  .panel.collapsed > .pb{display:none}
+  .panel.collapsed > .ph{border-bottom:0}
+  .panel > .pb > .card{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+  .layoutbar{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;font-size:12px;color:var(--mute);align-items:center}
+  .layoutbar button{font-size:12px}
+  /* order book */
+  .ob{font-variant-numeric:tabular-nums;font-size:12.5px}
+  .ob .hd,.ob .row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;padding:2px 4px;position:relative}
+  .ob .hd{color:var(--mute);font-size:11px;padding-bottom:6px}
+  .ob .hd span:not(:first-child),.ob .row span:not(:first-child){text-align:right}
+  .ob .row span{position:relative;z-index:1}
+  .ob .row i{position:absolute;top:1px;bottom:1px;right:0;border-radius:3px;z-index:0}
+  .ob .ask span:first-child{color:var(--red)} .ob .ask i{background:rgba(255,59,92,.16)}
+  .ob .bid span:first-child{color:var(--lime)} .ob .bid i{background:rgba(140,255,74,.14)}
+  .ob .mid{display:flex;justify-content:space-between;align-items:baseline;padding:7px 4px;margin:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .ob .mid b{font-family:var(--display);font-weight:400;font-size:16px}
+  .ob .mid small{color:var(--mute);font-size:11px}
+  .obtools{display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:11px;color:var(--mute)}
+  .obtools button{padding:3px 8px;font-size:11px}
+  .obtools button.on{background:var(--sticker);color:var(--ink)}
+  /* depth chart */
+  .depth{position:relative;height:220px}
+  @media (min-width:1100px){ body.pro .depth{height:340px} body.pro .tape{max-height:520px} }
+  .depth canvas{width:100%;height:100%;display:block}
+  .depth .lbl{position:absolute;top:4px;font-size:11px;font-weight:700}
+  /* recent trades */
+  .tape{font-variant-numeric:tabular-nums;font-size:12.5px;max-height:330px;overflow-y:auto}
+  .tape .hd,.tape .row{display:grid;grid-template-columns:1.2fr 1fr .9fr;gap:6px;padding:2px 4px}
+  .tape .hd{color:var(--mute);font-size:11px;padding-bottom:6px;position:sticky;top:0;background:var(--dusk)}
+  .tape .row span:not(:first-child),.tape .hd span:not(:first-child){text-align:right}
+  .tape .row span:last-child{color:var(--mute)}
+  .tape .b span:first-child{color:var(--lime)} .tape .a span:first-child{color:var(--red)}
+  .tape .row.new{animation:tapeIn .6s ease-out}
+  @keyframes tapeIn{from{background:rgba(255,210,63,.18)}to{background:transparent}}
+  .wsdot{font-size:11px;color:var(--lime)} .wsdot.off{color:var(--mute)}
+  /* docked order form (Pro desktop) */
+  .sheet.docked{position:static;transform:none;max-width:none;max-height:none;border:0;border-radius:0;background:transparent;padding:0;z-index:auto;transition:none;overflow:visible}
+  .sheet.docked .grab,.sheet.docked #sheetX{display:none}
+  .sheet.docked .shead h2{font-size:16px}
+  /* Pro on wide screens: free the page width, 12-column panel grid */
+  @media (min-width:1100px){
+    body.pro{max-width:1680px;padding-left:24px;padding-right:24px;padding-bottom:40px}
+    body.pro .progrid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;align-items:start}
+    body.pro .panel[data-w="3"]{grid-column:span 3} body.pro .panel[data-w="4"]{grid-column:span 4}
+    body.pro .panel[data-w="6"]{grid-column:span 6} body.pro .panel[data-w="8"]{grid-column:span 8}
+    body.pro .panel[data-w="12"]{grid-column:span 12}
+    body.pro .actionbar{display:none!important}
+    body.pro #nav{max-width:520px}
+    body.pro #nav button[data-v="chat"]{display:none}
+    body.pro .panel[data-p="chart"] #chart{height:440px}
+    body.pro .panel[data-p="chat"] .chatlist{height:360px}
+    body.pro .toast{bottom:30px}
+  }
+  @media (max-width:1099px){ .panel > .ph .wbtn{display:none} .layoutbar .wide{display:none} }
+  @media (prefers-reduced-motion: reduce){ .tape .row.new{animation:none} }
 </style>
 </head>
 <body>
-  <header><div class="left"><img src="mascot.png" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><span class="badge" id="netBadge">TESTNET</span></div></div><button class="wallet" id="connect">Connect</button></header>
+  <header><div class="left"><img src="mascot.png" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><button class="wallet" id="connect">Connect</button></header>
 
   <div class="banner" id="banner"></div>
 
@@ -625,6 +693,7 @@
     $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastPnl = null; livePos = null;
     drawMarketNote(); drawActions();
     setLevRange(); loadCandles(); syncFromPct('tp'); syncFromPct('sl'); refresh();
+    if (window.proOnMarket) window.proOnMarket();
   }
 
   function drawMarketNote() {
@@ -778,7 +847,7 @@
     const dir = lastPnl !== null && Math.abs(pnl - lastPnl) > 1e-9 ? (pnl > lastPnl ? 'up' : 'down') : '';
     el.className = pnl >= 0 ? 'pos' : 'neg';
     el.innerHTML = `${pnl >= 0 ? '+' : '−'}${money(Math.abs(pnl))} <small>(${roe >= 0 ? '+' : '−'}${Math.abs(roe).toFixed(2)}%)</small>`
-      + (dir ? ` <span class="ar" aria-hidden="true">${dir === 'up' ? '▲' : '▼'}</span>` : '');
+      + (dir ? ` <span class="ar ${dir}" aria-hidden="true"></span>` : '');
     flash(el, dir);
     lastPnl = pnl;
   }
@@ -792,7 +861,7 @@
     const dir = lastTickPx && px !== lastTickPx ? (px > lastTickPx ? 'up' : 'down') : '';
     if (dir) lastTickDir = dir;
     lastTickPx = px;
-    $('price').innerHTML = money(px) + (lastTickDir ? `<span class="tk ${lastTickDir}" aria-hidden="true">${lastTickDir === 'up' ? '▲' : '▼'}</span>` : '');
+    $('price').innerHTML = money(px) + (lastTickDir ? `<span class="tk ${lastTickDir}" aria-hidden="true"></span>` : '');
     flash($('price'), dir);
     drawPnl(px);
   }
@@ -1149,9 +1218,11 @@
   }
 
   function openSheet(long) {
+    if ($('sheet').classList.contains('docked')) { setSide(long); return; }
     if (!trader) return toast('Connect your wallet first');
     if (isBlockedResidence()) return toast('Trading isn\'t available where you live');
     setSide(long);
+    if ($('sheet').classList.contains('docked')) return;
     $('scrim').classList.add('show'); $('sheet').classList.add('show'); document.body.classList.add('locked');
   }
   function closeSheet() { $('scrim').classList.remove('show'); $('sheet').classList.remove('show'); document.body.classList.remove('locked'); }
@@ -1173,6 +1244,8 @@
 
   async function trade(isBuy) {
     if (!trader) return toast('Connect your wallet first');
+    if (!geo.allowed) return toast(geo.reason || 'Trading is not available in your location');
+    if (isBlockedResidence()) return toast('Trading isn\'t available where you live');
     if (!live().tradable) return toast('This market opens at launch');
     const mid = await midNow();
     const usd = num('usd'), size = coinSize(usd, mid);
@@ -1260,7 +1333,7 @@
     $('tradeView').style.display = v === 'trade' ? '' : 'none';
     $('boardView').style.display = v === 'board' ? '' : 'none';
     $('chatView').style.display = v === 'chat' ? '' : 'none';
-    if (v === 'chat') startChat(); else stopChat();
+    if (v === 'chat') startChat(); else if (!$('sheet').classList.contains('docked')) stopChat(); // Pro desktop keeps the Trollbox panel live
     document.querySelector('.actionbar').style.display = v === 'trade' ? '' : 'none';
     if (v === 'board') { loadBoard(); loadMe(); }
     window.scrollTo(0, 0);
@@ -1718,6 +1791,240 @@
     } catch (e) { toast(e.code === 4001 ? 'Cancelled' : e.message); }
   }
   setInterval(() => { if (view === 'board') { loadBoard(); if (user) loadMe(); } }, 15000);
+
+  // ================= Pro mode =================
+  // One site, two layouts. Simple is the default. Pro adds a live order book, depth chart and trade tape,
+  // and on wide screens turns the page into panels you can resize, collapse and reorder (saved per device).
+  const PANELS = {
+    chart:  { title: 'Chart',          w: 8 },
+    order:  { title: 'Order',          w: 4, desk: true },
+    book:   { title: 'Order book',     w: 4 },
+    depth:  { title: 'Depth',          w: 4 },
+    trades: { title: 'Recent trades',  w: 4 },
+    pos:    { title: 'Position',       w: 8 },
+    chat:   { title: 'Trollbox',       w: 4, desk: true },
+  };
+  const DEFAULT_ORDER = ['chart', 'order', 'book', 'depth', 'trades', 'pos', 'chat'];
+  const WIDTHS = [3, 4, 6, 8, 12];
+  const wideMq = window.matchMedia('(min-width:1100px)');
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+                  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  let proOn = store.get('sp-mode', 'simple') === 'pro';
+  let layout = loadLayout();
+  function loadLayout() {
+    const saved = store.get('sp-layout', null);
+    const order = (saved?.order || []).filter(id => PANELS[id]);
+    for (const id of DEFAULT_ORDER) if (!order.includes(id)) order.push(id);
+    const w = {}, c = {};
+    for (const id of order) { w[id] = WIDTHS.includes(saved?.w?.[id]) ? saved.w[id] : PANELS[id].w; c[id] = !!saved?.c?.[id]; }
+    return { order, w, c };
+  }
+  const saveLayout = () => store.set('sp-layout', layout);
+
+  // Where each moved piece lives in Simple mode, so it can go back exactly
+  const homes = {};
+  function remember(el) { if (!homes[el.id]) { const mark = document.createComment('home:' + el.id); el.before(mark); homes[el.id] = mark; } }
+  function sendHome(el) { const mark = homes[el.id]; if (mark && el.parentNode !== mark.parentNode) mark.after(el); else if (mark) mark.after(el); }
+
+  // Build the panels once
+  const grid = document.createElement('div'); grid.className = 'progrid'; grid.id = 'proGrid'; grid.style.display = 'none';
+  $('tradeView').appendChild(grid);
+  const bar = document.createElement('div'); bar.className = 'layoutbar'; bar.style.display = 'none';
+  bar.innerHTML = `<span class="wide">Use ↑ ↓ to move, ⇔ to resize, – to fold a panel.</span><button class="mini" id="layoutReset">Reset layout</button>`;
+  $('tradeView').appendChild(bar);
+  const panelEl = {};
+  for (const id of DEFAULT_ORDER) {
+    const el = document.createElement('section'); el.className = 'panel'; el.dataset.p = id;
+    el.innerHTML = `<div class="ph"><h3>${PANELS[id].title}</h3>`
+      + `<button class="wbtn" data-a="up" title="Move earlier" aria-label="Move ${PANELS[id].title} earlier">↑</button>`
+      + `<button class="wbtn" data-a="down" title="Move later" aria-label="Move ${PANELS[id].title} later">↓</button>`
+      + `<button class="wbtn" data-a="size" title="Make wider or narrower" aria-label="Resize ${PANELS[id].title}">⇔</button>`
+      + `<button data-a="fold" title="Fold" aria-label="Fold ${PANELS[id].title}" aria-expanded="true">–</button></div><div class="pb"></div>`;
+    panelEl[id] = el;
+  }
+  // new content: order book, depth chart, recent trades
+  panelEl.book.querySelector('.pb').innerHTML = `<div class="obtools">Group <button class="mini on" data-sf="5">Fine</button><button class="mini" data-sf="4">Medium</button><button class="mini" data-sf="3">Wide</button><span style="flex:1"></span><span class="wsdot" id="wsDot">● live</span></div><div class="ob" id="ob"><div class="muted">Loading…</div></div>`;
+  panelEl.depth.querySelector('.pb').innerHTML = `<div class="depth" id="depth"><canvas id="depthCv" aria-label="Depth chart: buyers on the left, sellers on the right"></canvas><span class="lbl pos" style="left:6px">Buyers</span><span class="lbl neg" style="right:6px">Sellers</span></div>`;
+  panelEl.trades.querySelector('.pb').innerHTML = `<div class="tape" id="tape"><div class="hd"><span>Price</span><span>Size</span><span>Time</span></div><div id="tapeRows"><div class="muted">Waiting for trades…</div></div></div>`;
+
+  grid.onclick = e => {
+    const btn = e.target.closest('.ph button'); if (!btn) return;
+    const id = btn.closest('.panel').dataset.p, a = btn.dataset.a, i = layout.order.indexOf(id);
+    if (a === 'up' && i > 0) [layout.order[i - 1], layout.order[i]] = [layout.order[i], layout.order[i - 1]];
+    if (a === 'down' && i < layout.order.length - 1) [layout.order[i + 1], layout.order[i]] = [layout.order[i], layout.order[i + 1]];
+    if (a === 'size') layout.w[id] = WIDTHS[(WIDTHS.indexOf(layout.w[id]) + 1) % WIDTHS.length];
+    if (a === 'fold') layout.c[id] = !layout.c[id];
+    saveLayout(); arrange();
+    if (a === 'up' || a === 'down') panelEl[id].querySelector(`[data-a="${a}"]`).focus();
+  };
+  $('layoutReset').onclick = () => { layout = { order: [...DEFAULT_ORDER], w: Object.fromEntries(DEFAULT_ORDER.map(k => [k, PANELS[k].w])), c: {} }; saveLayout(); arrange(); };
+
+  function arrange() {
+    const desk = proOn && wideMq.matches;
+    for (const id of layout.order) {
+      const el = panelEl[id];
+      const show = proOn && (!PANELS[id].desk || desk) && (id !== 'pos' || $('acct').style.display !== 'none');
+      el.style.display = show ? '' : 'none';
+      el.dataset.w = layout.w[id];
+      el.classList.toggle('collapsed', !!layout.c[id]);
+      el.querySelector('[data-a="fold"]').textContent = layout.c[id] ? '+' : '–';
+      el.querySelector('[data-a="fold"]').setAttribute('aria-expanded', String(!layout.c[id]));
+      grid.appendChild(el);
+    }
+    if (desk) drawDepth();
+  }
+
+  // Move the existing pieces into panels (Pro) or back where they came from (Simple)
+  const chartCard = $('chart').closest('.card');
+  chartCard.id = chartCard.id || 'chartCard';
+  function place() {
+    const desk = proOn && wideMq.matches;
+    document.body.classList.toggle('pro', proOn);
+    grid.style.display = proOn ? '' : 'none';
+    bar.style.display = proOn ? '' : 'none';
+    for (const el of [chartCard, $('acct'), $('sheet'), document.querySelector('.chatcard')]) remember(el);
+    if (proOn) {
+      panelEl.chart.querySelector('.pb').appendChild(chartCard);
+      panelEl.pos.querySelector('.pb').appendChild($('acct'));
+    } else { sendHome(chartCard); sendHome($('acct')); }
+    if (desk) {
+      closeSheet();
+      $('sheet').classList.add('docked'); $('sheet').removeAttribute('aria-modal'); $('sheet').setAttribute('role', 'region');
+      panelEl.order.querySelector('.pb').appendChild($('sheet'));
+      panelEl.chat.querySelector('.pb').appendChild(document.querySelector('.chatcard'));
+      if (view === 'chat') setView('trade');
+      if (!chatTimer && view === 'trade') startChat();
+    } else {
+      $('sheet').classList.remove('docked'); $('sheet').setAttribute('aria-modal', 'true'); $('sheet').setAttribute('role', 'dialog');
+      sendHome($('sheet')); sendHome(document.querySelector('.chatcard'));
+      if (view !== 'chat') stopChat();
+    }
+    document.querySelectorAll('#modeSw button').forEach(b => { const on = (b.dataset.m === 'pro') === proOn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    arrange();
+    if (proOn) proConnect(); else proDisconnect();
+  }
+  $('modeSw').onclick = e => { const m = e.target.dataset.m; if (!m) return; proOn = m === 'pro'; store.set('sp-mode', m); place(); };
+  wideMq.addEventListener('change', place);
+  // the Position panel follows the account card (shown once a wallet is connected)
+  new MutationObserver(() => arrange()).observe($('acct'), { attributes: true, attributeFilter: ['style'] });
+
+  // ---- Live order book + trades over Hyperliquid's websocket (polling if the socket can't connect) ----
+  let ws = null, wsCoin = '', wsNet = '', sigFigs = 5, book = null, wsRetry = 0, pollTimer = null, tapeSeen = new Set();
+  const wsUrl = net => API_URL[net].replace('https://', 'wss://') + '/ws';
+  function bookSub() { return { type: 'l2Book', coin: wsCoin, ...(sigFigs < 5 ? { nSigFigs: sigFigs } : {}) }; }
+  function proConnect() {
+    const net = live().net || NET;
+    if (ws && ws.readyState <= 1 && wsCoin === coin && wsNet === net) return;
+    proDisconnect(true);
+    wsCoin = coin; wsNet = net; book = null; tapeSeen = new Set();
+    $('ob').innerHTML = '<div class="muted">Loading…</div>'; $('tapeRows').innerHTML = '<div class="muted">Waiting for trades…</div>';
+    pollBook();
+    try {
+      ws = new WebSocket(wsUrl(net));
+      ws.onopen = () => { wsRetry = 0; setDot(true);
+        ws.send(JSON.stringify({ method: 'subscribe', subscription: bookSub() }));
+        ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin: wsCoin } })); };
+      ws.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch { return; }
+        if (m.channel === 'l2Book' && m.data?.coin === wsCoin) { book = m.data; drawBook(); }
+        if (m.channel === 'trades' && Array.isArray(m.data)) addTrades(m.data.filter(t => t.coin === wsCoin));
+      };
+      ws.onclose = () => { setDot(false); if (proOn && ws && ws._mine) { const wait = Math.min(15000, 1000 * 2 ** wsRetry++); setTimeout(() => { if (proOn && wsCoin === coin) { ws = null; proConnect(); } }, wait); } };
+      ws.onerror = () => setDot(false);
+      ws._mine = true;
+    } catch { setDot(false); }
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (!ws || ws.readyState !== 1) pollBook(); }, 3000);
+  }
+  function proDisconnect(keepPoll) {
+    if (ws) { ws._mine = false; try { ws.close(); } catch {} ws = null; }
+    if (!keepPoll) clearInterval(pollTimer);
+  }
+  function setDot(on) { const d = $('wsDot'); if (d) { d.classList.toggle('off', !on); d.textContent = on ? '● live' : '● reconnecting'; } }
+  async function pollBook() {
+    try { const want = coin; const r = await post({ type: 'l2Book', coin: want, ...(sigFigs < 5 ? { nSigFigs: sigFigs } : {}) }, live().net || NET);
+      if (want === coin && r?.levels) { book = r; drawBook(); } } catch {}
+  }
+  window.proOnMarket = () => { if (proOn) proConnect(); };
+  panelEl.book.querySelector('.obtools').onclick = e => {
+    const sf = Number(e.target.dataset.sf); if (!sf) return;
+    sigFigs = sf; panelEl.book.querySelectorAll('[data-sf]').forEach(b => b.classList.toggle('on', Number(b.dataset.sf) === sf));
+    if (ws && ws.readyState === 1) { ws._mine = false; ws.close(); ws = null; }
+    proConnect();
+  };
+
+  const fmtSz = x => { const n = Number(x); return n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n.toPrecision(3); };
+  const fmtBookPx = x => Number(x).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+  function drawBook() {
+    if (!book?.levels) return;
+    const N = wideMq.matches ? 12 : 8;
+    const [bidsAll, asksAll] = book.levels;
+    const bids = bidsAll.slice(0, N), asks = asksAll.slice(0, N);
+    let cb = 0, ca = 0;
+    const bRows = bids.map(l => ({ ...l, tot: cb += Number(l.sz) }));
+    const aRows = asks.map(l => ({ ...l, tot: ca += Number(l.sz) }));
+    const max = Math.max(cb, ca) || 1;
+    const row = (l, cls) => `<div class="row ${cls}"><i style="width:${(l.tot / max * 100).toFixed(1)}%"></i><span>${fmtBookPx(l.px)}</span><span>${fmtSz(l.sz)}</span><span>${fmtSz(l.tot)}</span></div>`;
+    const bestB = Number(bids[0]?.px), bestA = Number(asks[0]?.px);
+    const spread = bestA && bestB ? bestA - bestB : 0, midPx = bestA && bestB ? (bestA + bestB) / 2 : 0;
+    $('ob').innerHTML = `<div class="hd"><span>Price</span><span>Size (${esc(M().short)})</span><span>Total</span></div>`
+      + aRows.slice().reverse().map(l => row(l, 'ask')).join('')
+      + `<div class="mid"><b class="${lastTickDir === 'down' ? 'neg' : 'pos'}">${midPx ? fmtBookPx(midPx) : '-'}</b><small>Spread ${spread ? fmtBookPx(spread) + ' (' + (spread / midPx * 100).toFixed(3) + '%)' : '-'}</small></div>`
+      + bRows.map(l => row(l, 'bid')).join('');
+    drawDepth();
+  }
+
+  function drawDepth() {
+    const cv = $('depthCv'); if (!cv || !book?.levels || panelEl.depth.style.display === 'none' || layout.c.depth) return;
+    const box = cv.parentElement.getBoundingClientRect(); if (!box.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = box.width * dpr; cv.height = box.height * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const W = box.width, H = box.height, pad = 18;
+    const [bids, asks] = book.levels;
+    if (!bids.length || !asks.length) return;
+    let cb = 0, ca = 0;
+    const bp = bids.map(l => [Number(l.px), cb += Number(l.sz)]);
+    const ap = asks.map(l => [Number(l.px), ca += Number(l.sz)]);
+    const lo = bp[bp.length - 1][0], hi = ap[ap.length - 1][0], top = Math.max(cb, ca) * 1.08;
+    const x = px => (px - lo) / (hi - lo || 1) * W, y = v => H - pad - v / top * (H - pad - 22);
+    const css = getComputedStyle(document.documentElement);
+    const area = (pts, stroke, fill, fromRight) => {
+      g.beginPath(); g.moveTo(x(pts[0][0]), H - pad);
+      let prevY = H - pad;
+      for (const [px, v] of pts) { g.lineTo(x(px), prevY); g.lineTo(x(px), y(v)); prevY = y(v); }
+      g.lineTo(fromRight ? W : 0, prevY); g.lineTo(fromRight ? W : 0, H - pad); g.closePath();
+      g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 2; g.stroke();
+    };
+    area(bp, css.getPropertyValue('--lime').trim() || '#8CFF4A', 'rgba(140,255,74,.18)', false);
+    area(ap, css.getPropertyValue('--red').trim() || '#FF3B5C', 'rgba(255,59,92,.18)', true);
+    const mid = (bp[0][0] + ap[0][0]) / 2;
+    g.strokeStyle = 'rgba(247,244,255,.5)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(mid), 16); g.lineTo(x(mid), H - pad); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#A79FB8'; g.font = '11px "Bricolage Grotesque", system-ui, sans-serif';
+    g.textAlign = 'left'; g.fillText(fmtBookPx(lo), 2, H - 4);
+    g.textAlign = 'right'; g.fillText(fmtBookPx(hi), W - 2, H - 4);
+    g.textAlign = 'center'; g.fillStyle = '#F7F4FF'; g.fillText(fmtBookPx(mid), x(mid), H - 4);
+  }
+  window.addEventListener('resize', () => { if (proOn) drawDepth(); });
+
+  function addTrades(list) {
+    if (!list.length) return;
+    const rows = $('tapeRows');
+    rows.querySelector('.muted')?.remove();
+    const first = !tapeSeen.size;
+    const html = list.filter(t => !tapeSeen.has(t.tid)).map(t => { tapeSeen.add(t.tid);
+      return `<div class="row ${first ? '' : 'new '}${t.side === 'B' ? 'b' : 'a'}"><span>${fmtBookPx(t.px)}</span><span>${fmtSz(t.sz)}</span><span>${new Date(t.time).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>`; })
+      .reverse().join('');
+    rows.insertAdjacentHTML('afterbegin', html);
+    while (rows.children.length > 60) rows.lastElementChild.remove();
+    setTimeout(() => rows.querySelectorAll('.row.new').forEach(r => r.classList.remove('new')), 700);
+    if (tapeSeen.size > 2000) tapeSeen = new Set([...tapeSeen].slice(-500));
+  }
+
+  document.addEventListener('visibilitychange', () => { if (!proOn) return; if (document.hidden) proDisconnect(); else proConnect(); });
+  place();
+
   { const v0 = new URLSearchParams(location.search).get('view'); if (v0 === 'board' || v0 === 'chat') setTimeout(() => setView(v0), 0); }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
