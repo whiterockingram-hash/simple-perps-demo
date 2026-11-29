@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const geoip = require('geoip-lite');
 const { createSocial } = require('./social');
+const { createIgBot } = require('./ig-bot');
 
 const NETWORK = process.env.HL_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const HL_API = NETWORK === 'mainnet' ? 'https://api.hyperliquid.xyz' : 'https://api.hyperliquid-testnet.xyz';
@@ -153,6 +154,8 @@ const readJson = req => readBody(req).then(t => { try { return JSON.parse(t || '
 const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_USD, markets: MARKETS,
   builder: BUILDER, builderFee: BUILDER_FEE, checkLocation, isBlockedPlace });
 
+const igBot = createIgBot();
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
@@ -176,6 +179,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/config') return send(res, 200, { network: NETWORK, maxOrderUsd: MAX_ORDER_USD });
     if (url.pathname === '/api/geo') return send(res, 200, await checkLocation(req));
     if (url.pathname === '/api/exchange' && req.method === 'POST') return handleExchange(req, res);
+    if (await igBot.route(req, res, url, { send })) return;
     if (await social.route(req, res, url, { send, readJson })) return;
     if (url.pathname.startsWith('/api/')) return send(res, 404, { status: 'err', response: 'Not found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
@@ -188,6 +192,7 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Simple Perps on :${PORT} (${NETWORK}, max order $${MAX_ORDER_USD || '∞'})`));
   social.start().catch(e => console.error('Leaderboard failed to start:', e.message));
+  igBot.start().catch(e => console.error('Instagram bot failed to start:', e.message));
 }
 
 module.exports = { opensRisk, largestNewOrderUsd, isBlockedPlace };
