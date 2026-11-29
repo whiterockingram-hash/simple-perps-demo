@@ -271,6 +271,16 @@
   .fol .sub,.muted{color:var(--mute)}
   .rank{color:var(--mute)}
   @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+  /* Live tick: price and profit flash green/red with an arrow on each change (BitMEX-style) */
+  .price .tk{font-size:.5em;margin-left:8px;vertical-align:middle;display:inline-block;transition:color .2s}
+  .price .tk.up{color:var(--lime)} .price .tk.down{color:var(--red)}
+  .price{transition:color .6s ease}
+  .price.flash-up{color:var(--lime);transition:none} .price.flash-down{color:var(--red);transition:none}
+  .stat b.flash-up{text-shadow:0 0 12px rgba(140,255,74,.7)} .stat b.flash-down{text-shadow:0 0 12px rgba(255,59,92,.7)}
+  .stat b{transition:text-shadow .6s ease}
+  .stat.upnl span{font-weight:700;color:var(--sticker)} .stat.upnl b{font-size:1.25em;font-variant-numeric:tabular-nums}
+  .stat.upnl small{font-size:.7em;opacity:.85}
+  @media (prefers-reduced-motion: reduce){ .price.flash-up,.price.flash-down{color:inherit} }
 </style>
 </head>
 <body>
@@ -583,7 +593,7 @@
     $('mTag').style.display = m.tag ? '' : 'none';
     $('mTag').textContent = m.tag || '';
     $('mTag').className = 'tag' + (m.tag === 'Pre-IPO' ? ' pre' : '');
-    $('price').textContent = '-'; $('chg').textContent = '';
+    $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastPnl = null; livePos = null;
     drawMarketNote(); drawActions();
     setLevRange(); loadCandles(); syncFromPct('tp'); syncFromPct('sl'); refresh();
   }
@@ -717,7 +727,7 @@
       if (want !== coin) return;
       const px = Number(mids[coin]);
       if (!px) return;
-      $('price').textContent = money(px);
+      showTick(px);
       const prev = Number(live().prevDayPx);
       if (prev) { const pct = (px - prev) / prev * 100;
         $('chg').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '% today';
@@ -726,6 +736,36 @@
       lastMid = px; updateOrder();
       if (user) await loadAccount();
     } catch (e) { /* network blip, try again next tick */ }
+  }
+
+  // ---- Live tick (price and profit flash up/down) -------------------------------------------
+  let lastTickPx = 0, lastTickDir = '', lastPnl = null, livePos = null;
+  // Unrealized P&L, recalculated from the live price on every tick
+  function drawPnl(px, fallback) {
+    const el = $('pnlVal'); if (!el || !livePos) return;
+    const pnl = px ? (px - livePos.entry) * livePos.szi : fallback;
+    const margin = Math.abs(livePos.szi) * livePos.entry / livePos.lev;
+    const roe = margin ? pnl / margin * 100 : 0;
+    const dir = lastPnl !== null && Math.abs(pnl - lastPnl) > 1e-9 ? (pnl > lastPnl ? 'up' : 'down') : '';
+    el.className = pnl >= 0 ? 'pos' : 'neg';
+    el.innerHTML = `${pnl >= 0 ? '+' : '−'}${money(Math.abs(pnl))} <small>(${roe >= 0 ? '+' : '−'}${Math.abs(roe).toFixed(2)}%)</small>`
+      + (dir ? ` <span aria-hidden="true">${dir === 'up' ? '▲' : '▼'}</span>` : '');
+    flash(el, dir);
+    lastPnl = pnl;
+  }
+  function flash(el, dir) {
+    if (!el || !dir) return;
+    el.classList.remove('flash-up', 'flash-down'); void el.offsetWidth;
+    el.classList.add('flash-' + dir);
+    clearTimeout(el._ft); el._ft = setTimeout(() => el.classList.remove('flash-up', 'flash-down'), 450);
+  }
+  function showTick(px) {
+    const dir = lastTickPx && px !== lastTickPx ? (px > lastTickPx ? 'up' : 'down') : '';
+    if (dir) lastTickDir = dir;
+    lastTickPx = px;
+    $('price').innerHTML = money(px) + (lastTickDir ? `<span class="tk ${lastTickDir}" aria-hidden="true">${lastTickDir === 'up' ? '▲' : '▼'}</span>` : '');
+    flash($('price'), dir);
+    drawPnl(px);
   }
 
   async function loadAccount() {
@@ -747,7 +787,7 @@
     curPos = p ? { coin, side: Number(p.szi) > 0 ? 'long' : 'short', lev: Number(p.leverage?.value) || 1, roe: Number(p.returnOnEquity) * 100,
       entryPx: Number(p.entryPx), markPx: lastMid } : null;
     $('sharePosBtn').style.display = p ? '' : 'none';
-    if (!p) { clearPositionLines(); $('posBox').innerHTML = `<div class="stat"><span>Open position</span><b>None on ${label}</b></div>`; return; }
+    if (!p) { lastPnl = null; livePos = null; clearPositionLines(); $('posBox').innerHTML = `<div class="stat"><span>Open position</span><b>None on ${label}</b></div>`; return; }
     setLine('entry', p.entryPx); setLine('sl', slO && slO.triggerPx); setLine('tp', tpO && tpO.triggerPx);
     // how far the live price still has to travel to reach each line
     const away = x => { if (!x || !lastMid) return ''; const d = (Number(x) - lastMid) / lastMid * 100;
@@ -756,10 +796,12 @@
     $('posBox').innerHTML = `
       <div class="stat"><span>Open position</span><b class="${dir==='Long'?'pos':'neg'}">${dir} ${Math.abs(p.szi)} ${M().short}</b></div>
       <div class="stat"><span>Entry</span><b>${money(p.entryPx)}</b></div>
-      <div class="stat"><span>Profit</span><b class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${money(pnl)}</b></div>
+      <div class="stat upnl"><span>Unrealized P&amp;L</span><b id="pnlVal"></b></div>
       <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? money(p.liquidationPx) : '-'}</b></div>
       <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? money(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
       <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? money(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
+    livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1 };
+    drawPnl(lastMid || Number(p.entryPx), pnl);
   }
 
   // ---- Location & residence --------------------------------------------------------------
