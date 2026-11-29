@@ -393,10 +393,46 @@
   }
   @media (max-width:1099px){ .panel > .ph .wbtn,.rz{display:none} .layoutbar .wide{display:none} }
   @media (prefers-reduced-motion: reduce){ .tape .row.new{animation:none} }
+  /* Pro: cards for the markets you follow */
+  .watch{display:flex;gap:10px;align-items:stretch;margin:-6px 0 14px;flex-wrap:wrap;position:relative}
+  .wsum{display:flex;flex-direction:column;justify-content:center;padding:6px 12px;border-radius:14px;background:var(--deep);border:2px solid var(--line);font-size:12px;color:var(--mute);min-width:92px}
+  .wsum b{font-family:var(--display);font-weight:400;font-size:15px;color:var(--sticker)}
+  .wsum .pos,.wsum .neg{font-weight:800}
+  .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;flex:1;min-width:0}
+  .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border-radius:14px;border:2px solid var(--line);background:var(--dusk);color:var(--sticker);font:inherit;text-align:left;cursor:pointer;box-shadow:3px 3px 0 #000;min-width:0}
+  .wcard:hover{border-color:var(--mute)}
+  .wcard.on{border-color:var(--tendie)}
+  .wcard.up{background:linear-gradient(160deg,rgba(140,255,74,.13),var(--dusk) 70%)}
+  .wcard.down{background:linear-gradient(160deg,rgba(255,59,92,.14),var(--dusk) 70%)}
+  .wcard .wn{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .wcard .wp{font-family:var(--display);font-weight:400;font-size:15px;font-variant-numeric:tabular-nums;transition:color .6s ease}
+  .wcard .wp.flash-up{color:var(--lime);transition:none} .wcard .wp.flash-down{color:var(--red);transition:none}
+  .wcard .wc{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px}
+  .wcard .wc .ar{display:inline-block;width:.75em;height:.6em}
+  .wcard .wc .ar.up{background:var(--lime);clip-path:polygon(50% 0,100% 100%,0 100%)} .wcard .wc .ar.down{background:var(--red);clip-path:polygon(0 0,100% 0,50% 100%)}
+  .wedit{align-self:center}
+  .wpick{position:absolute;right:0;top:calc(100% + 6px);z-index:15;background:var(--dusk);border:2px solid var(--line);border-radius:16px;box-shadow:6px 6px 0 #000;padding:10px 14px;min-width:220px}
+  .wpick h4{margin:4px 0 6px;font-size:12px;color:var(--mute);font-weight:700}
+  .wpick label{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px;cursor:pointer}
+  @media (max-width:640px){
+    .wsum{display:none} .watch{gap:8px}
+    .wcards{flex:1 1 100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .wcard{padding:6px 8px;border-radius:12px}
+    .wcard .wp{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .wcard .wn,.wcard .wc{font-size:11px}
+    .wedit{margin-left:auto;padding:4px 10px;font-size:12px}
+  }
 </style>
 </head>
 <body>
   <header><div class="left"><img src="mascot.png" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><button class="wallet" id="connect">Connect</button></header>
+
+  <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
+    <div class="wsum" id="wSum"></div>
+    <div class="wcards" id="wCards"></div>
+    <button class="mini wedit" id="wEdit" aria-expanded="false" aria-controls="wPick">＋ Follow</button>
+    <div class="wpick" id="wPick" hidden></div>
+  </div>
 
   <div class="banner" id="banner"></div>
 
@@ -2003,6 +2039,7 @@
     arrange(); // panels go into the page first, then anything inside them can start
     if (desk && !chatTimer && view === 'trade') startChat();
     if (proOn) proConnect(); else proDisconnect();
+    if (typeof watchOn === 'function') watchOn();
   }
   $('modeSw').onclick = e => { const m = e.target.dataset.m; if (!m) return; proOn = m === 'pro'; store.set('sp-mode', m); place(); };
   wideMq.addEventListener('change', place);
@@ -2046,7 +2083,7 @@
     try { const want = coin; const r = await post({ type: 'l2Book', coin: want, ...(sigFigs < 5 ? { nSigFigs: sigFigs } : {}) }, live().net || NET);
       if (want === coin && r?.levels) { book = r; drawBook(); } } catch {}
   }
-  window.proOnMarket = () => { if (proOn) proConnect(); };
+  window.proOnMarket = () => { if (proOn) { proConnect(); if (typeof drawWatch === 'function') drawWatch(); } };
   panelEl.book.querySelector('.obtools').onclick = e => {
     const sf = Number(e.target.dataset.sf); if (!sf) return;
     sigFigs = sf; panelEl.book.querySelectorAll('[data-sf]').forEach(b => b.classList.toggle('on', Number(b.dataset.sf) === sf));
@@ -2172,6 +2209,68 @@
     setTimeout(() => rows.querySelectorAll('.row.new').forEach(r => r.classList.remove('new')), 700);
     if (tapeSeen.size > 2000) tapeSeen = new Set([...tapeSeen].slice(-500));
   }
+
+
+  // ---- Pro: cards for the markets you follow (live price + today's change) ----
+  const DEFAULT_WATCH = ['BTC', 'ETH', 'SOL', 'xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL'];
+  let watch = (store.get('sp-watch', DEFAULT_WATCH) || []).filter(id => MARKETS.some(m => m.id === id));
+  const wPx = {};
+  let watchTimer = null;
+  const wLabel = m => m.group === 'stocks' ? m.name : m.short;
+  function drawWatch() {
+    const box = $('watch');
+    box.style.display = proOn ? '' : 'none';
+    if (!proOn) return;
+    let up = 0, down = 0;
+    $('wCards').innerHTML = watch.length ? watch.map(id => {
+      const m = MARKETS.find(x => x.id === id), px = wPx[id], prev = Number(mk[id]?.prevDayPx);
+      const pct = px && prev ? (px - prev) / prev * 100 : null, dir = pct == null ? '' : pct >= 0 ? 'up' : 'down';
+      if (dir === 'up') up++; if (dir === 'down') down++;
+      return `<button class="wcard ${dir}${id === coin ? ' on' : ''}" data-c="${id}" aria-label="${esc(m.name)}${pct == null ? '' : `, ${pct >= 0 ? 'up' : 'down'} ${Math.abs(pct).toFixed(2)} percent today`}">`
+        + `<span class="wn">${esc(wLabel(m))}</span><span class="wp" data-wp="${id}">${px ? fmtBookPx(Number(px.toPrecision(6))) : '–'}</span>`
+        + `<span class="wc ${dir === 'up' ? 'pos' : dir === 'down' ? 'neg' : ''}">${dir ? `<span class="ar ${dir}" aria-hidden="true"></span>` : ''}${pct == null ? '' : (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'}</span></button>`;
+    }).join('') : '<div class="muted" style="align-self:center">Tap ＋ Follow to pick markets.</div>';
+    $('wSum').innerHTML = watch.length ? `<span>Following ${watch.length}</span><b><span class="pos">${up}▲</span> <span class="neg">${down}▼</span></b>` : '<span>Following</span><b>none</b>';
+  }
+  async function loadWatch() {
+    if (!proOn || document.hidden || !watch.length) return;
+    // one price request per exchange (main, xyz, io) and network
+    const groups = {};
+    for (const id of watch) { const k = (mk[id]?.net || NET) + '|' + dexOf(id); (groups[k] = groups[k] || []).push(id); }
+    await Promise.all(Object.entries(groups).map(async ([k, ids]) => {
+      const [net, dex] = k.split('|');
+      try {
+        const mids = await post({ type: 'allMids', ...(dex ? { dex } : {}) }, net);
+        for (const id of ids) {
+          const px = Number(mids[id]); if (!px) continue;
+          const before = wPx[id]; wPx[id] = px;
+          if (before && px !== before) { const el = document.querySelector(`[data-wp="${CSS.escape(id)}"]`); if (el) { el._dir = px > before ? 'up' : 'down'; } }
+        }
+      } catch {}
+    }));
+    const dirs = Object.fromEntries([...document.querySelectorAll('[data-wp]')].filter(e => e._dir).map(e => [e.dataset.wp, e._dir]));
+    drawWatch();
+    for (const [id, dir] of Object.entries(dirs)) flash(document.querySelector(`[data-wp="${CSS.escape(id)}"]`), dir);
+  }
+  function watchOn() { drawWatch(); loadWatch(); clearInterval(watchTimer); if (proOn) watchTimer = setInterval(loadWatch, 3000); }
+  $('wCards').onclick = e => {
+    const c = e.target.closest('.wcard')?.dataset.c; if (!c) return;
+    const m = MARKETS.find(x => x.id === c);
+    if (view !== 'trade') setView('trade');
+    if (group !== m.group) { group = m.group; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); }
+    pickMarket(c); drawWatch();
+  };
+  function drawPick() {
+    const by = g => MARKETS.filter(m => m.group === g).map(m => `<label><input type="checkbox" data-w="${m.id}" ${watch.includes(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.tag ? ` <span class="muted" style="font-size:11px">${esc(m.tag)}</span>` : ''}</label>`).join('');
+    $('wPick').innerHTML = `<h4>Crypto</h4>${by('crypto')}<h4>Stocks &amp; pre-IPO</h4>${by('stocks')}`;
+  }
+  $('wEdit').onclick = () => { const open = $('wPick').hidden; drawPick(); $('wPick').hidden = !open; $('wEdit').setAttribute('aria-expanded', String(open)); };
+  $('wPick').onchange = e => {
+    const id = e.target.dataset.w; if (!id) return;
+    watch = e.target.checked ? MARKETS.map(m => m.id).filter(x => x === id || watch.includes(x)) : watch.filter(x => x !== id);
+    store.set('sp-watch', watch); drawWatch(); loadWatch();
+  };
+  document.addEventListener('click', e => { if (!$('wPick').hidden && !e.target.closest('#wPick,#wEdit')) { $('wPick').hidden = true; $('wEdit').setAttribute('aria-expanded', 'false'); } });
 
   document.addEventListener('visibilitychange', () => { if (!proOn) return; if (document.hidden) proDisconnect(); else proConnect(); });
   place();
