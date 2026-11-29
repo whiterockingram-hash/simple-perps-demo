@@ -165,6 +165,7 @@ function createIgBot(opts = {}) {
         if (!after || !r.paging?.next) break;
       }
     }
+    log(`ig bot: checked ${checked} comments on ${(media.data || []).length} posts`);
     return { checked };
   }
 
@@ -255,6 +256,13 @@ function createIgBot(opts = {}) {
         await connect(p.get('code'));
         page(res, 200, 'Connected ✓', `The comment bot is now running for @${stats.username || 'simpleperps'}. You can close this page.`);
       } catch (e) { page(res, 500, 'Not connected', String(e.message).replace(/[<>&]/g, '')); }
+      return true;
+    }
+    // Run a check right now (handy for testing): /api/ig/sweep?key=<IG_VERIFY_TOKEN>
+    if (url.pathname === '/api/ig/sweep') {
+      if (!keyOk(url.searchParams.get('key'))) { send(res, 403, { status: 'err' }); return true; }
+      try { const r = await sweep(); send(res, 200, { status: 'ok', ...r, sent: stats.handled, failed: stats.failed, lastError: stats.lastError || null }); }
+      catch (e) { send(res, 200, { status: 'err', error: e.message }); }
       return true;
     }
     if (url.pathname === '/api/ig/status') {
