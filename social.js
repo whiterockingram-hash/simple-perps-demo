@@ -541,6 +541,7 @@ function createSocial(opts) {
       else if (p === 'me') send(res, 200, await me(url.searchParams.get('wallet')));
       else if (p === 'profile') reply(await community.profile(url.searchParams.get('id'), viewer));
       else if (p === 'posts') reply(await community.listPosts(url.searchParams.get('tradeId'), viewer));
+      else if (p === 'chat') reply(await community.listChat(viewer, url.searchParams.get('since')));
       else if (p === 'push-key') send(res, 200, { key: push ? (opts.vapidPublic || vapidPublic) : null });
       else send(res, 404, { error: 'Not found' });
       return true;
@@ -562,6 +563,7 @@ function createSocial(opts) {
     else if (p === 'nickname') { if (needViewer()) reply(await setNickname(viewer, b.nickname)); }
     else if (p === 'react') { if (needViewer()) reply(await community.react(viewer, b.tradeId, b.kind)); }
     else if (p === 'post') { if (needViewer()) reply(await community.addPost(viewer, b)); }
+    else if (p === 'chat') { if (needViewer()) reply(await community.addChat(viewer, b.body)); }
     else if (p === 'post-delete') { if (needViewer()) reply(await community.deletePost(viewer, b.postId)); }
     else if (p === 'report') { if (needViewer()) reply(await community.reportPost(viewer, b.postId)); }
     else if (p === 'push-sub') { if (needViewer()) reply(await community.savePush(viewer, b.subscription)); }

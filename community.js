@@ -8,6 +8,7 @@ const SESSION_DAYS = 30;
 const REACTIONS = ['diamond', 'rocket', 'ape', 'tendies', 'paper', 'bear'];
 const COMMENT_MAX = 280, DD_MAX = 2000;
 const POST_GAP_MS = 15000, POSTS_PER_DAY = 40, HIDE_AT_REPORTS = 3;
+const CHAT_GAP_MS = 5000, CHAT_PER_DAY = 150; // the trollbox is meant to be chattier than trade comments
 
 // ---- Flairs (pure, unit-tested) --------------------------------------------------------------
 // t: { lev, maxLev, roe (current or final %), min_roe, opened_at, closed_at }
@@ -281,6 +282,35 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
     return [200, { id: p.id }];
   }
 
+  // ---- Trollbox: one site-wide live chat (posts with no trade, kind 'chat') ----
+  // Same filter, nickname rule, rate limits and report/hide rules as trade comments.
+  async function listChat(viewer, sinceId) {
+    const since = Number(sinceId) || 0;
+    const rows = await q(`SELECT p.id, p.body, p.created_at, p.author, l.nickname, l.id AS author_leader_id, l.active AS author_sharing
+                          FROM posts p LEFT JOIN leaders l ON l.wallet = p.author
+                          WHERE p.kind = 'chat' AND p.trade_id IS NULL AND NOT p.hidden AND p.id > $1
+                          ORDER BY p.id DESC LIMIT 100`, [since]);
+    const hidden = since ? await q(`SELECT id FROM posts WHERE kind = 'chat' AND hidden AND created_at > now() - interval '1 day'`) : [];
+    return [200, {
+      isAdmin: adminSet.has(viewer || ''),
+      hidden: hidden.map(h => h.id),
+      messages: rows.reverse().map(p => ({ id: p.id, body: p.body, createdAt: p.created_at, nickname: p.nickname || 'anon ape',
+        authorLeaderId: p.author_sharing ? p.author_leader_id : null, mine: p.author === viewer })),
+    }];
+  }
+
+  async function addChat(wallet, body) {
+    const err = checkPost(body, 'comment');
+    if (err) return [400, err];
+    if (!(await nicknameOf(wallet))) return [409, 'Pick a nickname first'];
+    const [last] = await q(`SELECT max(created_at) AS at, count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today
+                            FROM posts WHERE author = $1 AND kind = 'chat'`, [wallet]);
+    if (last.at && Date.now() - new Date(last.at) < CHAT_GAP_MS) return [429, 'Slow down a little, try again in a few seconds'];
+    if (last.today >= CHAT_PER_DAY) return [429, 'Daily chat limit reached'];
+    const [p] = await q(`INSERT INTO posts (trade_id, author, kind, body) VALUES (NULL, $1, 'chat', $2) RETURNING id`, [wallet, String(body).trim()]);
+    return [200, { id: p.id }];
+  }
+
   async function deletePost(wallet, postId) {
     const [p] = await q(`SELECT id, author FROM posts WHERE id = $1`, [Number(postId)]);
     if (!p) return [404, 'Post not found'];
@@ -333,7 +363,7 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
   }
 
   return { init, createSession, sessionWallet, endSession, track, closeAllFor, decorate, react, profile,
-    listPosts, addPost, deletePost, reportPost, savePush, watch, isAdmin: w => adminSet.has(w || '') };
+    listPosts, addPost, listChat, addChat, deletePost, reportPost, savePush, watch, isAdmin: w => adminSet.has(w || '') };
 }
 
 module.exports = { createCommunity, tradeFlairs, traderFlairs, checkPost, sessionMessage, REACTIONS };

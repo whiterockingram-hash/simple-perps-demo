@@ -177,6 +177,37 @@ console.log('Flairs and post filter: all checks passed');
   assert(board.fame.biggestLoss && board.fame.biggestLoss.nickname === 'RoaringApe');
   assert(board.fame.mostReacted && board.fame.mostReacted.count >= 2);
 
+  // Trollbox: anyone can read, signed-in apes with a nickname can post, rate limited, filtered, reportable
+  r = await call('GET', 'chat');
+  assert.strictEqual(r.code, 200); assert(Array.isArray(r.messages));
+  r = await call('POST', 'chat', { body: 'gm' });
+  assert.strictEqual(r.code, 401);
+  r = await call('POST', 'chat', { body: 'gm apes 🦍' }, ta);
+  assert.strictEqual(r.code, 200, JSON.stringify(r));
+  const chatId = r.id;
+  r = await call('POST', 'chat', { body: 'again' }, ta);
+  assert.strictEqual(r.code, 429, 'too fast');
+  await social.query(`UPDATE posts SET created_at = now() - interval '1 minute' WHERE kind = 'chat'`);
+  r = await call('POST', 'chat', { body: 'buy here https://scam.example' }, ta);
+  assert.strictEqual(r.code, 400, 'links blocked');
+  r = await call('GET', 'chat', null, tc);
+  const msg = r.messages.find(m => m.id === chatId);
+  assert(msg && msg.nickname === 'RoaringApe' && msg.mine === false && msg.body === 'gm apes 🦍');
+  r = await call('GET', 'chat', null, ta);
+  assert.strictEqual(r.messages.find(m => m.id === chatId).mine, true);
+  r = await call('GET', 'chat?since=' + chatId, null, tc);
+  assert.strictEqual(r.messages.length, 0, 'since filters out old ones');
+  r = await call('GET', 'posts?tradeId=' + t1.tradeId, null, tc);
+  assert(!r.posts.some(p => p.id === chatId), 'chat does not leak into trade threads');
+  for (const t of [tb, tc]) await call('POST', 'report', { postId: chatId }, t);
+  r = await call('GET', 'chat', null, tc);
+  assert(r.messages.some(m => m.id === chatId), 'two reports: still visible');
+  await call('POST', 'report', { postId: chatId }, td);
+  r = await call('GET', 'chat', null, tc);
+  assert(!r.messages.some(m => m.id === chatId), 'hidden after three reports (or admin)');
+  r = await call('GET', 'chat?since=1', null, tc);
+  assert(r.hidden.includes(chatId), 'clients told to remove it');
+
   // Leaving closes tracked trades and hides profile
   ts = Date.now();
   r = await call('POST', 'leave', { wallet: a }, ta);

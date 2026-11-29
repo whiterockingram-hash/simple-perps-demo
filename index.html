@@ -272,6 +272,7 @@
   .rank{color:var(--mute)}
   @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
   /* Live tick: price and profit flash green/red with an arrow on each change (BitMEX-style) */
+  .price .tk,.stat b .ar{font-family:system-ui,'Segoe UI Symbol',sans-serif}
   .price .tk{font-size:.5em;margin-left:8px;vertical-align:middle;display:inline-block;transition:color .2s}
   .price .tk.up{color:var(--lime)} .price .tk.down{color:var(--red)}
   .price{transition:color .6s ease}
@@ -279,8 +280,22 @@
   .stat b.flash-up{text-shadow:0 0 12px rgba(140,255,74,.7)} .stat b.flash-down{text-shadow:0 0 12px rgba(255,59,92,.7)}
   .stat b{transition:text-shadow .6s ease}
   .stat.upnl span{font-weight:700;color:var(--sticker)} .stat.upnl b{font-size:1.25em;font-variant-numeric:tabular-nums}
-  .stat.upnl small{font-size:.7em;opacity:.85}
+  .stat.upnl small{font-size:.7em;opacity:.85} .stat b .ar{font-size:.8em}
   @media (prefers-reduced-motion: reduce){ .price.flash-up,.price.flash-down{color:inherit} }
+  /* Trollbox */
+  .chatlist{height:calc(100vh - 360px);min-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  .cmsg{padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4;word-wrap:break-word}
+  .cmsg:first-child{border-top:0}
+  .cmsg .who{font-weight:800;color:var(--tendie);margin-right:6px}
+  .cmsg .who.nick{cursor:pointer}
+  .cmsg.me .who{color:var(--lime)}
+  .cmsg time{font-size:11px;color:var(--mute);margin-left:6px}
+  .cmsg .act{font-size:11px;color:var(--mute);margin-left:8px;cursor:pointer}
+  .chatin{display:flex;gap:8px;margin-top:10px}
+  .chatin input{flex:1;min-width:0;background:var(--deep);color:var(--sticker);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit}
+  .chatin input:focus{outline:2px solid var(--tendie);outline-offset:1px}
+  .livedot{font-size:12px;color:var(--lime);font-weight:700}
+  .livedot.off{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -291,6 +306,7 @@
   <div class="group nav" id="nav">
     <button data-v="trade" class="on">Trade</button>
     <button data-v="board">Leaderboard</button>
+    <button data-v="chat">Trollbox</button>
   </div>
 
   <div id="tradeView">
@@ -335,6 +351,19 @@
     <div class="card" id="shareCard">
       <div class="poshead"><h2>Share your trades</h2></div>
       <div id="shareBox" class="muted">Connect your wallet to join the leaderboard.</div>
+    </div>
+  </div>
+
+  <div id="chatView" style="display:none">
+    <div class="card chatcard">
+      <div class="poshead"><h2>🦍 Trollbox</h2><span class="livedot" id="chatLive">● live</span></div>
+      <div class="mnote" style="margin:0 0 6px">Everyone, one chat. No links, no addresses, no shilling. 3 reports hides a message.</div>
+      <div id="chatList" class="chatlist" aria-live="polite"><div class="muted">Loading…</div></div>
+      <div class="chatin" id="chatIn">
+        <input id="chatBody" maxlength="280" autocomplete="off" placeholder="Say something to the apes…" aria-label="Chat message">
+        <button class="mini blue" id="chatGo">Send</button>
+      </div>
+      <div class="err" id="chatErr"></div>
     </div>
   </div>
 
@@ -749,7 +778,7 @@
     const dir = lastPnl !== null && Math.abs(pnl - lastPnl) > 1e-9 ? (pnl > lastPnl ? 'up' : 'down') : '';
     el.className = pnl >= 0 ? 'pos' : 'neg';
     el.innerHTML = `${pnl >= 0 ? '+' : '−'}${money(Math.abs(pnl))} <small>(${roe >= 0 ? '+' : '−'}${Math.abs(roe).toFixed(2)}%)</small>`
-      + (dir ? ` <span aria-hidden="true">${dir === 'up' ? '▲' : '▼'}</span>` : '');
+      + (dir ? ` <span class="ar" aria-hidden="true">${dir === 'up' ? '▲' : '▼'}</span>` : '');
     flash(el, dir);
     lastPnl = pnl;
   }
@@ -1230,6 +1259,8 @@
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     $('tradeView').style.display = v === 'trade' ? '' : 'none';
     $('boardView').style.display = v === 'board' ? '' : 'none';
+    $('chatView').style.display = v === 'chat' ? '' : 'none';
+    if (v === 'chat') startChat(); else stopChat();
     document.querySelector('.actionbar').style.display = v === 'trade' ? '' : 'none';
     if (v === 'board') { loadBoard(); loadMe(); }
     window.scrollTo(0, 0);
@@ -1375,6 +1406,65 @@
       $('postBody').value = ''; $('ddOn').checked = false; loadThread();
     } catch (e) { $('postErr').textContent = authErr(e); }
     $('postGo').disabled = false;
+  };
+
+
+  // ---- Trollbox: one live chat for everyone ----
+  let chatTimer = null, chatLastId = 0, chatBusy = false;
+  const chatTime = d => new Date(d).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+  function chatRow(m, isAdmin) {
+    return `<div class="cmsg${m.mine ? ' me' : ''}" data-id="${m.id}"><span class="who${m.authorLeaderId ? ' nick' : ''}" ${m.authorLeaderId ? `data-prof="${m.authorLeaderId}"` : ''}>${esc(m.nickname)}</span>${esc(m.body)}<time>${chatTime(m.createdAt)}</time>`
+      + `${m.mine || isAdmin ? `<span class="act" data-del="${m.id}">delete</span>` : ''}${!m.mine ? `<span class="act" data-rep="${m.id}">report</span>` : ''}</div>`;
+  }
+  async function loadChat(fresh) {
+    if (chatBusy) return; chatBusy = true;
+    const list = $('chatList');
+    try {
+      const r = await api('chat' + (fresh ? '' : '?since=' + chatLastId));
+      $('chatLive').classList.remove('off'); $('chatLive').textContent = '● live';
+      const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      if (fresh) list.innerHTML = '';
+      (r.hidden || []).forEach(id => list.querySelector(`[data-id="${id}"]`)?.remove());
+      if (r.messages.length) {
+        list.querySelector('.muted')?.remove();
+        list.insertAdjacentHTML('beforeend', r.messages.map(m => chatRow(m, r.isAdmin)).join(''));
+        chatLastId = r.messages[r.messages.length - 1].id;
+        while (list.children.length > 300) list.firstElementChild.remove();
+        if (fresh || nearBottom) list.scrollTop = list.scrollHeight;
+      } else if (fresh) list.innerHTML = '<div class="muted">Nobody here yet. Say gm. 🦍</div>';
+    } catch (e) { $('chatLive').classList.add('off'); $('chatLive').textContent = '● offline'; }
+    chatBusy = false;
+  }
+  function startChat() {
+    $('chatIn').style.display = user ? '' : 'none';
+    $('chatErr').textContent = user ? '' : 'Connect your wallet to chat. Anyone can read.';
+    $('chatErr').style.color = user ? '' : 'var(--mute)';
+    chatLastId = 0; loadChat(true);
+    clearInterval(chatTimer); chatTimer = setInterval(() => { if (!document.hidden) loadChat(false); }, 4000);
+  }
+  function stopChat() { clearInterval(chatTimer); chatTimer = null; }
+  async function sendChat() {
+    const body = $('chatBody').value.trim();
+    if (!body) return;
+    $('chatGo').disabled = true; $('chatErr').textContent = '';
+    try {
+      await ensureSession();
+      if (!(await ensureNickname())) { $('chatGo').disabled = false; return; }
+      await api('chat', { body });
+      $('chatBody').value = ''; await loadChat(false);
+      $('chatList').scrollTop = $('chatList').scrollHeight;
+    } catch (e) { $('chatErr').textContent = authErr(e); }
+    $('chatGo').disabled = false;
+  }
+  $('chatGo').onclick = sendChat;
+  $('chatBody').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } };
+  $('chatList').onclick = async e => {
+    const del = e.target.closest('[data-del]'), rep = e.target.closest('[data-rep]'), prof = e.target.closest('[data-prof]');
+    try {
+      if (del) { await ensureSession(); await api('post-delete', { postId: Number(del.dataset.del) }); del.closest('.cmsg').remove(); }
+      if (rep) { if (!user) return toast('Connect your wallet to report'); await ensureSession(); await api('report', { postId: Number(rep.dataset.rep) }); toast('Reported. Thanks for keeping it clean.'); }
+      if (prof) openProfile(Number(prof.dataset.prof));
+    } catch (err) { toast(authErr(err)); }
   };
 
   // ---- Profiles ----
@@ -1628,7 +1718,7 @@
     } catch (e) { toast(e.code === 4001 ? 'Cancelled' : e.message); }
   }
   setInterval(() => { if (view === 'board') { loadBoard(); if (user) loadMe(); } }, 15000);
-  if (new URLSearchParams(location.search).get('view') === 'board') setTimeout(() => setView('board'), 0);
+  { const v0 = new URLSearchParams(location.search).get('view'); if (v0 === 'board' || v0 === 'chat') setTimeout(() => setView(v0), 0); }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
