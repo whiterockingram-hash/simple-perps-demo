@@ -438,11 +438,74 @@
   @keyframes apeIn{from{transform:rotate(-6deg) scale(1.12);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){ #splash img{animation:none;transition:none} #splash{transition:opacity .2s ease} }
   @media (max-width:420px){ .logo{width:76px;height:76px} }
+  /* ---- Vibes: desk tunes, looks and fun effects ---- */
+  .hright{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
+  .vibebtn{display:flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:800;padding:4px 9px;border-radius:9px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--raise);color:var(--sticker);cursor:pointer;white-space:nowrap}
+  .vibebtn.on{background:var(--tendie);color:var(--ink)}
+  .vibebtn .eq{display:none;align-items:flex-end;gap:2px;height:11px}
+  .vibebtn.playing .eq{display:inline-flex}
+  .vibebtn .eq b{width:3px;background:currentColor;border-radius:1px;animation:eq .9s ease-in-out infinite}
+  .vibebtn .eq b:nth-child(2){animation-delay:-.3s} .vibebtn .eq b:nth-child(3){animation-delay:-.6s}
+  @keyframes eq{0%,100%{height:3px}50%{height:11px}}
+  .vibepop{position:fixed;z-index:60;width:min(330px,calc(100vw - 20px));background:var(--dusk);border:2px solid #000;border-radius:18px;box-shadow:6px 6px 0 #000;padding:14px 16px 16px;display:none}
+  .vibepop.show{display:block}
+  .vibepop h4{font-family:var(--display);font-weight:400;font-size:15px;margin:10px 0 8px;letter-spacing:-.2px}
+  .vibepop h4:first-child{margin-top:0}
+  .vibepop .note{font-size:12px;color:var(--mute);margin:-2px 0 8px}
+  .vst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .vst button{font:inherit;font-size:12px;font-weight:800;padding:8px 4px;border-radius:11px;border:2px solid var(--line);background:var(--raise);color:var(--sticker);cursor:pointer;line-height:1.25}
+  .vst button.on{background:var(--tendie);color:var(--ink);border-color:#000;box-shadow:2px 2px 0 #000}
+  .vst button span{display:block;font-size:18px}
+  .vrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .vrow input[type=range]{flex:1;accent-color:var(--tendie)}
+  .vplay{font:inherit;font-weight:800;font-size:13px;padding:7px 14px;border-radius:11px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--lime);color:var(--ink);cursor:pointer;min-width:84px}
+  .vplay:disabled{opacity:.45;cursor:default}
+  .vsw{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .vsw button{width:28px;height:28px;border-radius:50%;border:2px solid #000;box-shadow:2px 2px 0 #000;cursor:pointer;padding:0}
+  .vsw button.on{outline:3px solid var(--sticker);outline-offset:1px}
+  .vsw input[type=color]{width:34px;height:30px;border:none;background:none;padding:0;cursor:pointer}
+  .vchk{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;cursor:pointer}
+  .vchk input{accent-color:var(--tendie);width:16px;height:16px}
+  /* looks that follow the vibe (gains stay green and losses stay red in every look) */
+  body[data-vibe="chill"]{--tendie:#B69CFF;background:radial-gradient(120% 60% at 50% -10%,#1d2950 0%,var(--ink) 58%) fixed,var(--ink)}
+  body[data-vibe="hype"]{--tendie:#C6FF4A;background:radial-gradient(120% 60% at 50% -10%,#16391f 0%,var(--ink) 55%) fixed,var(--ink)}
+  body[data-vibe="tendies"]{--tendie:#FFB627;background:radial-gradient(120% 60% at 50% -10%,#47300c 0%,var(--ink) 55%) fixed,var(--ink)}
+  body.pro[data-vibe] .panel{box-shadow:0 0 0 1px color-mix(in srgb,var(--tendie) 40%,transparent),0 0 24px color-mix(in srgb,var(--tendie) 16%,transparent),5px 5px 0 #000}
+  body[data-vibe="hype"] .logo{animation:vbounce .47s ease-in-out infinite alternate}
+  body[data-vibe="hype"].vpaused .logo,body:not(.vplaying) .logo{animation:none}
+  @keyframes vbounce{from{transform:rotate(-6deg) scale(1)}to{transform:rotate(-3deg) scale(1.05)}}
+  /* effects layer */
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+  #fx .p{position:absolute;left:0;top:0;line-height:1;will-change:transform,opacity}
+  #fx .ban{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-size:clamp(26px,7vw,54px);color:var(--ink);background:var(--tendie);border:4px solid #000;box-shadow:7px 7px 0 #000;border-radius:20px;padding:10px 22px;white-space:nowrap;letter-spacing:-.5px}
+  #fx .ban.lime{background:var(--lime)} #fx .ban.red{background:var(--red);color:#fff} #fx .ban.ice{background:#8FE3FF}
 </style>
 </head>
 <body>
+<div class="vibepop" id="vibePop" role="dialog" aria-label="Vibes">
+  <div id="vMusic">
+    <h4>🎧 Trading desk tunes</h4>
+    <div class="vst" id="vSt">
+      <button data-st="off"><span>🔇</span>Off</button>
+      <button data-st="chill"><span>😌</span>Chill</button>
+      <button data-st="hype"><span>🔥</span>Hype</button>
+      <button data-st="tendies"><span>🍗</span>Tendies</button>
+    </div>
+    <div class="vrow"><button class="vplay" id="vPlay">▶ Play</button><input type="range" id="vVol" min="0" max="1" step="0.05" aria-label="Volume"></div>
+  </div>
+  <div class="note" id="vSimpleNote" style="display:none">Music plays on the Pro page. Switch to Pro to pick a beat.</div>
+  <h4>🎨 Look</h4>
+  <label class="vchk"><input type="checkbox" id="vMatch"> Match the look to the vibe</label>
+  <div class="vsw" id="vSw" aria-label="Accent colour"></div>
+  <h4>🦍 Fun</h4>
+  <label class="vchk"><input type="checkbox" id="vFx"> Effects: rockets, tendies, diamonds</label>
+  <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
+  <div class="vrow" style="margin-top:6px"><button class="mini" id="vTest">Preview the effects</button></div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
-  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><button class="wallet" id="connect">Connect</button></header>
+  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button></div></header>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
@@ -934,13 +997,14 @@
   }
 
   // ---- Live tick (price and profit flash up/down) -------------------------------------------
-  let lastTickPx = 0, lastTickDir = '', lastPnl = null, livePos = null;
+  let lastTickPx = 0, lastTickDir = '', lastPnl = null, livePos = null, closedAt = 0;
   // Unrealized P&L, recalculated from the live price on every tick
   function drawPnl(px, fallback) {
     const el = $('pnlVal'); if (!el || !livePos) return;
     const pnl = px ? (px - livePos.entry) * livePos.szi : fallback;
     const margin = Math.abs(livePos.szi) * livePos.entry / livePos.lev;
     const roe = margin ? pnl / margin * 100 : 0;
+    if (px && window.spDip) spDip(livePos.coin + '|' + livePos.entry, roe);
     const dir = lastPnl !== null && Math.abs(pnl - lastPnl) > 1e-9 ? (pnl > lastPnl ? 'up' : 'down') : '';
     el.className = pnl >= 0 ? 'pos' : 'neg';
     el.innerHTML = `${pnl >= 0 ? '+' : '−'}${money(Math.abs(pnl))} <small>(${roe >= 0 ? '+' : '−'}${Math.abs(roe).toFixed(2)}%)</small>`
@@ -982,6 +1046,8 @@
     curPos = p ? { coin, side: Number(p.szi) > 0 ? 'long' : 'short', lev: Number(p.leverage?.value) || 1, roe: Number(p.returnOnEquity) * 100,
       entryPx: Number(p.entryPx), markPx: lastMid } : null;
     $('sharePosBtn').style.display = p ? '' : 'none';
+    // your trade closed on its own (take-profit or stop-loss hit): celebrate or console
+    if (!p && livePos && livePos.coin === coin && Date.now() - closedAt > 8000) window.spFx && spFx(lastPnl > 0 ? 'tendies' : 'stopped');
     if (!p) { lastPnl = null; livePos = null; clearPositionLines(); $('posBox').innerHTML = `<div class="stat"><span>Open position</span><b>None on ${label}</b></div>`; return; }
     setLine('entry', p.entryPx); setLine('sl', slO && slO.triggerPx); setLine('tp', tpO && tpO.triggerPx);
     // how far the live price still has to travel to reach each line
@@ -995,7 +1061,7 @@
       <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? money(p.liquidationPx) : '-'}</b></div>
       <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? money(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
       <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? money(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
-    livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1 };
+    livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1, coin };
     drawPnl(lastMid || Number(p.entryPx), pnl);
   }
 
@@ -1359,6 +1425,7 @@
       await send(isBuy, size, false, { sl, tp });
       const extras = [tp && 'take profit', sl && 'stop loss'].filter(Boolean).join(' and ');
       toast((isBuy ? 'Long ' : 'Short ') + M().name + ' opened' + (extras ? ' with ' + extras : ''));
+      window.spFx && spFx(isBuy ? 'rocket' : 'short');
       closeSheet(); refresh();
     }
     catch (e) { toast('Trade failed: ' + e.message); }
@@ -1373,7 +1440,8 @@
     const p = s.assetPositions.map(a => a.position).find(p => p.coin === coin);
     if (!p) return toast('No open trade on ' + M().name);
     busy(true);
-    try { await send(Number(p.szi) < 0, Math.abs(p.szi), true); await cancelTpsl(); toast('Trade closed'); refresh(); }
+    const wasPnl = lastPnl;
+    try { await send(Number(p.szi) < 0, Math.abs(p.szi), true); closedAt = Date.now(); livePos = null; await cancelTpsl(); toast('Trade closed'); window.spFx && spFx(wasPnl > 0 ? 'tendies' : 'closed'); refresh(); }
     catch (e) { toast('Close failed: ' + e.message); }
     busy(false);
   };
@@ -2403,6 +2471,167 @@
   document.addEventListener('visibilitychange', () => { if (!proOn) return; if (document.hidden) proDisconnect(); else proConnect(); });
   place();
 
+
+  // ---- Vibes: trading desk tunes (Pro), looks, trade sounds and fun effects ----------------------
+  (() => {
+    const V = Object.assign({ st: 'off', vol: 0.5, match: true, accent: '', fx: true, sfx: true }, store.get('sp-vibe', {}));
+    const save = () => store.set('sp-vibe', V);
+    const audio = $('vAudio'), pop = $('vibePop'), btn = $('vibeBtn');
+    const NAMES = { off: 'Vibes', chill: 'Chill', hype: 'Hype', tendies: 'Tendies' };
+    const SWATCH = ['', '#8CFF4A', '#FF5FD2', '#4FE3FF', '#B69CFF', '#FF8A3D'];
+    let playing = false;
+    const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // the look: vibe theme, then your own accent colour on top
+    function applyLook() {
+      const st = V.match && V.st !== 'off' ? V.st : '';
+      if (st) document.body.dataset.vibe = st; else delete document.body.dataset.vibe;
+      if (V.accent) document.body.style.setProperty('--tendie', V.accent); else document.body.style.removeProperty('--tendie');
+      const grid = { chill: 'rgba(182,156,255,.10)', hype: 'rgba(198,255,74,.09)', tendies: 'rgba(255,182,39,.09)' }[st] || 'rgba(167,159,184,.07)';
+      if (chart) chart.applyOptions({ grid: { vertLines: { color: grid }, horzLines: { color: grid } } });
+    }
+    function draw() {
+      document.querySelectorAll('#vSt button').forEach(b => b.classList.toggle('on', b.dataset.st === V.st));
+      $('vVol').value = V.vol; $('vMatch').checked = V.match; $('vFx').checked = V.fx; $('vSfx').checked = V.sfx;
+      $('vSw').innerHTML = SWATCH.map(c => `<button data-c="${c}" class="${c === V.accent ? 'on' : ''}" style="background:${c || 'linear-gradient(135deg,#FFD23F 50%,#B69CFF 50%)'}" title="${c ? c : 'Default (follows the vibe)'}" aria-label="${c ? 'Accent ' + c : 'Default accent'}"></button>`).join('')
+        + `<input type="color" id="vColor" value="${V.accent || '#FFD23F'}" title="Pick any colour" aria-label="Pick any accent colour">`;
+      $('vColor').oninput = e => { V.accent = e.target.value; save(); applyLook(); document.querySelectorAll('#vSw button').forEach(b => b.classList.remove('on')); };
+      const pro = proOn;
+      $('vMusic').style.display = pro ? '' : 'none'; $('vSimpleNote').style.display = pro ? 'none' : '';
+      $('vPlay').disabled = V.st === 'off';
+      $('vPlay').textContent = playing ? '❚❚ Pause' : '▶ Play';
+      $('vibeLbl').textContent = pro && V.st !== 'off' ? NAMES[V.st] : 'Vibes';
+      btn.classList.toggle('playing', playing); btn.classList.toggle('on', playing);
+      document.body.classList.toggle('vplaying', playing);
+    }
+    function setStation(st) {
+      V.st = st; save();
+      if (st === 'off') { stop(); }
+      else { const src = `/audio/${st}.mp3`; if (!audio.src.endsWith(src)) { audio.src = src; if (playing) audio.play().catch(() => { playing = false; draw(); }); } }
+      applyLook(); draw();
+    }
+    function play() {
+      if (V.st === 'off' || !proOn) return;
+      if (!audio.src) audio.src = `/audio/${V.st}.mp3`;
+      audio.volume = V.vol;
+      audio.play().then(() => { playing = true; draw(); }).catch(() => { playing = false; draw(); });
+    }
+    function stop() { audio.pause(); playing = false; draw(); }
+    audio.volume = V.vol;
+
+    btn.onclick = e => {
+      e.stopPropagation();
+      const show = !pop.classList.contains('show');
+      pop.classList.toggle('show', show); btn.setAttribute('aria-expanded', String(show));
+      if (show) { draw(); const r = btn.getBoundingClientRect(), w = pop.getBoundingClientRect().width; pop.style.top = (r.bottom + 10) + 'px'; pop.style.left = Math.max(10, Math.min(r.right - w, innerWidth - w - 10)) + 'px'; }
+    };
+    document.addEventListener('click', e => { if (pop.classList.contains('show') && !pop.contains(e.target) && e.target !== btn) { pop.classList.remove('show'); btn.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.classList.remove('show'); });
+    $('vSt').onclick = e => { const b = e.target.closest('button'); if (!b) return; setStation(b.dataset.st); if (b.dataset.st !== 'off') play(); };
+    $('vPlay').onclick = () => playing ? stop() : play();
+    $('vVol').oninput = e => { V.vol = Number(e.target.value); audio.volume = V.vol; save(); };
+    $('vMatch').onchange = e => { V.match = e.target.checked; save(); applyLook(); };
+    $('vFx').onchange = e => { V.fx = e.target.checked; save(); };
+    $('vSfx').onchange = e => { V.sfx = e.target.checked; save(); };
+    $('vSw').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.accent = b.dataset.c; save(); applyLook(); draw(); };
+    $('vTest').onclick = () => { const seq = ['rocket', 'tendies', 'diamonds']; seq.forEach((k, i) => setTimeout(() => fx(k, true), i * 2300)); };
+    // music is a Pro-page thing: it stops when you switch to Simple
+    $('modeSw').addEventListener('click', () => setTimeout(() => { if (!proOn) stop(); draw(); }, 0));
+    document.addEventListener('visibilitychange', () => { if (document.hidden && playing) audio.pause(); else if (!document.hidden && playing) audio.play().catch(() => {}); });
+
+    // ---- trade sounds (made on the fly, no files to load) ----
+    let ac;
+    function tone(notes, type = 'triangle', gain = 0.13) {
+      if (!V.sfx) return;
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === 'suspended') ac.resume();
+        const t0 = ac.currentTime;
+        notes.forEach(([f, at, len]) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(gain, t0 + at + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+          o.connect(g).connect(ac.destination); o.start(t0 + at); o.stop(t0 + at + len + 0.05);
+        });
+      } catch {}
+    }
+    const SOUNDS = {
+      rocket:   () => tone([[523, 0, .12], [659, .08, .12], [784, .16, .12], [1047, .24, .3]], 'square', .07),
+      short:    () => tone([[784, 0, .12], [622, .1, .12], [466, .2, .3]], 'square', .07),
+      tendies:  () => tone([[1047, 0, .1], [1319, .08, .1], [1568, .16, .1], [2093, .26, .45]], 'triangle', .14),
+      diamonds: () => tone([[1568, 0, .2], [2093, .07, .2], [2637, .14, .2], [3136, .21, .5]], 'sine', .1),
+      stopped:  () => tone([[392, 0, .18], [330, .14, .18], [262, .28, .4]], 'triangle', .12),
+      closed:   () => tone([[660, 0, .1], [880, .09, .2]], 'triangle', .1),
+    };
+
+    // ---- effects ----
+    const layer = $('fx');
+    function particle(ch, from, path, dur, size, delay = 0) {
+      const el = document.createElement('span'); el.className = 'p'; el.textContent = ch; el.style.fontSize = size + 'px';
+      layer.appendChild(el);
+      const kf = [from, ...path].map((p, i, a) => ({ transform: `translate(${p[0]}px,${p[1]}px) rotate(${p[2] || 0}deg) scale(${p[3] ?? 1})`, opacity: i === a.length - 1 ? 0 : 1 }));
+      const an = el.animate(kf, { duration: dur, delay, easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'both' });
+      an.onfinish = () => el.remove();
+    }
+    function banner(text, cls = '') {
+      const el = document.createElement('div'); el.className = 'ban ' + cls; el.textContent = text; layer.appendChild(el);
+      const an = el.animate([
+        { transform: 'translate(-50%,-50%) scale(.4) rotate(-8deg)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) scale(1.08) rotate(-3deg)', opacity: 1, offset: .15 },
+        { transform: 'translate(-50%,-50%) scale(1) rotate(-3deg)', opacity: 1, offset: .8 },
+        { transform: 'translate(-50%,-60%) scale(.96) rotate(-3deg)', opacity: 0 }], { duration: 1900, easing: 'ease-out', fill: 'both' });
+      an.onfinish = () => el.remove();
+    }
+    const R = (a, b) => a + Math.random() * (b - a);
+    const EFFECTS = {
+      rocket() {
+        banner('LONG SENT 🚀', 'lime');
+        if (reduce()) return;
+        const W = innerWidth, H = innerHeight;
+        particle('🚀', [W * .08, H * .92, 0, .9], [[W * .5, H * .45, 0, 1.4], [W * 1.05, -80, 0, 1.6]], 1400, 64);
+        for (let i = 0; i < 14; i++) { const t = i / 14; particle(['✨', '🔥', '💨'][i % 3], [W * (.08 + .42 * t), H * (.92 - .47 * t), 0, .6], [[W * (.08 + .42 * t) + R(-40, 40), H * (.92 - .47 * t) + R(20, 90), R(-90, 90), .2]], 900, 26, i * 60); }
+      },
+      short() {
+        banner('SHORT SENT 📉', 'red');
+        if (reduce()) return;
+        const W = innerWidth, H = innerHeight;
+        particle('🐻', [W * .5 - 30, -90, -20, 1], [[W * .5 - 30, H * .62, 10, 1.3], [W * .5 - 30, H * .7, 0, 1.2]], 1400, 70);
+        for (let i = 0; i < 8; i++) particle('📉', [R(0, W), -60, 0], [[R(0, W), H + 40, R(-60, 60)]], R(1300, 1900), 30, i * 90);
+      },
+      tendies() {
+        banner('TENDIES SECURED 🍗');
+        if (reduce()) return;
+        const W = innerWidth, H = innerHeight, cx = W / 2 - 20, cy = H * .45;
+        for (let i = 0; i < 30; i++) {
+          const a = R(-Math.PI * .95, -Math.PI * .05), sp = R(.25, .5) * Math.min(W, 900), dx = Math.cos(a) * sp, up = Math.sin(a) * sp;
+          particle(i % 5 === 0 ? '💰' : '🍗', [cx, cy, 0, .5], [[cx + dx * .6, cy + up, R(-180, 180), 1.2], [cx + dx, H + 60, R(-360, 360), 1]], R(1500, 2200), R(28, 46), R(0, 200));
+        }
+      },
+      diamonds() {
+        banner('DIAMOND HANDS 💎🙌', 'ice');
+        if (reduce()) return;
+        const W = innerWidth, H = innerHeight;
+        for (let i = 0; i < 34; i++) { const x = R(0, W); particle(i % 6 === 0 ? '🙌' : '💎', [x, -60, R(-30, 30)], [[x + R(-40, 40), H * R(.5, .7), R(-90, 90), 1.1], [x + R(-60, 60), H + 60, R(-180, 180)]], R(1700, 2600), R(24, 42), R(0, 900)); }
+      },
+      stopped() { banner('STOP-LOSS SAVED YOU 🛑', 'red'); },
+    };
+    function fx(kind, preview) {
+      if (SOUNDS[kind]) SOUNDS[kind]();
+      if ((V.fx || preview) && EFFECTS[kind]) EFFECTS[kind]();
+    }
+    window.spFx = fx;
+
+    // diamond hands: you held through a 5% dip and it came back green
+    const dips = {};
+    window.spDip = (key, roe) => {
+      const d = dips[key] || (dips[key] = { dipped: false, done: false });
+      if (roe <= -5) d.dipped = true;
+      if (d.dipped && !d.done && roe >= 0.5) { d.done = true; fx('diamonds'); }
+    };
+
+    applyLook(); draw();
+  })();
 
   // ---- Opening splash: big ape, then it flies into the header logo (once per visit; tap to skip) ----
   (() => {

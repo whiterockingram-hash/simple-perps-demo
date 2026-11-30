@@ -157,7 +157,7 @@ const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_US
 const igBot = createIgBot();
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
 const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'privacy.html']);
 
@@ -165,9 +165,23 @@ function serveFile(req, res) {
   let name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
   if (name === 'privacy') name = 'privacy.html';
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
-  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name)) name = 'index.html';
+  // and the trading-desk beats in audio/ (Pro page vibes)
+  const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);
+  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
+    if (isAudio) {
+      // phones (iPhone Safari especially) only play audio when the server answers byte-range requests
+      const base = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (!m) { res.writeHead(200, { ...base, 'Content-Length': buf.length }); return res.end(buf); }
+      let start = m[1] === '' ? buf.length - Number(m[2]) : Number(m[1]);
+      let end = m[1] !== '' && m[2] !== '' ? Number(m[2]) : buf.length - 1;
+      start = Math.max(0, start); end = Math.min(end, buf.length - 1);
+      if (!(start <= end)) { res.writeHead(416, { 'Content-Range': `bytes */${buf.length}` }); return res.end(); }
+      res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Content-Length': end - start + 1 });
+      return res.end(buf.subarray(start, end + 1));
+    }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
       'Cache-Control': name.endsWith('.html') || name === 'sw.js' ? 'no-cache' : 'public, max-age=3600' });
     res.end(buf);
