@@ -950,7 +950,7 @@
     $('mTag').style.display = m.tag || m.low ? '' : 'none';
     $('mTag').textContent = m.low ? 'Low volume' : m.tag || '';
     $('mTag').className = 'tag' + (m.low ? ' low' : m.tag === 'Pre-IPO' ? ' pre' : '');
-    $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastTickDir = ''; lastPnl = null; livePos = null;
+    $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastTickDir = ''; acctAt = 0; lastPnl = null; livePos = null;
     drawMarketNote(); drawActions();
     setLevRange(); loadCandles(); syncFromPct('tp'); syncFromPct('sl'); refresh();
     if (window.proOnMarket) window.proOnMarket();
@@ -982,7 +982,7 @@
 
   // ---- Chart -----------------------------------------------------------------------------
   const TFS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
-  let tf = '5m', candles = [], candlesKey = '', candleRetry = 0;
+  let tf = '5m', candles = [], candlesKey = '', candleRetry = 0, candleWait = 3000;
   $('tf').innerHTML = Object.keys(TFS).map(k => `<button data-tf="${k}" class="${k===tf?'on':''}">${k}</button>`).join('');
   $('tf').onclick = e => { const k = e.target.dataset.tf; if (!k) return; tf = k;
     document.querySelectorAll('#tf button').forEach(b => b.classList.toggle('on', b.dataset.tf === tf)); loadCandles(); };
@@ -1032,15 +1032,17 @@
   async function loadCandles() {
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
-    if (candlesKey !== want) { candles = []; candlesKey = ''; series.setData([]); $('chart').classList.add('loading'); }
+    if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 3000; series.setData([]); $('chart').classList.add('loading'); }
     clearTimeout(candleRetry);
     try {
       const rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
       if (want !== coin + tf) return; // user switched while loading
       candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
-      series.setData(candles); candlesKey = want; $('chart').classList.remove('loading');
+      if (!Array.isArray(rows)) throw new Error('busy');
+      series.setData(candles); candlesKey = want; candleWait = 3000; $('chart').classList.remove('loading');
       chart.timeScale().fitContent();
-    } catch (e) { if (want === coin + tf) candleRetry = setTimeout(loadCandles, 3000); } // retry soon, not in a minute
+    } catch (e) { // retry soon, backing off if Hyperliquid says we're asking too often
+      if (want === coin + tf) { candleRetry = setTimeout(loadCandles, candleWait); candleWait = Math.min(candleWait * 2, 20000); } }
   }
 
   function tickCandle(px) {
@@ -1083,6 +1085,7 @@
     drawChips(); drawMarketNote(); drawActions(); setLevRange(); updateOrder();
   }
 
+  let acctAt = 0;
   async function refresh() {
     try {
       const want = coin, dex = dexOf(coin);
@@ -1097,7 +1100,9 @@
         $('chg').className = 'chg ' + (pct >= 0 ? 'pos' : 'neg'); }
       tickCandle(px);
       lastMid = px; updateOrder();
-      if (user) await loadAccount();
+      // Account check is the heaviest call (Hyperliquid caps requests per phone), so every ~6s, not every tick.
+      // Live P&L still updates every tick from the price.
+      if (user && Date.now() - acctAt > 6000) { acctAt = Date.now(); await loadAccount(); }
     } catch (e) { /* network blip, try again next tick */ }
   }
 
