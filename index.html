@@ -440,6 +440,17 @@
   @media (max-width:420px){ .logo{width:76px;height:76px} }
   /* ---- Vibes: desk tunes, looks and fun effects ---- */
   .hright{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
+  .hrow{display:flex;gap:6px}
+  @media (max-width:560px){ .hrow .vlbl{display:none} .hrow .vibebtn{padding:4px 8px;font-size:15px} }
+  .sharepop .qr{display:block;width:150px;height:150px;margin:2px auto 6px;border-radius:14px;border:3px solid #000;box-shadow:4px 4px 0 #000}
+  .sharepop .qrnote{text-align:center;font-size:12px;color:var(--mute);margin-bottom:12px}
+  .sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .sgrid a,.sgrid button{display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:11px;font-weight:800;padding:8px 2px;border-radius:11px;border:2px solid var(--line);background:var(--raise);color:var(--sticker);cursor:pointer;text-decoration:none}
+  .sgrid span{font-size:18px;line-height:1}
+  .sgrid a:hover,.sgrid button:hover{border-color:var(--tendie)}
+  .sbig{width:100%;font:inherit;font-weight:800;font-size:15px;padding:11px;border-radius:13px;border:2px solid #000;box-shadow:3px 3px 0 #000;background:var(--tendie);color:var(--ink);cursor:pointer;margin-bottom:10px}
+  .scopy{display:flex;gap:6px;margin-top:10px}
+  .scopy input{flex:1;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--sticker)}
   .vibebtn{display:flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:800;padding:4px 9px;border-radius:9px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--raise);color:var(--sticker);cursor:pointer;white-space:nowrap}
   .vibebtn.on{background:var(--tendie);color:var(--ink)}
   .vibebtn .eq{display:none;align-items:flex-end;gap:2px;height:11px}
@@ -502,10 +513,17 @@
   <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
   <div class="vrow" style="margin-top:6px"><button class="mini" id="vTest">Preview the effects</button></div>
 </div>
+<div class="vibepop sharepop" id="sharePop" role="dialog" aria-label="Share Simple Perps">
+  <h4>📤 Bring your apes 🦍</h4>
+  <button class="sbig" id="sNative" style="display:none">Share…</button>
+  <img class="qr" src="qr.png" alt="QR code for simpleperps.com">
+  <div class="qrnote">In person? Let them scan this.</div>
+  <div class="sgrid" id="sGrid"></div>
+</div>
 <div id="fx" aria-hidden="true"></div>
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
-  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button></div></header>
+  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button></div></div></header>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
@@ -2520,7 +2538,7 @@
     audio.volume = V.vol;
 
     btn.onclick = e => {
-      e.stopPropagation();
+      e.stopPropagation(); $('sharePop').classList.remove('show');
       const show = !pop.classList.contains('show');
       pop.classList.toggle('show', show); btn.setAttribute('aria-expanded', String(show));
       if (show) { draw(); const r = btn.getBoundingClientRect(), w = pop.getBoundingClientRect().width; pop.style.top = (r.bottom + 10) + 'px'; pop.style.left = Math.max(10, Math.min(r.right - w, innerWidth - w - 10)) + 'px'; }
@@ -2631,6 +2649,39 @@
     };
 
     applyLook(); draw();
+  })();
+
+  // ---- Share the site: phone share sheet, quick links, copy link and a QR code ----
+  (() => {
+    const pop = $('sharePop'), btn = $('shareBtn');
+    const URL_ = 'https://simpleperps.com', TEXT = 'Long or short crypto & stocks in a few taps. Come trade with the apes 🦍🚀';
+    const u = encodeURIComponent(URL_), t = encodeURIComponent(TEXT), both = encodeURIComponent(TEXT + ' ' + URL_);
+    const LINKS = [
+      ['💬', 'Text', `sms:?&body=${both}`],
+      ['🟢', 'WhatsApp', `https://wa.me/?text=${both}`],
+      ['𝕏', 'X', `https://x.com/intent/post?text=${t}&url=${u}`],
+      ['✈️', 'Telegram', `https://t.me/share/url?url=${u}&text=${t}`],
+      ['🦍', 'Reddit', `https://www.reddit.com/submit?url=${u}&title=${encodeURIComponent('Simple Perps: trade crypto & stocks like an ape')}`],
+      ['📘', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+      ['✉️', 'Email', `mailto:?subject=${encodeURIComponent('Check out Simple Perps')}&body=${both}`],
+    ];
+    $('sGrid').innerHTML = LINKS.map(([i, n, h]) => `<a href="${h}" target="_blank" rel="noopener"><span>${i}</span>${n}</a>`).join('')
+      + `<button id="sCopy2"><span>🔗</span>Copy</button>`;
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(URL_); }
+      catch { const ta = document.createElement('textarea'); ta.value = URL_; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); }
+      toast('Link copied 🦍');
+    };
+    $('sCopy2').onclick = copy;
+    if (navigator.share) { $('sNative').style.display = ''; $('sNative').onclick = () => navigator.share({ title: 'Simple Perps', text: TEXT, url: URL_ }).catch(() => {}); }
+    btn.onclick = e => {
+      e.stopPropagation(); $('vibePop').classList.remove('show');
+      const show = !pop.classList.contains('show');
+      pop.classList.toggle('show', show); btn.setAttribute('aria-expanded', String(show));
+      if (show) { const r = btn.getBoundingClientRect(), w = pop.getBoundingClientRect().width; pop.style.top = (r.bottom + 10) + 'px'; pop.style.left = Math.max(10, Math.min(r.right - w, innerWidth - w - 10)) + 'px'; }
+    };
+    document.addEventListener('click', e => { if (pop.classList.contains('show') && !pop.contains(e.target) && !btn.contains(e.target)) { pop.classList.remove('show'); btn.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.classList.remove('show'); });
   })();
 
   // ---- Opening splash: big ape, then it flies into the header logo (once per visit; tap to skip) ----
