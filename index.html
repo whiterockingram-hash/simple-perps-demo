@@ -490,6 +490,43 @@
   #fx .p{position:absolute;left:0;top:0;line-height:1;will-change:transform,opacity}
   #fx .ban{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-size:clamp(26px,7vw,54px);color:var(--ink);background:var(--tendie);border:4px solid #000;box-shadow:7px 7px 0 #000;border-radius:20px;padding:10px 22px;white-space:nowrap;letter-spacing:-.5px}
   #fx .ban.lime{background:var(--lime)} #fx .ban.red{background:var(--red);color:#fff} #fx .ban.ice{background:#8FE3FF}
+  /* ---- Market search: every market, search, sort, follow ---- */
+  .mname #mName{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .mname #mName::after{content:'▾';font-size:12px;color:var(--mute)}
+  .mname .mfind{margin-left:auto;font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border-radius:10px;border:2px solid var(--line);background:var(--raise);color:var(--sticker);cursor:pointer}
+  .chip.more{background:var(--deep);border:2px dashed var(--line);color:var(--sticker)}
+  .tag.low{background:#3a2a10;color:#FFCF6B}
+  .msheet{position:fixed;inset:0;z-index:70;background:rgba(8,6,14,.72);display:flex;align-items:flex-start;justify-content:center;padding:6vh 14px 14px}
+  .msheet[hidden]{display:none}
+  .mbox{width:min(620px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--dusk);border:2px solid #000;border-radius:20px;box-shadow:7px 7px 0 #000;overflow:hidden}
+  .mhead{display:flex;gap:8px;padding:14px 14px 10px;flex:0 0 auto}
+  .mhead input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 14px;border-radius:13px;border:2px solid var(--line);background:var(--deep);color:var(--sticker);outline:none}
+  .mhead input:focus{border-color:var(--tendie)}
+  .mtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none;flex:0 0 auto}
+  .mtabs button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:800;padding:7px 12px;border-radius:11px;border:2px solid var(--line);background:var(--raise);color:#d9d1e8;cursor:pointer;white-space:nowrap}
+  .mtabs button.on{background:var(--tendie);color:var(--ink);border-color:#000}
+  .msort{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px 8px;font-size:12px;color:var(--mute)}
+  .msort select{font:inherit;font-size:13px;font-weight:700;padding:5px 8px;border-radius:9px;border:2px solid var(--line);background:var(--raise);color:var(--sticker)}
+  .mlist{overflow-y:auto;padding:0 8px 10px;overscroll-behavior:contain}
+  .mrow{display:grid;grid-template-columns:34px 1fr auto auto;align-items:center;gap:10px;padding:9px 8px;border-radius:12px;cursor:pointer}
+  .mrow:hover,.mrow:focus-visible{background:var(--raise);outline:none}
+  .mrow.cur{background:color-mix(in srgb,var(--tendie) 14%,transparent)}
+  .mrow .star{width:32px;height:32px;border-radius:10px;border:none;background:none;color:var(--mute);font-size:20px;cursor:pointer;line-height:1}
+  .mrow .star.on{color:var(--tendie)}
+  .mrow .mn{min-width:0}
+  .mrow .mn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mrow .mn small{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden}
+  .mrow .mn small i{font-style:normal;padding:1px 6px;border-radius:6px;background:var(--raise);color:#d9d1e8;font-weight:700}
+  .mrow .mn small i.pre{background:#3b2463;color:#E7D8FF} .mrow .mn small i.low{background:#3a2a10;color:#FFCF6B}
+  .mrow .mp{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
+  .mrow .mp small,.mrow .mv small{display:block;font-size:12px;font-weight:700}
+  .mrow .mv{text-align:right;font-size:13px;color:#d9d1e8;font-variant-numeric:tabular-nums;min-width:62px}
+  .mrow .mv small{color:var(--mute);font-weight:600}
+  .mempty{padding:26px 16px;text-align:center;color:var(--mute);font-size:14px;line-height:1.5}
+  @media (max-width:560px){
+    .msheet{padding:0} .mbox{width:100%;max-height:100%;height:100%;border-radius:0;border:none;box-shadow:none}
+    .mrow{grid-template-columns:30px 1fr auto;gap:8px} .mrow .mv{display:none}
+  }
 </style>
 </head>
 <body>
@@ -513,6 +550,17 @@
   <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
   <div class="vrow" style="margin-top:6px"><button class="mini" id="vTest">Preview the effects</button></div>
 </div>
+<div class="msheet" id="mSheet" hidden role="dialog" aria-modal="true" aria-label="All markets">
+  <div class="mbox">
+    <div class="mhead"><input id="mQ" type="search" placeholder="Search coins, stocks, gold…" autocomplete="off" spellcheck="false" aria-label="Search markets"><button class="mini" id="mClose">Close</button></div>
+    <div class="mtabs" id="mTabs" role="tablist">
+      <button data-t="all" class="on">All</button><button data-t="fav">⭐ Following</button><button data-t="crypto">Crypto</button>
+      <button data-t="stocks">Stocks</button><button data-t="preipo">Pre-IPO</button><button data-t="macro">Gold, oil &amp; more</button>
+    </div>
+    <div class="msort"><span id="mCount"></span><label>Sort <select id="mSort"><option value="vol">Most traded</option><option value="up">Top gainers</option><option value="down">Top losers</option><option value="az">A–Z</option></select></label></div>
+    <div class="mlist" id="mList"></div>
+  </div>
+</div>
 <div class="vibepop sharepop" id="sharePop" role="dialog" aria-label="Share Simple Perps">
   <h4>📤 Bring your apes 🦍</h4>
   <button class="sbig" id="sNative" style="display:none">Share…</button>
@@ -528,8 +576,7 @@
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
     <div class="wcards" id="wCards"></div>
-    <button class="mini wedit" id="wEdit" aria-expanded="false" aria-controls="wPick">＋ Follow</button>
-    <div class="wpick" id="wPick" hidden></div>
+    <button class="mini wedit" id="wEdit" aria-expanded="false" aria-controls="mSheet">＋ Follow</button>
   </div>
 
   <div class="banner" id="banner"></div>
@@ -547,7 +594,7 @@
       <button data-g="stocks">Stocks</button>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="mname"><span id="mName">Bitcoin</span><span class="tag" id="mTag" style="display:none"></span></div>
+    <div class="mname"><span id="mName" role="button" tabindex="0" title="All markets">Bitcoin</span><span class="tag" id="mTag" style="display:none"></span><button class="mfind" id="mFind" title="Search every market (press /)">🔍 All markets</button></div>
     <div class="price" id="price">-</div>
     <span class="chg" id="chg"></span>
     <div class="mnote" id="mNote" style="display:none"></div>
@@ -796,23 +843,37 @@
   // ---- Markets -------------------------------------------------------------------------
   // id is Hyperliquid's market name. "xyz:" and "io:" markets are run by Trade.xyz and Entropy (HIP-3).
   // mainnetOnly markets show live mainnet prices on testnet and become tradable once we switch to mainnet.
-  const MARKETS = [
-    { id:'BTC', name:'Bitcoin', short:'BTC', group:'crypto' },
-    { id:'ETH', name:'Ethereum', short:'ETH', group:'crypto' },
-    { id:'SOL', name:'Solana', short:'SOL', group:'crypto' },
-    { id:'xyz:TSLA', name:'Tesla', short:'TSLA', group:'stocks', tag:'Stock' },
-    { id:'xyz:NVDA', name:'Nvidia', short:'NVDA', group:'stocks', tag:'Stock' },
-    { id:'xyz:AAPL', name:'Apple', short:'AAPL', group:'stocks', tag:'Stock' },
-    { id:'xyz:SPCX', name:'SpaceX', short:'SPCX', group:'stocks', tag:'Stock', mainnetOnly:true },
-    { id:'xyz:ANT', name:'Anthropic', short:'ANT', group:'stocks', tag:'Stock', mainnetOnly:true },
-    { id:'io:OAI', name:'OpenAI', short:'OAI', group:'stocks', tag:'Pre-IPO', mainnetOnly:true,
+  let MARKETS = [
+    { id:'BTC', name:'Bitcoin', short:'BTC', group:'crypto', kind:'crypto' },
+    { id:'ETH', name:'Ethereum', short:'ETH', group:'crypto', kind:'crypto' },
+    { id:'SOL', name:'Solana', short:'SOL', group:'crypto', kind:'crypto' },
+    { id:'xyz:TSLA', name:'Tesla', short:'TSLA', group:'stocks', kind:'stock', tag:'Stock' },
+    { id:'xyz:NVDA', name:'Nvidia', short:'NVDA', group:'stocks', kind:'stock', tag:'Stock' },
+    { id:'xyz:AAPL', name:'Apple', short:'AAPL', group:'stocks', kind:'stock', tag:'Stock' },
+    { id:'xyz:SPCX', name:'SpaceX', short:'SPCX', group:'stocks', kind:'preipo', tag:'Pre-IPO', mainnetOnly:true },
+    { id:'xyz:ANT', name:'Anthropic', short:'ANT', group:'stocks', kind:'preipo', tag:'Pre-IPO', mainnetOnly:true },
+    { id:'io:OAI', name:'OpenAI', short:'OAI', group:'stocks', kind:'preipo', tag:'Pre-IPO', mainnetOnly:true,
       note:'Price follows OpenAI\'s estimated company value in $ billions.' },
   ];
+  const CORE = MARKETS.slice();
+  // The full list (all quality crypto, stocks, pre-IPO, gold & more) comes from our server: see markets.js
+  async function loadMarkets() {
+    try {
+      const r = await fetch('/api/markets'); if (!r.ok) return;
+      const { markets } = await r.json();
+      if (!Array.isArray(markets) || !markets.length) return;
+      const extra = Object.fromEntries(CORE.map(m => [m.id, m]));
+      MARKETS = markets.map(m => ({ ...m, ...(extra[m.id]?.note ? { note: extra[m.id].note } : {}), ...(extra[m.id]?.mainnetOnly ? { mainnetOnly: true } : {}) }));
+      for (const m of CORE) if (!MARKETS.some(x => x.id === m.id)) MARKETS.push(m); // never lose the core markets
+      if (!MARKETS.some(m => m.id === coin)) MARKETS.push(mFallback(coin));
+    } catch {}
+  }
+  const mFallback = id => ({ id, name: id.split(':').pop(), short: id.split(':').pop(), group: id.includes(':') ? 'stocks' : 'crypto', kind: id.includes(':') ? 'stock' : 'crypto' });
   const dexOf = id => id.includes(':') ? id.split(':')[0] : '';
   // Filled in by loadMeta: per market → { asset, szDecimals, maxLeverage, prevDayPx, net, tradable }
   const mk = {};
   let group = 'crypto', coin = 'BTC';
-  const M = () => MARKETS.find(m => m.id === coin);
+  const M = () => MARKETS.find(m => m.id === coin) || mFallback(coin);
   const live = () => mk[coin] || {};
 
   const $ = id => document.getElementById(id);
@@ -820,6 +881,9 @@
 
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3800); };
   const money = n => (Number(n) < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  // prices: cents for normal prices, enough digits for tiny ones (PEPE at $0.0035 shouldn't read $0.00)
+  const pxMoney = n => { n = Number(n); const a = Math.abs(n); if (!a || a >= 1) return money(n);
+    return (n < 0 ? '-$' : '$') + a.toFixed(Math.min(8, Math.max(2, 3 - Math.floor(Math.log10(a))))); };
   const busy = on => ['goBtn','closeBtn'].forEach(id => $(id).disabled = on);
 
   // ---- Wallet tools (loaded on Connect) -------------------------------------------------
@@ -848,24 +912,33 @@
   }
 
   // ---- Market picker ---------------------------------------------------------------------
+  const HOT = { crypto: ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE'], stocks: ['xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', 'xyz:SPCX', 'xyz:ANT', 'io:OAI'] };
   function drawChips() {
-    $('chips').innerHTML = MARKETS.filter(m => m.group === group).map(m =>
-      `<button class="chip ${m.id===coin?'on':''}" data-c="${m.id}">${m.group==='stocks' ? m.name : m.short}${mk[m.id] && !mk[m.id].tradable ? '<small>soon</small>' : ''}</button>`).join('');
+    const ids = HOT[group].filter(id => MARKETS.some(m => m.id === id));
+    if (M().group === group && !ids.includes(coin)) ids.push(coin);
+    $('chips').innerHTML = ids.map(id => { const m = MARKETS.find(x => x.id === id) || mFallback(id);
+      return `<button class="chip ${m.id===coin?'on':''}" data-c="${m.id}">${m.group==='stocks' ? m.name : m.short}${mk[m.id] && !mk[m.id].tradable ? '<small>soon</small>' : ''}</button>`; }).join('')
+      + `<button class="chip more" data-more="1">🔍 All ${group === 'crypto' ? 'crypto' : 'markets'}</button>`;
   }
   $('group').onclick = e => {
     const g = e.target.dataset.g; if (!g || g === group) return; group = g;
     document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group));
-    pickMarket(MARKETS.find(m => m.group === group).id);
+    pickMarket(HOT[group][0]);
   };
-  $('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) pickMarket(b.dataset.c); };
+  $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
+    if (b.dataset.more) return window.openMarkets && openMarkets(group === 'crypto' ? 'crypto' : 'stocks');
+    pickMarket(b.dataset.c); };
 
   function pickMarket(id) {
-    coin = id; drawChips(); clearPositionLines(); setLine('now', 0);
+    coin = id;
+    const g = (MARKETS.find(m => m.id === id) || mFallback(id)).group;
+    if (g !== group) { group = g; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); }
+    drawChips(); clearPositionLines(); setLine('now', 0);
     const m = M();
     $('mName').textContent = m.name + (m.group === 'stocks' ? ` · ${m.short}` : '');
-    $('mTag').style.display = m.tag ? '' : 'none';
-    $('mTag').textContent = m.tag || '';
-    $('mTag').className = 'tag' + (m.tag === 'Pre-IPO' ? ' pre' : '');
+    $('mTag').style.display = m.tag || m.low ? '' : 'none';
+    $('mTag').textContent = m.low ? 'Low volume' : m.tag || '';
+    $('mTag').className = 'tag' + (m.low ? ' low' : m.tag === 'Pre-IPO' ? ' pre' : '');
     $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastPnl = null; livePos = null;
     drawMarketNote(); drawActions();
     setLevRange(); loadCandles(); syncFromPct('tp'); syncFromPct('sl'); refresh();
@@ -874,7 +947,10 @@
 
   function drawMarketNote() {
     const m = M(), lines = [];
-    if (m.group === 'stocks') lines.push('A price bet that tracks the stock. You don\'t own shares. Can be volatile when the stock market is closed.');
+    if (['index', 'commodity', 'fx'].includes(m.kind)) lines.push('A price bet that tracks the price. You don\'t own the asset. Can move when its market is closed.');
+    else if (m.kind === 'preipo') lines.push('A price bet on the company\'s value before it lists. You don\'t own shares. Prices can swing hard.');
+    else if (m.group === 'stocks') lines.push('A price bet that tracks the stock. You don\'t own shares. Can be volatile when the stock market is closed.');
+    if (m.low) lines.push('Low trading volume: the price can jump and bigger orders may fill worse.');
     if (m.note) lines.push(m.note);
     if (mk[coin] && !mk[coin].tradable) lines.push(`Live ${mk[coin].net} price. Trading opens when Simple Perps launches.`);
     $('mNote').style.display = lines.length ? '' : 'none';
@@ -972,14 +1048,14 @@
   async function loadMeta() {
     const dexList = await post({ type:'perpDexs' });
     const dexIndex = name => name === '' ? 0 : dexList.findIndex(d => d && d.name === name);
-    const needed = [...new Set(MARKETS.map(m => dexOf(m.id)))];
+    const needed = [...new Set(MARKETS.map(m => dexOf(m.id)))], want = new Set(MARKETS.map(m => m.id));
     await Promise.all(needed.map(async dex => {
       const di = dexIndex(dex);
       const [meta, ctxs] = di < 0 ? [{ universe: [] }, []] : await post({ type:'metaAndAssetCtxs', ...(dex ? { dex } : {}) });
       meta.universe.forEach((u, i) => {
-        if (!MARKETS.some(m => m.id === u.name) || u.isDelisted) return;
+        if (!want.has(u.name) || u.isDelisted) return;
         mk[u.name] = { asset: dex ? 100000 + di * 10000 + i : i, szDecimals: u.szDecimals, maxLeverage: u.maxLeverage,
-          prevDayPx: ctxs[i]?.prevDayPx, net: NET, tradable: true };
+          prevDayPx: ctxs[i]?.prevDayPx, vol: Number(ctxs[i]?.dayNtlVlm) || 0, markPx: Number(ctxs[i]?.markPx) || 0, net: NET, tradable: true };
       });
     }));
     // Markets that don't exist on this network yet: show mainnet prices, trading locked
@@ -1040,7 +1116,7 @@
     const dir = lastTickPx && px !== lastTickPx ? (px > lastTickPx ? 'up' : 'down') : '';
     if (dir) lastTickDir = dir;
     lastTickPx = px;
-    $('price').innerHTML = money(px) + (lastTickDir ? `<span class="tk ${lastTickDir}" aria-hidden="true"></span>` : '');
+    $('price').innerHTML = pxMoney(px) + (lastTickDir ? `<span class="tk ${lastTickDir}" aria-hidden="true"></span>` : '');
     flash($('price'), dir);
     drawPnl(px);
   }
@@ -1074,11 +1150,11 @@
     const pnl = Number(p.unrealizedPnl), dir = Number(p.szi) > 0 ? 'Long' : 'Short';
     $('posBox').innerHTML = `
       <div class="stat"><span>Open position</span><b class="${dir==='Long'?'pos':'neg'}">${dir} ${Math.abs(p.szi)} ${M().short}</b></div>
-      <div class="stat"><span>Entry</span><b>${money(p.entryPx)}</b></div>
+      <div class="stat"><span>Entry</span><b>${pxMoney(p.entryPx)}</b></div>
       <div class="stat upnl"><span>Unrealized P&amp;L</span><b id="pnlVal"></b></div>
-      <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? money(p.liquidationPx) : '-'}</b></div>
-      <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? money(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
-      <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? money(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
+      <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? pxMoney(p.liquidationPx) : '-'}</b></div>
+      <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? pxMoney(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
+      <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? pxMoney(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
     livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1, coin };
     drawPnl(lastMid || Number(p.entryPx), pnl);
   }
@@ -1380,7 +1456,7 @@
     if (!mid) return;
     $('sumSize').textContent = usd ? `${coinSize(usd, mid)} ${M().short}` : '—';
     $('sumMargin').textContent = usd ? money(usd / lev) : '—';
-    $('sumLiq').textContent = usd ? money(estLiq(mid, lev, isLong)) : '—';
+    $('sumLiq').textContent = usd ? pxMoney(estLiq(mid, lev, isLong)) : '—';
     const feeRate = 0.00045 + (feeOn ? BUILDER_FEE / 1e6 : 0);
     $('sumFee').textContent = usd ? money(usd * feeRate) : '—';
     const margin = usd / lev, per1 = usd * 0.01;
@@ -1436,8 +1512,8 @@
     if (balance && usd / num('levR') > balance) return toast(`Not enough balance: needs ${money(usd / num('levR'))} margin`);
     const use = $('tpslOn').checked;
     const tp = use ? num('tpPx') : 0, sl = use ? num('slPx') : 0;
-    if (sl && (isBuy ? sl >= mid : sl <= mid)) return toast(`Stop loss must be ${isBuy ? 'below' : 'above'} ${money(mid)} for a ${isBuy ? 'long' : 'short'}`);
-    if (tp && (isBuy ? tp <= mid : tp >= mid)) return toast(`Take profit must be ${isBuy ? 'above' : 'below'} ${money(mid)} for a ${isBuy ? 'long' : 'short'}`);
+    if (sl && (isBuy ? sl >= mid : sl <= mid)) return toast(`Stop loss must be ${isBuy ? 'below' : 'above'} ${pxMoney(mid)} for a ${isBuy ? 'long' : 'short'}`);
+    if (tp && (isBuy ? tp <= mid : tp >= mid)) return toast(`Take profit must be ${isBuy ? 'above' : 'below'} ${pxMoney(mid)} for a ${isBuy ? 'long' : 'short'}`);
     busy(true); toast('Placing trade…');
     try {
       await send(isBuy, size, false, { sl, tp });
@@ -1467,7 +1543,7 @@
   // ---- Leaderboard, copy and follow ---------------------------------------------------------------
   let view = 'trade', board = null, mine = { leader: null, follows: [] }, copyEnabled = false, folTarget = null, stopTarget = null;
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const mOf = coin => MARKETS.find(m => m.id === coin) || { name: coin, short: coin, group: 'crypto' };
+  const mOf = coin => MARKETS.find(m => m.id === coin) || mFallback(coin);
   const label = coin => { const m = mOf(coin); return m.group === 'stocks' ? m.name : m.short; };
   const pctTxt = n => (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%';
   // Signed-in session: sign once in MetaMask, then reactions, comments and settings need no pop-ups
@@ -1564,7 +1640,7 @@
       const followBtn = !copyEnabled || t.leaderId === myId ? ''
         : followingIds.has(t.leaderId) ? `<span class="status">Following</span>`
         : `<button class="mini" data-follow="${t.leaderId}">Follow</button>`;
-      const lvls = [`Entry ${money(t.entryPx)}`, t.markPx ? `Now ${money(t.markPx)}` : '', t.sl ? `Stop ${money(t.sl)}` : '', t.tp ? `Sell at ${money(t.tp)}` : ''].filter(Boolean).join(' · ');
+      const lvls = [`Entry ${pxMoney(t.entryPx)}`, t.markPx ? `Now ${pxMoney(t.markPx)}` : '', t.sl ? `Stop ${pxMoney(t.sl)}` : '', t.tp ? `Sell at ${pxMoney(t.tp)}` : ''].filter(Boolean).join(' · ');
       const rx = RX.map(([k, e]) => `<button data-rx="${k}" data-t="${i}" class="${(t.mine || []).includes(k) ? 'on' : ''}">${e}${t.reactions?.[k] ? `<b>${t.reactions[k]}</b>` : ''}</button>`).join('');
       return `<div class="trow">
         <div class="who"><span><span class="rank">#${i + 1}</span><b class="nick" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
@@ -1813,7 +1889,7 @@
     g.fillText(`${up ? '+' : ''}${Number(t.roe ?? 0).toFixed(1)}%`, 76, 690);
     g.fillStyle = '#D9D1E8'; g.font = B(600, 42);
     const exitPx = t.exitPx ?? t.markPx;
-    g.fillText(`Entry ${money(t.entryPx || 0)}${exitPx ? `  →  ${t.closedAt ? 'Exit' : 'Now'} ${money(exitPx)}` : ''}`, 90, 780);
+    g.fillText(`Entry ${pxMoney(t.entryPx || 0)}${exitPx ? `  →  ${t.closedAt ? 'Exit' : 'Now'} ${pxMoney(exitPx)}` : ''}`, 90, 780);
     const fl = (t.flairs || []).map(f => FLAIR[f]).filter(Boolean).join('   ');
     if (fl) { g.fillStyle = '#ECE2FF'; g.font = B(700, 38); g.fillText(fl, 90, 852); }
     g.fillStyle = '#F7F4FF'; g.font = D(46); g.fillText(`@${t.nickname || 'anon ape'}`, 90, 950);
@@ -2427,7 +2503,7 @@
 
   // ---- Pro: cards for the markets you follow (live price + today's change) ----
   const DEFAULT_WATCH = ['BTC', 'ETH', 'SOL', 'xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL'];
-  let watch = (store.get('sp-watch', DEFAULT_WATCH) || []).filter(id => MARKETS.some(m => m.id === id));
+  let watch = (store.get('sp-watch', DEFAULT_WATCH) || []).filter(id => typeof id === 'string');
   const wPx = {};
   let watchTimer = null;
   const wLabel = m => m.group === 'stocks' ? m.name : m.short;
@@ -2437,7 +2513,7 @@
     if (!proOn) return;
     let up = 0, down = 0;
     $('wCards').innerHTML = watch.length ? watch.map(id => {
-      const m = MARKETS.find(x => x.id === id), px = wPx[id], prev = Number(mk[id]?.prevDayPx);
+      const m = mOf(id), px = wPx[id], prev = Number(mk[id]?.prevDayPx);
       const pct = px && prev ? (px - prev) / prev * 100 : null, dir = pct == null ? '' : pct >= 0 ? 'up' : 'down';
       if (dir === 'up') up++; if (dir === 'down') down++;
       return `<button class="wcard ${dir}${id === coin ? ' on' : ''}" data-c="${id}" aria-label="${esc(m.name)}${pct == null ? '' : `, ${pct >= 0 ? 'up' : 'down'} ${Math.abs(pct).toFixed(2)} percent today`}">`
@@ -2469,26 +2545,86 @@
   function watchOn() { drawWatch(); loadWatch(); clearInterval(watchTimer); if (proOn) watchTimer = setInterval(loadWatch, 3000); }
   $('wCards').onclick = e => {
     const c = e.target.closest('.wcard')?.dataset.c; if (!c) return;
-    const m = MARKETS.find(x => x.id === c);
     if (view !== 'trade') setView('trade');
-    if (group !== m.group) { group = m.group; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); }
     pickMarket(c); drawWatch();
   };
-  function drawPick() {
-    const by = g => MARKETS.filter(m => m.group === g).map(m => `<label><input type="checkbox" data-w="${m.id}" ${watch.includes(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.tag ? ` <span class="muted" style="font-size:11px">${esc(m.tag)}</span>` : ''}</label>`).join('');
-    $('wPick').innerHTML = `<h4>Crypto</h4>${by('crypto')}<h4>Stocks &amp; pre-IPO</h4>${by('stocks')}`;
-  }
-  $('wEdit').onclick = () => { const open = $('wPick').hidden; drawPick(); $('wPick').hidden = !open; $('wEdit').setAttribute('aria-expanded', String(open)); };
-  $('wPick').onchange = e => {
-    const id = e.target.dataset.w; if (!id) return;
-    watch = e.target.checked ? MARKETS.map(m => m.id).filter(x => x === id || watch.includes(x)) : watch.filter(x => x !== id);
-    store.set('sp-watch', watch); drawWatch(); loadWatch();
-  };
-  document.addEventListener('click', e => { if (!$('wPick').hidden && !e.target.closest('#wPick,#wEdit')) { $('wPick').hidden = true; $('wEdit').setAttribute('aria-expanded', 'false'); } });
-
   document.addEventListener('visibilitychange', () => { if (!proOn) return; if (document.hidden) proDisconnect(); else proConnect(); });
   place();
 
+
+  // ---- Market search: every market we offer, search, sort and follow (⭐ adds it to your cards) ----
+  (() => {
+    const sheet = $('mSheet'), list = $('mList');
+    let tab = 'all', sortBy = 'vol', mids = {}, midsTimer = null, lastFocus = null;
+    const TABS = { all: () => true, fav: m => watch.includes(m.id), crypto: m => m.group === 'crypto',
+      stocks: m => ['stock', 'etf'].includes(m.kind), preipo: m => m.kind === 'preipo', macro: m => ['index', 'commodity', 'fx'].includes(m.kind) };
+    const vol = m => Number(mk[m.id]?.vol ?? m.vol) || 0;
+    const usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + Math.round(n);
+    const pxOf = m => Number(mids[m.id]) || Number(mk[m.id]?.markPx) || 0;
+    const pctOf = m => { const p = pxOf(m), prev = Number(mk[m.id]?.prevDayPx); return p && prev ? (p - prev) / prev * 100 : null; };
+    async function loadMids() {
+      const provs = [...new Set(MARKETS.map(m => dexOf(m.id)))];
+      await Promise.all(provs.map(async dex => { try { Object.assign(mids, await post({ type: 'allMids', ...(dex ? { dex } : {}) })); } catch {} }));
+      if (!sheet.hidden) draw(true);
+    }
+    function draw(keepScroll) {
+      const q = $('mQ').value.trim().toLowerCase();
+      let rows = MARKETS.filter(TABS[tab]);
+      if (q) rows = rows.filter(m => [m.name, m.short, m.id, m.tag, m.kind === 'crypto' ? 'crypto coin' : ''].join(' ').toLowerCase().includes(q));
+      const sorters = { vol: (a, b) => vol(b) - vol(a), az: (a, b) => a.name.localeCompare(b.name),
+        up: (a, b) => (pctOf(b) ?? -1e9) - (pctOf(a) ?? -1e9), down: (a, b) => (pctOf(a) ?? 1e9) - (pctOf(b) ?? 1e9) };
+      rows.sort(sorters[sortBy]);
+      $('mCount').textContent = `${rows.length} market${rows.length === 1 ? '' : 's'}`;
+      const top = list.scrollTop;
+      list.innerHTML = rows.length ? rows.map(m => {
+        const px = pxOf(m), pct = pctOf(m), fav = watch.includes(m.id);
+        const tags = [m.short !== m.name ? esc(m.short) : '', m.tag ? `<i class="${m.kind === 'preipo' ? 'pre' : ''}">${esc(m.tag)}</i>` : '', m.low ? '<i class="low">Low volume</i>' : ''].filter(Boolean).join('');
+        return `<div class="mrow${m.id === coin ? ' cur' : ''}" role="button" tabindex="0" data-c="${esc(m.id)}" aria-label="${esc(m.name)}">`
+          + `<button class="star${fav ? ' on' : ''}" data-star="${esc(m.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Unfollow' : 'Follow'} ${esc(m.name)}" title="${fav ? 'Following: tap to remove from your cards' : 'Follow: add to your cards'}">${fav ? '★' : '☆'}</button>`
+          + `<div class="mn"><b>${esc(m.name)}</b><small>${tags}</small></div>`
+          + `<div class="mp">${px ? fmtBookPx(Number(px.toPrecision(6))) : '–'}<small class="${pct == null ? '' : pct >= 0 ? 'pos' : 'neg'}">${pct == null ? '' : (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'}</small></div>`
+          + `<div class="mv">${usd(vol(m))}<small>up to ${m.lev || mk[m.id]?.maxLeverage || '?'}x</small></div></div>`;
+      }).join('') : `<div class="mempty">${tab === 'fav' && !q ? 'Nothing followed yet.<br>Tap ☆ on any market to follow it. It shows up in your cards on the Pro page.' : 'No markets match that.<br>We only list markets with real trading volume.'}</div>`;
+      if (keepScroll) list.scrollTop = top;
+    }
+    function open(t) {
+      lastFocus = document.activeElement;
+      if (t) { tab = t; document.querySelectorAll('#mTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); }
+      $('mQ').value = ''; sheet.hidden = false; document.body.style.overflow = 'hidden';
+      draw(); list.scrollTop = 0; loadMids(); clearInterval(midsTimer); midsTimer = setInterval(loadMids, 4000);
+      setTimeout(() => $('mQ').focus({ preventScroll: true }), 30);
+    }
+    function close() { sheet.hidden = true; document.body.style.overflow = ''; clearInterval(midsTimer); if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
+    window.openMarkets = open;
+    function toggleFollow(id) {
+      watch = watch.includes(id) ? watch.filter(x => x !== id) : [...watch, id];
+      store.set('sp-watch', watch); drawWatch(); loadWatch();
+      toast(watch.includes(id) ? `Following ${mOf(id).name} ⭐` + (proOn ? '' : ' (shows on the Pro page)') : `Stopped following ${mOf(id).name}`);
+    }
+    function choose(id) {
+      close(); if (view !== 'trade') setView('trade');
+      pickMarket(id); drawWatch();
+    }
+    $('mQ').oninput = () => { draw(); list.scrollTop = 0; };
+    $('mQ').onkeydown = e => { if (e.key === 'Enter') { const r = list.querySelector('.mrow'); if (r) choose(r.dataset.c); } };
+    $('mTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t;
+      document.querySelectorAll('#mTabs button').forEach(x => x.classList.toggle('on', x === b)); draw(); list.scrollTop = 0; };
+    $('mSort').onchange = e => { sortBy = e.target.value; draw(); list.scrollTop = 0; };
+    $('mClose').onclick = close;
+    sheet.onclick = e => { if (e.target === sheet) close(); };
+    list.onclick = e => {
+      const s = e.target.closest('[data-star]'); if (s) { e.stopPropagation(); toggleFollow(s.dataset.star); draw(true); return; }
+      const r = e.target.closest('.mrow'); if (r) choose(r.dataset.c);
+    };
+    list.onkeydown = e => { const r = e.target.closest('.mrow'); if (r && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('[data-star]')) { e.preventDefault(); choose(r.dataset.c); } };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !sheet.hidden) return close();
+      if (e.key === '/' && sheet.hidden && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); open(); }
+    });
+    $('mName').onclick = () => open(M().group === 'crypto' ? 'crypto' : 'all');
+    $('mFind').onclick = () => open(M().group === 'crypto' ? 'crypto' : 'all');
+    $('wEdit').onclick = () => open('all');
+  })();
 
   // ---- Vibes: trading desk tunes (Pro), looks, trade sounds and fun effects ----------------------
   (() => {
@@ -2712,8 +2848,8 @@
   // Start up: server settings first (network, location), then markets and prices
   await loadServer();
   drawChips(); pickMarket(coin);
-  loadMeta().catch(() => {}).finally(refresh);
-  setInterval(refresh, 2000); setInterval(() => loadMeta().catch(() => {}), 60000);
+  loadMarkets().finally(() => loadMeta().catch(() => {}).finally(refresh));
+  setInterval(refresh, 2000); setInterval(() => loadMeta().catch(() => {}), 60000); setInterval(loadMarkets, 600000);
   setInterval(loadCandles, 60000);
   setInterval(() => loadServer().catch(() => {}), 120000); // re-check location every couple of minutes
 </script>

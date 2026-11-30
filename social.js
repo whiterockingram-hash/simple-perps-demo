@@ -579,14 +579,17 @@ function createSocial(opts) {
 function makeHl({ network, hlApi, markets }) {
   const info = body => fetch(`${hlApi}/info`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error('Hyperliquid ' + r.status); return r.json(); });
-  const dexes = [...new Set(markets.map(id => (id.includes(':') ? id.split(':')[0] : '')))];
-  const wanted = new Set(markets);
+  // markets can be a fixed list or a function returning the live list (it grows and shrinks over time)
+  const ids = () => (typeof markets === 'function' ? markets() : markets);
+  const providers = () => [...new Set(['', ...ids().map(id => (id.includes(':') ? id.split(':')[0] : ''))])];
+  let wantedKey = '', wantedSet = new Set();
+  const wanted = { has: id => { const l = ids(), k = l.length + '|' + l[0] + '|' + l[l.length - 1]; if (k !== wantedKey) { wantedKey = k; wantedSet = new Set(l); } return wantedSet.has(id); } };
   let meta = {}, metaAt = 0;
 
   async function loadMeta() {
     const dexList = await info({ type: 'perpDexs' });
     const next = {};
-    for (const dex of dexes) {
+    for (const dex of providers()) {
       const di = dex === '' ? 0 : dexList.findIndex(d => d && d.name === dex);
       if (di < 0) continue;
       const m = await info({ type: 'meta', ...(dex ? { dex } : {}) });
@@ -605,13 +608,13 @@ function makeHl({ network, hlApi, markets }) {
     async mids() {
       if (Date.now() - midsCache.at < 2000) return midsCache.v;
       const all = {};
-      for (const dex of dexes) Object.assign(all, await info({ type: 'allMids', ...(dex ? { dex } : {}) }));
+      for (const dex of providers()) Object.assign(all, await info({ type: 'allMids', ...(dex ? { dex } : {}) }));
       midsCache = { at: Date.now(), v: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Number(v)])) };
       return midsCache.v;
     },
     async state(user) {
       const positions = [];
-      for (const dex of dexes) {
+      for (const dex of providers()) {
         const s = await info({ type: 'clearinghouseState', user, ...(dex ? { dex } : {}) });
         for (const { position: p } of s.assetPositions) {
           if (!wanted.has(p.coin) || !Number(p.szi)) continue;
@@ -623,7 +626,7 @@ function makeHl({ network, hlApi, markets }) {
     },
     async triggers(user) {
       const out = [];
-      for (const dex of dexes) {
+      for (const dex of providers()) {
         const orders = await info({ type: 'frontendOpenOrders', user, ...(dex ? { dex } : {}) }).catch(() => []);
         for (const o of orders) if (o.isTrigger && wanted.has(o.coin))
           out.push({ coin: o.coin, oid: o.oid, px: Number(o.triggerPx), kind: /take/i.test(o.orderType) ? 'tp' : 'sl' });

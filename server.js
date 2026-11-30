@@ -16,6 +16,7 @@ const path = require('path');
 const geoip = require('geoip-lite');
 const { createSocial } = require('./social');
 const { createIgBot } = require('./ig-bot');
+const { createMarkets } = require('./markets');
 
 const NETWORK = process.env.HL_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const HL_API = NETWORK === 'mainnet' ? 'https://api.hyperliquid.xyz' : 'https://api.hyperliquid-testnet.xyz';
@@ -23,8 +24,12 @@ const MAX_ORDER_USD = Number(process.env.MAX_ORDER_USD ?? 1000) || 0;
 const PROXYCHECK_KEY = process.env.PROXYCHECK_KEY || '';
 const PORT = process.env.PORT || 3000;
 
-// Markets the app offers (same list as the page). Leaderboard and auto-follow only cover these.
-const MARKETS = ['BTC', 'ETH', 'SOL', 'xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', 'xyz:SPCX', 'xyz:ANT', 'io:OAI'];
+// Markets the app offers: built from Hyperliquid's live lists (see markets.js), refreshed every 10 minutes.
+// The page, the leaderboard and auto-follow all use this one list.
+const CORE_MARKETS = ['BTC', 'ETH', 'SOL', 'xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', 'xyz:SPCX', 'xyz:ANT', 'io:OAI'];
+const markets = createMarkets({ hlApi: HL_API });
+markets.ready();
+const MARKETS = () => { const l = markets.ids(); return l.length ? l : CORE_MARKETS; };
 const BUILDER = '0x96405e5cf188526d6f0d2e8a7a403aa1e6d11b00', BUILDER_FEE = 30; // 0.03% app fee
 
 // ---- Who can't open trades -------------------------------------------------
@@ -191,6 +196,7 @@ function serveFile(req, res) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (url.pathname === '/api/markets') { res.setHeader('Cache-Control', 'public, max-age=120'); return send(res, 200, { at: markets.at(), markets: markets.list() }); }
     if (url.pathname === '/api/config') return send(res, 200, { network: NETWORK, maxOrderUsd: MAX_ORDER_USD });
     if (url.pathname === '/api/geo') return send(res, 200, await checkLocation(req));
     if (url.pathname === '/api/exchange' && req.method === 'POST') return handleExchange(req, res);
