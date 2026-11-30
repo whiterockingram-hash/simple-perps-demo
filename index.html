@@ -45,7 +45,9 @@
   .price{font-size:40px;font-weight:800;margin:4px 0}
   .chg{font-weight:700;font-size:14px}.pos{color:#22c55e}.neg{color:#ef4444}
   .mnote{font-size:12px;color:#8b93a7;margin-top:8px;line-height:1.4}
-  #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden}
+  #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden;position:relative}
+  #chart.loading > *{visibility:hidden}
+  #chart.loading::after{content:'Loading chart…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A79FB8;font-size:13px}
   .tf{display:flex;gap:4px;margin-top:10px}
   .tf button{flex:1;padding:6px 0;border:none;border-radius:8px;background:transparent;color:#778;font-weight:600;font-size:13px;cursor:pointer}
   .tf button.on{background:#222837;color:#fff}
@@ -555,7 +557,7 @@
     <div class="mhead"><input id="mQ" type="search" placeholder="Search coins, stocks, gold…" autocomplete="off" spellcheck="false" aria-label="Search markets"><button class="mini" id="mClose">Close</button></div>
     <div class="mtabs" id="mTabs" role="tablist">
       <button data-t="all" class="on">All</button><button data-t="fav">⭐ Following</button><button data-t="crypto">Crypto</button>
-      <button data-t="stocks">Stocks</button><button data-t="preipo">Pre-IPO</button><button data-t="macro">Gold, oil &amp; more</button>
+      <button data-t="stocks">Stocks</button><button data-t="preipo">Pre-IPO</button><button data-t="commod">Commodities</button><button data-t="macro">Indexes &amp; FX</button>
     </div>
     <div class="msort"><span id="mCount"></span><label>Sort <select id="mSort"><option value="vol">Most traded</option><option value="up">Top gainers</option><option value="down">Top losers</option><option value="az">A–Z</option></select></label></div>
     <div class="mlist" id="mList"></div>
@@ -592,6 +594,7 @@
     <div class="group" id="group">
       <button data-g="crypto" class="on">Crypto</button>
       <button data-g="stocks">Stocks</button>
+      <button data-g="commod">Commodities</button>
     </div>
     <div class="chips" id="chips"></div>
     <div class="mname"><span id="mName" role="button" tabindex="0" title="All markets">Bitcoin</span><span class="tag" id="mTag" style="display:none"></span><button class="mfind" id="mFind" title="Search every market (press /)">🔍 All markets</button></div>
@@ -914,33 +917,40 @@
   // ---- Market picker ---------------------------------------------------------------------
   const escAttr = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const HOT = { crypto: ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE'], stocks: ['xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', 'xyz:SPCX', 'xyz:ANT', 'io:OAI'] };
+  // Which top tab a market lives under: commodities (gold, silver, oil...) get their own tab
+  const tabOf = m => m.kind === 'commodity' ? 'commod' : m.group;
+  // Commodities: the busiest ones on offer, so the chips follow whatever actually trades
+  const hotIds = g => g === 'commod'
+    ? MARKETS.filter(m => m.kind === 'commodity').sort((a, b) => (b.vol || 0) - (a.vol || 0)).slice(0, 6).map(m => m.id)
+    : HOT[g].filter(id => MARKETS.some(m => m.id === id));
+  const setGroup = g => { group = g; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); };
   function drawChips() {
-    const ids = HOT[group].filter(id => MARKETS.some(m => m.id === id));
-    if (M().group === group && !ids.includes(coin)) ids.push(coin);
+    const ids = hotIds(group);
+    if (tabOf(M()) === group && !ids.includes(coin)) ids.push(coin);
     $('chips').innerHTML = ids.map(id => { const m = MARKETS.find(x => x.id === id) || mFallback(id);
       return `<button class="chip ${m.id===coin?'on':''}" data-c="${escAttr(m.id)}">${escAttr(m.group==='stocks' ? m.name : m.short)}${mk[m.id] && !mk[m.id].tradable ? '<small>soon</small>' : ''}</button>`; }).join('')
-      + `<button class="chip more" data-more="1">🔍 All ${group === 'crypto' ? 'crypto' : 'markets'}</button>`;
+      + `<button class="chip more" data-more="1">🔍 All ${group === 'crypto' ? 'crypto' : group === 'commod' ? 'commodities' : 'markets'}</button>`;
   }
   $('group').onclick = e => {
-    const g = e.target.dataset.g; if (!g || g === group) return; group = g;
-    document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group));
-    pickMarket(HOT[group][0]);
+    const g = e.target.dataset.g; if (!g || g === group) return; setGroup(g);
+    const first = hotIds(group)[0];
+    if (first) pickMarket(first); else drawChips(); // commodities list still loading
   };
   $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
-    if (b.dataset.more) return window.openMarkets && openMarkets(group === 'crypto' ? 'crypto' : 'stocks');
+    if (b.dataset.more) return window.openMarkets && openMarkets(group === 'crypto' ? 'crypto' : group === 'commod' ? 'commod' : 'stocks');
     pickMarket(b.dataset.c); };
 
   function pickMarket(id) {
     coin = id;
-    const g = (MARKETS.find(m => m.id === id) || mFallback(id)).group;
-    if (g !== group) { group = g; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); }
+    const g = tabOf(MARKETS.find(m => m.id === id) || mFallback(id));
+    if (g !== group) setGroup(g);
     drawChips(); clearPositionLines(); setLine('now', 0);
     const m = M();
     $('mName').textContent = m.name + (m.group === 'stocks' ? ` · ${m.short}` : '');
     $('mTag').style.display = m.tag || m.low ? '' : 'none';
     $('mTag').textContent = m.low ? 'Low volume' : m.tag || '';
     $('mTag').className = 'tag' + (m.low ? ' low' : m.tag === 'Pre-IPO' ? ' pre' : '');
-    $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastPnl = null; livePos = null;
+    $('price').textContent = '-'; $('chg').textContent = ''; lastTickPx = 0; lastTickDir = ''; lastPnl = null; livePos = null;
     drawMarketNote(); drawActions();
     setLevRange(); loadCandles(); syncFromPct('tp'); syncFromPct('sl'); refresh();
     if (window.proOnMarket) window.proOnMarket();
@@ -1022,13 +1032,13 @@
   async function loadCandles() {
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
-    if (candlesKey !== want) { candles = []; candlesKey = ''; series.setData([]); }
+    if (candlesKey !== want) { candles = []; candlesKey = ''; series.setData([]); $('chart').classList.add('loading'); }
     clearTimeout(candleRetry);
     try {
       const rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
       if (want !== coin + tf) return; // user switched while loading
       candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
-      series.setData(candles); candlesKey = want;
+      series.setData(candles); candlesKey = want; $('chart').classList.remove('loading');
       chart.timeScale().fitContent();
     } catch (e) { if (want === coin + tf) candleRetry = setTimeout(loadCandles, 3000); } // retry soon, not in a minute
   }
@@ -2017,7 +2027,6 @@
     if (!trader) return toast('Connect your wallet first');
     const m = mOf(t.coin);
     setView('trade');
-    if (group !== m.group) { group = m.group; document.querySelectorAll('#group button').forEach(b => b.classList.toggle('on', b.dataset.g === group)); }
     pickMarket(t.coin);
     await refresh();
     if (!live().tradable) return toast('This market opens at launch');
@@ -2565,7 +2574,7 @@
     const sheet = $('mSheet'), list = $('mList');
     let tab = 'all', sortBy = 'vol', mids = {}, midsTimer = null, lastFocus = null;
     const TABS = { all: () => true, fav: m => watch.includes(m.id), crypto: m => m.group === 'crypto',
-      stocks: m => ['stock', 'etf'].includes(m.kind), preipo: m => m.kind === 'preipo', macro: m => ['index', 'commodity', 'fx'].includes(m.kind) };
+      stocks: m => ['stock', 'etf'].includes(m.kind), preipo: m => m.kind === 'preipo', commod: m => m.kind === 'commodity', macro: m => ['index', 'fx'].includes(m.kind) };
     const vol = m => Number(mk[m.id]?.vol ?? m.vol) || 0;
     const usd = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + Math.round(n);
     const pxOf = m => Number(mids[m.id]) || Number(mk[m.id]?.markPx) || 0;
