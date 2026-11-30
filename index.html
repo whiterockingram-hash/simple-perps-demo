@@ -2507,12 +2507,12 @@
     function setStation(st) {
       V.st = st; save();
       if (st === 'off') { stop(); }
-      else { const src = `/audio/${st}.mp3`; if (!audio.src.endsWith(src)) { audio.src = src; if (playing) audio.play().catch(() => { playing = false; draw(); }); } }
+      else { const src = `/audio/${st}.mp3?v=2`; if (!audio.src.endsWith(src)) { audio.src = src; if (playing) audio.play().catch(() => { playing = false; draw(); }); } }
       applyLook(); draw();
     }
     function play() {
       if (V.st === 'off' || !proOn) return;
-      if (!audio.src) audio.src = `/audio/${V.st}.mp3`;
+      if (!audio.src) audio.src = `/audio/${V.st}.mp3?v=2`;
       audio.volume = V.vol;
       audio.play().then(() => { playing = true; draw(); }).catch(() => { playing = false; draw(); });
     }
