@@ -7,6 +7,8 @@
 // ($100k a day or $1M open interest). When both list the same company, the busier one wins.
 // Anything under $1M a day gets a "Low volume" label in the app.
 
+const { hlPost } = require('./budget');
+
 const PROVIDERS = ['', 'xyz', 'io'];
 const CRYPTO_MIN_LEV = 5, CRYPTO_MIN_VOL = 250e3, OTHER_MIN_VOL = 100e3, OTHER_MIN_OI = 1e6, LOW_VOL = 1e6;
 const ALWAYS = new Set(['BTC', 'ETH', 'SOL']);
@@ -80,10 +82,21 @@ function buildMarkets(rows) {
   return [...out, ...others.values()];
 }
 
+// Mark price for every asset number (all providers), so the trade cap can value orders at the real price
+function pricesByAsset(rows, dexList) {
+  const out = new Map();
+  for (const dex of PROVIDERS) {
+    const [meta, ctxs] = rows[dex] || [{ universe: [] }, []];
+    const di = dex ? dexList.findIndex(d => d && d.name === dex) : 0;
+    if (di < 0) continue;
+    meta.universe.forEach((u, i) => { const px = Number(ctxs[i]?.markPx); if (px) out.set(dex ? 100000 + di * 10000 + i : i, px); });
+  }
+  return out;
+}
+
 function createMarkets({ hlApi, log = console.log, fetchImpl = fetch }) {
-  let list = [], at = 0, loading = null;
-  const info = body => fetchImpl(`${hlApi}/info`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }).then(r => { if (!r.ok) throw new Error('Hyperliquid ' + r.status); return r.json(); });
+  let list = [], at = 0, loading = null, prices = new Map();
+  const info = body => hlPost(`${hlApi}/info`, body, 'background', { fetchImpl }).then(r => { if (!r.ok) throw new Error('Hyperliquid ' + r.status); return r.json(); });
   async function load() {
     const dexList = await info({ type: 'perpDexs' });
     const rows = {};
@@ -92,7 +105,7 @@ function createMarkets({ hlApi, log = console.log, fetchImpl = fetch }) {
       rows[dex] = await info({ type: 'metaAndAssetCtxs', ...(dex ? { dex } : {}) });
     }));
     const next = buildMarkets(rows);
-    if (next.length) { list = next; at = Date.now(); }
+    if (next.length) { list = next; at = Date.now(); prices = pricesByAsset(rows, dexList); }
   }
   function refresh() {
     if (!loading) loading = load().catch(e => log('markets: ' + e.message)).finally(() => { loading = null; });
@@ -102,8 +115,11 @@ function createMarkets({ hlApi, log = console.log, fetchImpl = fetch }) {
     ready: refresh,
     list() { if (Date.now() - at > 600000) refresh(); return list; },
     ids() { return this.list().map(m => m.id); },
+    // markets auto-follow may open trades in: not the low-volume ones (too easy to push the price around)
+    copyable() { return new Set(this.list().filter(m => !m.low).map(m => m.id)); },
+    priceOf: asset => prices.get(Number(asset)) || 0,
     at: () => at,
   };
 }
 
-module.exports = { buildMarkets, createMarkets, PROVIDERS };
+module.exports = { buildMarkets, createMarkets, pricesByAsset, PROVIDERS };

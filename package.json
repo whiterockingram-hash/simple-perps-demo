@@ -6,14 +6,14 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-social.js && node test-community.js && node test-ig.js"
+    "test": "node test.js && node test-markets.js && node test-security.js && node test-social.js && node test-community.js && node test-ig.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@nktkas/hyperliquid": "0.33.3",
-    "geoip-lite": "^1.4.10",
+    "geoip-lite": "2.0.3",
     "pg": "8.23.1",
     "viem": "2.58.8",
     "web-push": "3.6.7"

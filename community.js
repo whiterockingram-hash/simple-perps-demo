@@ -7,7 +7,9 @@ const crypto = require('crypto');
 const SESSION_DAYS = 30;
 const REACTIONS = ['diamond', 'rocket', 'ape', 'tendies', 'paper', 'bear'];
 const COMMENT_MAX = 280, DD_MAX = 2000;
-const POST_GAP_MS = 15000, POSTS_PER_DAY = 40, HIDE_AT_REPORTS = 3;
+const POST_GAP_MS = 15000, POSTS_PER_DAY = 40, HIDE_AT_REPORTS = 3, REPORTER_MIN_AGE_H = 24;
+// Phone alert subscriptions must point at a real browser push service (not any web address)
+const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)(:443)?\//i;
 const CHAT_GAP_MS = 5000, CHAT_PER_DAY = 150; // the trollbox is meant to be chattier than trade comments
 
 // ---- Flairs (pure, unit-tested) --------------------------------------------------------------
@@ -323,6 +325,10 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
     const [p] = await q(`SELECT id, author FROM posts WHERE id = $1`, [Number(postId)]);
     if (!p) return [404, 'Post not found'];
     if (p.author === wallet) return [400, "You can't report your own post"];
+    // stops a handful of brand-new throwaway wallets from hiding anyone's post
+    const [r] = await q(`SELECT joined_at FROM leaders WHERE wallet = $1`, [wallet]);
+    if (!adminSet.has(wallet) && (!r || Date.now() - new Date(r.joined_at) < REPORTER_MIN_AGE_H * 3600e3))
+      return [403, 'New accounts can report after their first day. Thanks for looking out!'];
     const added = await q(`INSERT INTO post_reports (post_id, wallet) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1`, [p.id, wallet]);
     if (added.length) await q(`UPDATE posts SET reports = reports + 1, hidden = (reports + 1 >= $2) WHERE id = $1`, [p.id, HIDE_AT_REPORTS]);
     if (adminSet.has(wallet)) await q(`UPDATE posts SET hidden = TRUE WHERE id = $1`, [p.id]);
@@ -333,7 +339,7 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
   const label = coin => String(coin).replace(/^[a-z]+:/, '');
   async function savePush(wallet, sub) {
     if (!push) return [503, 'Alerts are not switched on yet'];
-    if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return [400, 'Bad subscription'];
+    if (!sub?.endpoint || !PUSH_HOSTS.test(String(sub.endpoint)) || !sub.keys?.p256dh || !sub.keys?.auth) return [400, 'Bad subscription'];
     await q(`INSERT INTO push_subs (endpoint, wallet, sub) VALUES ($1, $2, $3)
              ON CONFLICT (endpoint) DO UPDATE SET wallet = EXCLUDED.wallet, sub = EXCLUDED.sub`, [sub.endpoint, wallet, JSON.stringify(sub)]);
     return [200, 'ok'];

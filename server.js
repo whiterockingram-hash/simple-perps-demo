@@ -13,10 +13,12 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const geoip = require('geoip-lite');
 const { createSocial } = require('./social');
 const { createIgBot } = require('./ig-bot');
 const { createMarkets } = require('./markets');
+const { hlPost } = require('./budget');
 
 const NETWORK = process.env.HL_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const HL_API = NETWORK === 'mainnet' ? 'https://api.hyperliquid.xyz' : 'https://api.hyperliquid-testnet.xyz';
@@ -100,17 +102,66 @@ function opensRisk(action) {
   }
 }
 
-// Largest new (non-reduce-only) order value in USD
-function largestNewOrderUsd(action) {
+// Largest new (non-reduce-only) order value in USD. Stop-entry (trigger) orders count too, and each order is
+// valued at the higher of its own price and the market price, so a far-off limit price can't shrink it.
+// priceOf(asset) gives the current market price (0 if unknown).
+function largestNewOrderUsd(action, priceOf = () => 0) {
   const list = action?.type === 'order' ? action.orders || []
     : action?.type === 'modify' ? [action.order]
     : action?.type === 'batchModify' ? (action.modifies || []).map(m => m.order) : [];
-  return Math.max(0, ...list.filter(o => o && !o.r && !o.t?.trigger).map(o => Number(o.p) * Number(o.s) || 0));
+  return Math.max(0, ...list.filter(o => o && !o.r).map(o => {
+    const px = Math.max(Number(o.p) || 0, Number(o.t?.trigger?.triggerPx) || 0, Number(priceOf(o.a)) || 0);
+    return px * (Number(o.s) || 0);
+  }));
 }
 
+// The only Hyperliquid actions this app sends. Anything else (withdrawals, transfers, TWAPs, vault moves...)
+// people can still do on Hyperliquid itself, just not through our server.
+const ALLOWED_ACTIONS = new Set(['order', 'cancel', 'cancelByCloid', 'modify', 'batchModify', 'updateLeverage',
+  'updateIsolatedMargin', 'approveAgent', 'approveBuilderFee', 'agentEnableDexAbstraction']);
+
+// Per-visitor speed limit on trade requests, so one person can't burn the server's Hyperliquid allowance
+const RATE = { windowMs: 60000, max: 40, burstMs: 5000, burst: 12 };
+const hits = new Map();
+function tooFast(ip) {
+  const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < RATE.windowMs);
+  list.push(now); hits.set(ip, list);
+  return list.length > RATE.max || list.filter(t => now - t < RATE.burstMs).length > RATE.burst;
+}
+setInterval(() => { const now = Date.now(); for (const [ip, l] of hits) if (!l.some(t => now - t < RATE.windowMs)) hits.delete(ip); }, 60000).unref();
+
 // ---- HTTP -------------------------------------------------------------------
+// Browser safety headers on every response
+const BASE_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+};
+// What the page may load and talk to. Scripts: only our own files plus the page's one inline script
+// (allowed by its exact fingerprint, worked out at start-up), so injected scripts can't run and the
+// trading key can't be sent to anyone else's server.
+const inlineScriptHashes = file => {
+  const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
+  return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
+};
+const cspFor = file => [
+  "default-src 'self'",
+  `script-src 'self' ${inlineScriptHashes(file)}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob:",
+  "media-src 'self'",
+  "connect-src 'self' https://api.hyperliquid.xyz https://api.hyperliquid-testnet.xyz wss://api.hyperliquid.xyz wss://api.hyperliquid-testnet.xyz",
+  "worker-src 'self'", "manifest-src 'self'",
+  "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
+].join('; ');
+const CSP = { 'index.html': cspFor('index.html'), 'privacy.html': cspFor('privacy.html') };
+
 const send = (res, code, body) => {
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.writeHead(code, { ...BASE_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 };
 
@@ -122,9 +173,11 @@ const readBody = req => new Promise((ok, fail) => {
 });
 
 async function handleExchange(req, res) {
+  if (tooFast(clientIp(req))) return send(res, 429, { status: 'err', response: 'Too many requests, slow down a little' });
   let payload;
   try { payload = JSON.parse(await readBody(req)); } catch { return send(res, 400, { status: 'err', response: 'Bad request' }); }
   const action = payload?.action;
+  if (!action || !ALLOWED_ACTIONS.has(action.type)) return send(res, 400, { status: 'err', response: 'That action is not available in Simple Perps' });
 
   if (opensRisk(action)) {
     const loc = await checkLocation(req);
@@ -136,27 +189,25 @@ async function handleExchange(req, res) {
     }
     if (!declared) return send(res, 403, { status: 'err', response: 'Confirm where you live before trading' });
     if (isBlockedPlace(dc, dr)) return send(res, 403, { status: 'err', response: 'Trading is not available where you live' });
-    const usd = largestNewOrderUsd(action);
+    const usd = largestNewOrderUsd(action, markets.priceOf);
     if (MAX_ORDER_USD && usd > MAX_ORDER_USD * 1.02) // small allowance for the slippage built into market orders
       return send(res, 403, { status: 'err', response: `Max trade size is $${MAX_ORDER_USD.toLocaleString()} for now` });
   }
 
   try {
-    const r = await fetch(`${HL_API}/exchange`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
-    });
+    const r = await hlPost(`${HL_API}/exchange`, payload, 'trade');
     const text = await r.text();
     res.writeHead(r.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(text);
   } catch (e) {
+    if (e.busy) return send(res, 503, { status: 'err', response: 'Hyperliquid is busy, try again in a moment' });
     send(res, 502, { status: 'err', response: 'Hyperliquid did not respond, try again' });
   }
 }
 
 const readJson = req => readBody(req).then(t => { try { return JSON.parse(t || '{}'); } catch { return {}; } });
 
-const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_USD, markets: MARKETS,
+const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_USD, markets: MARKETS, copyable: () => markets.copyable(),
   builder: BUILDER, builderFee: BUILDER_FEE, checkLocation, isBlockedPlace });
 
 const igBot = createIgBot();
@@ -172,12 +223,13 @@ function serveFile(req, res) {
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   // and the trading-desk beats in audio/ (Pro page vibes)
   const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);
-  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio) name = 'index.html';
+  const isVendor = /^vendor\/[a-z0-9.-]+\.js$/.test(name); // pinned third-party code (versioned file names)
+  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio && !isVendor) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     if (isAudio) {
       // phones (iPhone Safari especially) only play audio when the server answers byte-range requests
-      const base = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+      const base = { ...BASE_HEADERS, 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
       const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (!m) { res.writeHead(200, { ...base, 'Content-Length': buf.length }); return res.end(buf); }
       let start = m[1] === '' ? buf.length - Number(m[2]) : Number(m[1]);
@@ -187,8 +239,9 @@ function serveFile(req, res) {
       res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Content-Length': end - start + 1 });
       return res.end(buf.subarray(start, end + 1));
     }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
-      'Cache-Control': name.endsWith('.html') || name === 'sw.js' ? 'no-cache' : 'public, max-age=3600' });
+    res.writeHead(200, { ...BASE_HEADERS, ...(CSP[name] ? { 'Content-Security-Policy': CSP[name] } : {}),
+      'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
+      'Cache-Control': name.endsWith('.html') || name === 'sw.js' ? 'no-cache' : isVendor ? 'public, max-age=31536000, immutable' : 'public, max-age=3600' });
     res.end(buf);
   });
 }

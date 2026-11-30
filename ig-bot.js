@@ -223,7 +223,9 @@ function createIgBot(opts = {}) {
     if (startTick) startTick();
   }
 
+  const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const page = (res, code, title, text) => {
+    title = escHtml(title); text = escHtml(text);
     res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>`
       + `<body style="background:#0E0B15;color:#F7F4FF;font:18px system-ui;padding:40px 16px;max-width:560px;margin:auto">`

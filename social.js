@@ -14,12 +14,13 @@
 // Settings (Render → Environment): DATABASE_URL, COPY_KEY_SECRET (64 hex chars).
 
 const crypto = require('crypto');
+const { hlPost, budget } = require('./budget');
 const { createCommunity, sessionMessage } = require('./community');
 
 const COPY_LEVERAGE_MAX = 10;          // never copy at more than 10x, whatever the leader uses
 const MIN_ORDER_USD = 10;              // Hyperliquid's minimum order value
 const FOLLOW_DAYS = 30;                // monthly renewal (re-checks location)
-const TICK_MS = 4000;
+const TICK_MS = 6000;
 const MAX_ERRORS = 5;                  // pause a follow after this many failures in a row
 const SIG_MAX_AGE_MS = 10 * 60 * 1000; // signed requests must be fresh
 
@@ -40,7 +41,7 @@ function fmtPx(x, szDecimals) {
 //   follower: Map coin -> szi
 //   mids:     { coin: price }, meta: { coin: { szDecimals, maxLeverage } }, cap: site-wide max order USD
 // Returns { actions, ignore } where actions are open / reduce / close / forget / skip.
-function planFollow({ follow, copies, leader, follower, mids, meta, cap }) {
+function planFollow({ follow, copies, leader, follower, mids, meta, cap, copyable = null }) {
   const ignore = { ...(follow.ignore || {}) };
   const actions = [];
   const canOpen = follow.status === 'active';
@@ -92,6 +93,7 @@ function planFollow({ follow, copies, leader, follower, mids, meta, cap }) {
       const m = meta[coin], mid = mids[coin];
       if (!m || !mid) continue;
       const s = sideOf(L.szi);
+      if (copyable && !copyable.has(coin)) { ignore[coin] = s; actions.push({ kind: 'skip', coin, reason: 'Low-volume market, not copied automatically' }); continue; }
       if (follower.get(coin)) { ignore[coin] = s; actions.push({ kind: 'skip', coin, reason: 'You already have your own trade on this market' }); continue; }
       const usd = Math.min(follow.per_trade_usd, cap || Infinity);
       if (usedUsd + usd > follow.max_total_usd + 0.01) { ignore[coin] = s; actions.push({ kind: 'skip', coin, reason: 'Your total limit is used up' }); continue; }
@@ -140,7 +142,7 @@ const NICK_RE = /^[A-Za-z0-9 _.-]{2,20}$/;
 
 // ---- The service ---------------------------------------------------------------------------------
 function createSocial(opts) {
-  const { network, hlApi, cap, markets, builder, builderFee, checkLocation, isBlockedPlace, log = console.log } = opts;
+  const { network, hlApi, cap, markets, copyable, builder, builderFee, checkLocation, isBlockedPlace, log = console.log } = opts;
   const dbUrl = opts.databaseUrl || process.env.DATABASE_URL || '';
   const vault = makeVault(opts.secret ?? process.env.COPY_KEY_SECRET);
   const hl = opts.hl || makeHl({ network, hlApi, markets });
@@ -220,17 +222,20 @@ function createSocial(opts) {
 
   // ---- leaderboard ----
   let boardCache = { at: 0, data: null };
+  const lastGood = new Map(); // leader id -> { trades, trader } from the last successful read
   async function leaderboard() {
-    if (boardCache.data && Date.now() - boardCache.at < 15000) return boardCache.data;
+    if (boardCache.data && Date.now() - boardCache.at < 25000) return boardCache.data;
     const leaders = await q(`SELECT l.id, l.wallet, l.nickname,
         (SELECT count(*) FROM follows f WHERE f.leader_id = l.id AND f.status = 'active')::int AS followers
       FROM leaders l WHERE l.active ORDER BY l.id`);
-    const mids = await hl.mids();
+    const mids = await hl.mids('background');
     const meta = hl.meta();
     const trades = [], traders = [], snapshot = [];
     for (const L of leaders) {
       try {
-        const [st, trig] = await Promise.all([hl.state(L.wallet), hl.triggers(L.wallet)]);
+        // positions first (cheap), then stop/take-profit orders only where they have positions (expensive)
+        const st = await hl.state(L.wallet, 'background');
+        const trig = st.positions.length ? await hl.triggers(L.wallet, 'background', [...new Set(st.positions.map(p => dexOfCoin(p.coin)))]) : [];
         let pnl = 0, margin = 0;
         const snap = { leaderId: L.id, nickname: L.nickname, positions: [] };
         for (const p of st.positions) {
@@ -245,9 +250,17 @@ function createSocial(opts) {
             entryPx: row.entryPx, markPx: row.markPx, roe: row.roe, pnl: row.pnl, sizeUsd: row.sizeUsd });
         }
         snapshot.push(snap);
-        traders.push({ id: L.id, nickname: L.nickname, followers: L.followers, openTrades: st.positions.length,
-          pnl, roe: margin ? pnl / margin * 100 : 0 });
-      } catch (e) { log('leaderboard read failed', L.id, e.message); }
+        const trader = { id: L.id, nickname: L.nickname, followers: L.followers, openTrades: st.positions.length,
+          pnl, roe: margin ? pnl / margin * 100 : 0 };
+        traders.push(trader);
+        lastGood.set(L.id, { trades: trades.filter(t => t.leaderId === L.id), trader });
+      } catch (e) {
+        // couldn't read this trader right now (often: Hyperliquid allowance kept for trades). Show the last known
+        // view and leave their trade history alone until the next good read.
+        const g = lastGood.get(L.id);
+        if (g) { trades.push(...g.trades); traders.push(g.trader); }
+        if (!e.busy) log('leaderboard read failed', L.id, e.message);
+      }
     }
     // Trade history (for flairs, profiles, hall of fame and alerts)
     const tracked = await community.track(snapshot).catch(e => { log('track failed', e.message); return new Map(); });
@@ -351,7 +364,7 @@ function createSocial(opts) {
         [follower, leader.id, per, total, stop, builderOk, b.residence, loc.country, JSON.stringify(ignore), expires]);
     }
     log(`follow started: ${follower.slice(0, 8)} → leader #${leader.id}`);
-    return [200, 'ok'];
+    return [200, { token: await community.createSession(follower) }];
   }
 
   // Only trades the leader opens from now on get copied
@@ -406,17 +419,22 @@ function createSocial(opts) {
     return [200, 'ok'];
   }
 
-  async function me(wallet) {
+  async function me(wallet, viewer) {
     wallet = String(wallet || '').toLowerCase();
     if (!isAddr(wallet)) return { leader: null, follows: [] };
     const [leader] = await q(`SELECT id, nickname, active FROM leaders WHERE wallet = $1`, [wallet]);
+    if (viewer !== wallet) { // not signed in as this wallet: only what the leaderboard already shows, plus a count
+      const [{ n }] = await q(`SELECT count(*)::int AS n FROM follows WHERE follower = $1 AND status <> 'stopped'`, [wallet]);
+      return { leader: leader?.active ? { id: leader.id, nickname: leader.nickname } : null, follows: [], followCount: n,
+        signedIn: false, copyEnabled, alerts: !!push };
+    }
     const follows = await q(`SELECT f.id, f.leader_id, l.nickname, f.per_trade_usd, f.max_total_usd, f.stop_pct, f.status,
         f.status_reason, f.last_error, f.expires_at,
         (SELECT json_agg(json_build_object('coin', c.coin, 'side', c.side, 'size', c.follower_sz, 'entryPx', c.entry_px))
            FROM copies c WHERE c.follow_id = f.id AND c.status = 'open') AS copies
       FROM follows f JOIN leaders l ON l.id = f.leader_id WHERE f.follower = $1 AND f.status <> 'stopped' ORDER BY f.id`, [wallet]);
     return { leader: leader?.active ? { id: leader.id, nickname: leader.nickname } : null,
-      nickname: leader?.nickname || null, follows, copyEnabled, alerts: !!push };
+      nickname: leader?.nickname || null, follows, signedIn: true, copyEnabled, alerts: !!push };
   }
 
   // ---- the copy engine ----
@@ -435,6 +453,7 @@ function createSocial(opts) {
     const m = hl.meta()[a.coin];
     if (!m) throw new Error('Unknown market ' + a.coin);
     const client = await clientFor(follow.follower);
+    if (!budget.take(1, 'trade')) throw Object.assign(new Error('Hyperliquid is busy'), { busy: true });
     const mid = mids[a.coin];
     if (a.kind === 'open') {
       if (cap && a.sz * mid > cap * 1.02) throw new Error('Above the trade cap');
@@ -457,7 +476,7 @@ function createSocial(opts) {
       await client.order(req);
       if (a.kind === 'close') {
         await q(`UPDATE copies SET status = 'closed', closed_at = now() WHERE id = $1`, [a.copyId]);
-        const trig = (await hl.triggers(follow.follower)).filter(o => o.coin === a.coin);
+        const trig = (await hl.triggers(follow.follower, 'copy', [dexOfCoin(a.coin)])).filter(o => o.coin === a.coin);
         if (trig.length) await client.cancel({ cancels: trig.map(o => ({ a: m.asset, o: o.oid })) }).catch(() => {});
         log(`copy closed #${follow.id} ${a.coin}`);
       } else {
@@ -480,19 +499,21 @@ function createSocial(opts) {
                                WHERE f.status IN ('active', 'paused')`);
       if (!follows.length) return;
       const copiesAll = await q(`SELECT * FROM copies WHERE status = 'open' AND follow_id = ANY($1)`, [follows.map(f => f.id)]);
-      const mids = await hl.mids();
+      const mids = await hl.mids('copy');
       const meta = hl.meta();
+      const canCopy = copyable ? copyable() : null;
       const leaderStates = new Map();
       for (const f of follows) {
         const copies = copiesAll.filter(c => c.follow_id === f.id);
         if (f.status === 'paused' && !copies.length) continue; // nothing to look after
         try {
-          if (!leaderStates.has(f.leader_wallet)) leaderStates.set(f.leader_wallet, await hl.state(f.leader_wallet));
+          if (!leaderStates.has(f.leader_wallet)) leaderStates.set(f.leader_wallet, await hl.state(f.leader_wallet, 'copy'));
           const ls = leaderStates.get(f.leader_wallet);
-          const fs = await hl.state(f.follower);
+          // the follower only needs reading where the leader trades or where we hold copies
+          const fs = await hl.state(f.follower, 'copy', [...new Set([...ls.positions.map(p => p.coin), ...copies.map(c => c.coin)].map(dexOfCoin))]);
           const leader = new Map(ls.positions.map(p => [p.coin, { szi: p.szi, lev: p.lev }]));
           const follower = new Map(fs.positions.map(p => [p.coin, p.szi]));
-          const { actions, ignore } = planFollow({ follow: f, copies, leader, follower, mids, meta, cap });
+          const { actions, ignore } = planFollow({ follow: f, copies, leader, follower, mids, meta, cap, copyable: canCopy });
           let lastError = null;
           for (const a of actions) {
             if (a.kind === 'skip') { lastError = `Skipped ${a.coin}: ${a.reason}`; continue; }
@@ -506,6 +527,7 @@ function createSocial(opts) {
           await q(`UPDATE follows SET ignore = $2, errors = 0, last_error = COALESCE($3, last_error), updated_at = now() WHERE id = $1`,
             [f.id, JSON.stringify(ignore), lastError]);
         } catch (e) {
+          if (e.busy) continue; // waiting for Hyperliquid allowance isn't the follow's fault: try next round
           const errors = f.errors + 1;
           log(`follow #${f.id} error: ${e.lastError || e.message}`);
           await q(`UPDATE follows SET errors = $2, last_error = $3, ignore = COALESCE($4, ignore),
@@ -524,7 +546,7 @@ function createSocial(opts) {
     await init();
     await hl.ready();
     if (copyEnabled) timer = setInterval(tick, TICK_MS);
-    boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 20000);
+    boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 30000);
     log(`Leaderboard on${copyEnabled ? ', auto-follow on' : ', auto-follow off (no COPY_KEY_SECRET)'}`);
   }
 
@@ -538,7 +560,7 @@ function createSocial(opts) {
     const needViewer = () => { if (!viewer) { send(res, 401, { error: 'Sign in first' }); return false; } return true; };
     if (req.method === 'GET') {
       if (p === 'leaderboard') send(res, 200, await community.decorate(await leaderboard(), viewer));
-      else if (p === 'me') send(res, 200, await me(url.searchParams.get('wallet')));
+      else if (p === 'me') send(res, 200, await me(url.searchParams.get('wallet'), viewer));
       else if (p === 'profile') reply(await community.profile(url.searchParams.get('id'), viewer));
       else if (p === 'posts') reply(await community.listPosts(url.searchParams.get('tradeId'), viewer));
       else if (p === 'chat') reply(await community.listChat(viewer, url.searchParams.get('since')));
@@ -576,9 +598,12 @@ function createSocial(opts) {
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------
+const dexOfCoin = coin => (String(coin).includes(':') ? String(coin).split(':')[0] : '');
+
 function makeHl({ network, hlApi, markets }) {
-  const info = body => fetch(`${hlApi}/info`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error('Hyperliquid ' + r.status); return r.json(); });
+  const info = (body, kind = 'copy') => hlPost(`${hlApi}/info`, body, kind, { timeoutMs: 10000 })
+    .then(r => { if (!r.ok) throw new Error('Hyperliquid ' + r.status); return r.json(); });
+  const only = (dexes, list) => (dexes ? list.filter(d => dexes.includes(d)) : list);
   // markets can be a fixed list or a function returning the live list (it grows and shrinks over time)
   const ids = () => (typeof markets === 'function' ? markets() : markets);
   const providers = () => [...new Set(['', ...ids().map(id => (id.includes(':') ? id.split(':')[0] : ''))])];
@@ -587,12 +612,12 @@ function makeHl({ network, hlApi, markets }) {
   let meta = {}, metaAt = 0;
 
   async function loadMeta() {
-    const dexList = await info({ type: 'perpDexs' });
+    const dexList = await info({ type: 'perpDexs' }, 'background');
     const next = {};
     for (const dex of providers()) {
       const di = dex === '' ? 0 : dexList.findIndex(d => d && d.name === dex);
       if (di < 0) continue;
-      const m = await info({ type: 'meta', ...(dex ? { dex } : {}) });
+      const m = await info({ type: 'meta', ...(dex ? { dex } : {}) }, 'background');
       m.universe.forEach((u, i) => {
         if (wanted.has(u.name) && !u.isDelisted)
           next[u.name] = { asset: dex ? 100000 + di * 10000 + i : i, szDecimals: u.szDecimals, maxLeverage: u.maxLeverage, dex };
@@ -605,17 +630,17 @@ function makeHl({ network, hlApi, markets }) {
   return {
     async ready() { await loadMeta(); },
     meta() { if (Date.now() - metaAt > 600000) loadMeta().catch(() => {}); return meta; },
-    async mids() {
-      if (Date.now() - midsCache.at < 2000) return midsCache.v;
+    async mids(kind = 'copy') {
+      if (Date.now() - midsCache.at < 3000) return midsCache.v;
       const all = {};
-      for (const dex of providers()) Object.assign(all, await info({ type: 'allMids', ...(dex ? { dex } : {}) }));
+      for (const dex of providers()) Object.assign(all, await info({ type: 'allMids', ...(dex ? { dex } : {}) }, kind));
       midsCache = { at: Date.now(), v: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Number(v)])) };
       return midsCache.v;
     },
-    async state(user) {
+    async state(user, kind = 'copy', dexes = null) {
       const positions = [];
-      for (const dex of providers()) {
-        const s = await info({ type: 'clearinghouseState', user, ...(dex ? { dex } : {}) });
+      for (const dex of only(dexes, providers())) {
+        const s = await info({ type: 'clearinghouseState', user, ...(dex ? { dex } : {}) }, kind);
         for (const { position: p } of s.assetPositions) {
           if (!wanted.has(p.coin) || !Number(p.szi)) continue;
           positions.push({ coin: p.coin, szi: Number(p.szi), entryPx: Number(p.entryPx), lev: Number(p.leverage?.value) || 1,
@@ -624,17 +649,17 @@ function makeHl({ network, hlApi, markets }) {
       }
       return { positions };
     },
-    async triggers(user) {
+    async triggers(user, kind = 'copy', dexes = null) {
       const out = [];
-      for (const dex of providers()) {
-        const orders = await info({ type: 'frontendOpenOrders', user, ...(dex ? { dex } : {}) }).catch(() => []);
+      for (const dex of only(dexes, providers())) {
+        const orders = await info({ type: 'frontendOpenOrders', user, ...(dex ? { dex } : {}) }, kind).catch(e => { if (e.busy) throw e; return []; });
         for (const o of orders) if (o.isTrigger && wanted.has(o.coin))
           out.push({ coin: o.coin, oid: o.oid, px: Number(o.triggerPx), kind: /take/i.test(o.orderType) ? 'tp' : 'sl' });
       }
       return out;
     },
-    agents: user => info({ type: 'extraAgents', user }),
-    async builderOk(user, builder, fee) { return Number(await info({ type: 'maxBuilderFee', user, builder })) >= fee; },
+    agents: user => info({ type: 'extraAgents', user }, 'trade'),
+    async builderOk(user, builder, fee) { return Number(await info({ type: 'maxBuilderFee', user, builder }, 'trade')) >= fee; },
     async client(privateKey) {
       const hl = await import('@nktkas/hyperliquid');
       const { privateKeyToAccount } = await import('viem/accounts');

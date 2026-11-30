@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Simple Perps">
-<script defer src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script defer src="/vendor/lightweight-charts-4.2.0.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#1b2130,#0b0d12 60%);color:#e8eaf0;max-width:440px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));min-height:100vh}
@@ -890,11 +890,11 @@
   let hl, viem, viemAccounts, transport;
   async function loadWalletTools() {
     if (hl) return;
-    [hl, viem, viemAccounts] = await Promise.all([
-      import("https://esm.sh/jsr/@nktkas/hyperliquid"),
-      import("https://esm.sh/viem"),
-      import("https://esm.sh/viem/accounts"),
-    ]);
+    // Pinned versions, served from our own site (see vendor/README.md), so no outside CDN can change this code
+    const w = await import('/vendor/wallet-hl0.33.3-viem2.58.8.js');
+    hl = { ExchangeClient: w.ExchangeClient, HttpTransport: w.HttpTransport };
+    viem = { createWalletClient: w.createWalletClient, custom: w.custom };
+    viemAccounts = { generatePrivateKey: w.generatePrivateKey, privateKeyToAccount: w.privateKeyToAccount };
     const direct = new hl.HttpTransport({ isTestnet: NET === 'testnet' });
     // Reads go straight to Hyperliquid; anything that places or changes trades goes through our server.
     transport = {
@@ -912,12 +912,13 @@
   }
 
   // ---- Market picker ---------------------------------------------------------------------
+  const escAttr = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const HOT = { crypto: ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE'], stocks: ['xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', 'xyz:SPCX', 'xyz:ANT', 'io:OAI'] };
   function drawChips() {
     const ids = HOT[group].filter(id => MARKETS.some(m => m.id === id));
     if (M().group === group && !ids.includes(coin)) ids.push(coin);
     $('chips').innerHTML = ids.map(id => { const m = MARKETS.find(x => x.id === id) || mFallback(id);
-      return `<button class="chip ${m.id===coin?'on':''}" data-c="${m.id}">${m.group==='stocks' ? m.name : m.short}${mk[m.id] && !mk[m.id].tradable ? '<small>soon</small>' : ''}</button>`; }).join('')
+      return `<button class="chip ${m.id===coin?'on':''}" data-c="${escAttr(m.id)}">${escAttr(m.group==='stocks' ? m.name : m.short)}${mk[m.id] && !mk[m.id].tradable ? '<small>soon</small>' : ''}</button>`; }).join('')
       + `<button class="chip more" data-more="1">🔍 All ${group === 'crypto' ? 'crypto' : 'markets'}</button>`;
   }
   $('group').onclick = e => {
@@ -2051,6 +2052,12 @@
   }
   function drawFollows() {
     const list = mine.follows.filter(f => f.status !== 'stopped');
+    if (!list.length && mine.followCount && !mine.signedIn) { // their follows are private: sign in to see them
+      $('followCard').style.display = '';
+      $('followList').innerHTML = `<div class="sub" style="margin-bottom:10px">You follow ${mine.followCount} trader${mine.followCount === 1 ? '' : 's'}. Sign in once in MetaMask to see and manage them.</div><button class="mini blue" id="folSignIn">Sign in</button>`;
+      $('folSignIn').onclick = async () => { try { await ensureSession(); await loadMe(); } catch (e) { toast(authErr(e)); } };
+      return;
+    }
     $('followCard').style.display = list.length ? '' : 'none';
     $('followList').innerHTML = list.map(f => {
       const paused = f.status !== 'active';
@@ -2118,7 +2125,8 @@
       const agentKey = generatePrivateKey();
       await userClient.approveAgent({ agentAddress: privateKeyToAccount(agentKey).address, agentName: 'copy' });
       $('folErr').textContent = 'Setting up…';
-      await api('follow', { follower: me(), leaderId: folTarget.id ?? folTarget.leaderId, perTradeUsd: per, maxTotalUsd: total, stopPct: stop, agentKey, residence });
+      const fr = await api('follow', { follower: me(), leaderId: folTarget.id ?? folTarget.leaderId, perTradeUsd: per, maxTotalUsd: total, stopPct: stop, agentKey, residence });
+      if (fr.token) { session = fr.token; try { localStorage.setItem(sessKey(), session); } catch {} } // following signs you in
       $('folModal').classList.remove('show');
       toast(`Following ${folTarget.nickname}. Their next trade will be copied.`);
       loadMe(); loadBoard();

@@ -128,10 +128,10 @@ console.log('Copy logic: all checks passed');
   await social.init();
 
   // capture route replies
-  const call = async (method, path, body) => {
+  const call = async (method, path, body, token) => {
     let out;
     const res = {}; const send = (_r, code, b) => { out = { code, ...b }; };
-    const req = { method };
+    const req = { method, headers: token ? { 'x-session': token } : {} };
     await social.route(req, res, new URL('http://x/api/social/' + path), { send, readJson: async () => body });
     return out;
   };
@@ -165,6 +165,14 @@ console.log('Copy logic: all checks passed');
   assert.strictEqual(res.code, 403, 'key not approved by this wallet');
   res = await call('POST', 'follow', { follower: F, leaderId, perTradeUsd: 50, maxTotalUsd: 120, stopPct: 5, agentKey, residence: 'CA-BC' });
   assert.strictEqual(res.code, 200, JSON.stringify(res));
+  const fToken = res.token;
+  assert.match(fToken || '', /^[0-9a-f]{64}$/, 'following signs the follower in');
+  // Privacy: someone else looking up this wallet sees no follow details, only a count
+  let peek = await call('GET', 'me?wallet=' + F);
+  assert.deepStrictEqual(peek.follows, []); assert.strictEqual(peek.followCount, 1); assert.strictEqual(peek.signedIn, false);
+  assert.strictEqual(peek.nickname, undefined, 'no nickname leak for non-sharing wallets');
+  peek = await call('GET', 'me?wallet=' + F, null, fToken);
+  assert.strictEqual(peek.follows.length, 1, 'the signed-in owner sees their follow'); assert.strictEqual(peek.signedIn, true);
   const [stored] = await social.query('SELECT key_enc FROM copy_keys');
   assert(!stored.key_enc.includes(agentKey.slice(2, 20)), 'key stored encrypted');
 

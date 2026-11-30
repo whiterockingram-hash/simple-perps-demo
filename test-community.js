@@ -132,7 +132,11 @@ console.log('Flairs and post filter: all checks passed');
   await call('POST', 'nickname', { nickname: 'Viewer' }, tc);
   r = await call('POST', 'report', { postId: commentId }, tb);
   assert.strictEqual(r.code, 400, "can't report yourself");
-  await call('POST', 'report', { postId: commentId }, tc);
+  r = await call('POST', 'report', { postId: commentId }, tc);
+  assert.strictEqual(r.code, 403, 'brand-new accounts cannot report (stops throwaway wallets hiding posts)');
+  await social.query(`UPDATE leaders SET joined_at = now() - interval '2 days'`); // everyone is now an established account
+  r = await call('POST', 'report', { postId: commentId }, tc);
+  assert.strictEqual(r.code, 200, 'established accounts can report');
   await call('POST', 'report', { postId: commentId }, tc); // duplicate ignored
   r = await call('GET', 'posts?tradeId=' + t1.tradeId, null, tc);
   assert.strictEqual(r.posts.length, 2, 'one report is not enough');
@@ -147,6 +151,8 @@ console.log('Flairs and post filter: all checks passed');
 
   // Alerts: C watches A and subscribes; A opens BTC → C alerted; A closes TSLA → alerted with result
   r = await call('POST', 'push-sub', { subscription: { endpoint: 'https://push.example/c', keys: { p256dh: 'k', auth: 'a' } } }, tc);
+  assert.strictEqual(r.code, 400, 'only real browser push services are accepted');
+  r = await call('POST', 'push-sub', { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/c', keys: { p256dh: 'k', auth: 'a' } } }, tc);
   assert.strictEqual(r.code, 200);
   r = await call('POST', 'watch', { leaderId: t1.leaderId, on: true }, tc);
   assert.strictEqual(r.watching, true);
