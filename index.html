@@ -2594,7 +2594,7 @@
       draw(); list.scrollTop = 0; loadMids(); clearInterval(midsTimer); midsTimer = setInterval(loadMids, 4000);
       setTimeout(() => $('mQ').focus({ preventScroll: true }), 30);
     }
-    function close() { sheet.hidden = true; document.body.style.overflow = ''; clearInterval(midsTimer); if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
+    function close() { sheet.hidden = true; document.body.style.overflow = ''; clearInterval(midsTimer); const f = lastFocus; if (f && f.focus) setTimeout(() => { if (sheet.hidden) f.focus({ preventScroll: true }); }, 0); }
     window.openMarkets = open;
     function toggleFollow(id) {
       watch = watch.includes(id) ? watch.filter(x => x !== id) : [...watch, id];
@@ -2606,7 +2606,7 @@
       pickMarket(id); drawWatch();
     }
     $('mQ').oninput = () => { draw(); list.scrollTop = 0; };
-    $('mQ').onkeydown = e => { if (e.key === 'Enter') { const r = list.querySelector('.mrow'); if (r) choose(r.dataset.c); } };
+    $('mQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const r = list.querySelector('.mrow'); if (r) choose(r.dataset.c); } };
     $('mTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t;
       document.querySelectorAll('#mTabs button').forEach(x => x.classList.toggle('on', x === b)); draw(); list.scrollTop = 0; };
     $('mSort').onchange = e => { sortBy = e.target.value; draw(); list.scrollTop = 0; };
