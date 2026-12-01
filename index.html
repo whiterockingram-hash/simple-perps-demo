@@ -442,6 +442,7 @@
   /* keep Long/Short out of sight until the ape has landed in the header */
   .actionbar{transition:opacity .3s ease}
   #splash:not(.gone) ~ .actionbar{opacity:0;pointer-events:none}
+  .actionbar.wait{opacity:0;pointer-events:none} /* until the first live price is on screen */
   @keyframes apeIn{from{transform:rotate(-6deg) scale(1.12);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){ #splash img{animation:none;transition:none} #splash{transition:opacity .2s ease} }
   @media (max-width:420px){ .logo{width:76px;height:76px} }
@@ -664,7 +665,7 @@
   </div>
 
   <!-- Long / Short bar -->
-  <div class="actionbar"><div class="inner" id="actions">
+  <div class="actionbar wait" id="actionbar"><div class="inner" id="actions">
     <button class="big up" id="openLong">Long</button>
     <button class="big down" id="openShort">Short</button>
   </div></div>
@@ -1153,6 +1154,7 @@
       const px = Number(mids[coin]);
       if (!px) return;
       showTick(px);
+      $('actionbar').classList.remove('wait');
       const prev = Number(live().prevDayPx);
       if (prev) { const pct = (px - prev) / prev * 100;
         $('chg').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '% today';
@@ -3072,6 +3074,7 @@
   await loadServer();
   drawChips(); pickMarket(coin);
   loadMarkets().finally(() => loadMeta().catch(() => {}).finally(refresh));
+  setTimeout(() => $('actionbar').classList.remove('wait'), 8000); // never leave the buttons hidden for long
   setInterval(refresh, 2000); setInterval(() => loadMeta().catch(() => {}), 60000); setInterval(loadMarkets, 600000);
   setInterval(loadCandles, 60000);
   setInterval(() => loadServer().catch(() => {}), 120000); // re-check location every couple of minutes
