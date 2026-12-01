@@ -439,6 +439,9 @@
   #splash.go{opacity:0;pointer-events:none}
   #splash.go .splashtxt{opacity:0}
   #splash.gone{display:none}
+  /* keep Long/Short out of sight until the ape has landed in the header */
+  .actionbar{transition:opacity .3s ease}
+  #splash:not(.gone) ~ .actionbar{opacity:0;pointer-events:none}
   @keyframes apeIn{from{transform:rotate(-6deg) scale(1.12);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){ #splash img{animation:none;transition:none} #splash{transition:opacity .2s ease} }
   @media (max-width:420px){ .logo{width:76px;height:76px} }
