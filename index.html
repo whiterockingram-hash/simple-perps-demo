@@ -389,8 +389,9 @@
     body.pro .panel[data-narrow="true"] .ob .hd,body.pro .panel[data-narrow="true"] .ob .row{grid-template-columns:1.2fr 1fr}
     .layoutbar .presets{display:flex;gap:6px;align-items:center}
     body.pro .actionbar{display:none!important}
-    body.pro #nav{max-width:520px}
-    body.pro #nav button[data-v="chat"]{display:none}
+    body.pro .navline{display:flex;gap:14px;align-items:stretch;margin-bottom:14px}
+    body.pro .navline > .group{flex:1;max-width:520px;margin:0}
+    body.pro .panel.flash{outline:3px solid var(--tendie);outline-offset:2px;transition:outline-color .6s}
     body.pro .toast{bottom:30px}
   }
   @media (max-width:1099px){ .panel > .ph .wbtn,.rz{display:none} .layoutbar .wide{display:none} }
@@ -583,10 +584,12 @@
 
   <div class="banner" id="banner"></div>
 
+  <div class="navline" id="navLine">
   <div class="group nav" id="nav">
     <button data-v="trade" class="on">Trade</button>
     <button data-v="board">Leaderboard</button>
     <button data-v="chat">Trollbox</button>
+  </div>
   </div>
 
   <div id="tradeView">
@@ -1324,7 +1327,7 @@
       toast(`Depositing ${amt} USDC. It will show in about a minute.`);
       // watch for it to land
       for (let i = 0; i < 40 && acctValue <= before; i++) { await new Promise(ok => setTimeout(ok, 5000)); await loadAccount().catch(() => {}); }
-      if (acctValue > before) { toast('Deposit arrived. You\'re ready to trade.'); $('depModal').classList.remove('show'); }
+      if (acctValue > before) { $('depModal').classList.remove('show'); toast('Deposit arrived!'); if (await setupTrading()) toast('You\'re ready to trade'); }
     } catch (e) {
       $('depErr').textContent = e.code === 4001 ? 'You cancelled the transfer in MetaMask.'
         : /insufficient funds|gas/i.test(e.message || '') ? `Not enough ETH on ${b.chainName} to pay the network fee.`
@@ -1334,23 +1337,22 @@
   };
 
   // ---- Connect -----------------------------------------------------------------------------
-  $('connect').onclick = async () => {
-    if (!window.ethereum) return toast('Open this page in the MetaMask app browser to connect');
-    try {
-      toast('Loading wallet tools…');
-      await loadWalletTools();
+  // Step 1 connects the wallet (so you see your balance and the Deposit button straight away).
+  // Step 2 sets up one-tap trading (a trading key + the app fee). Hyperliquid only allows step 2 once the
+  // wallet has deposited, so a brand-new wallet connects now and finishes step 2 after its first deposit.
+  let settingUp = null;
+  async function setupTrading() {
+    if (trader) return true;
+    if (settingUp) return settingUp;
+    settingUp = (async () => {
       const { generatePrivateKey, privateKeyToAccount } = viemAccounts;
-      [user] = await ethereum.request({ method: 'eth_requestAccounts' });
-      try { residence = localStorage.getItem('residence:' + user) || ''; } catch { residence = ''; }
-      if (!residence) await askResidence();
-      const wallet = viem.createWalletClient({ account: user, transport: viem.custom(ethereum) });
-      userClient = new hl.ExchangeClient({ wallet, transport });
       const keyName = `hlKey:${NET}`;
       let key = localStorage.getItem(keyName) || (NET === 'testnet' ? localStorage.getItem('hlKey') : null);
       if (!key) {
-        key = generatePrivateKey();
-        await userClient.approveAgent({ agentAddress: privateKeyToAccount(key).address, agentName: 'simple' });
-        localStorage.setItem(keyName, key);
+        toast('Approve one-tap trading in MetaMask');
+        const fresh = generatePrivateKey();
+        await userClient.approveAgent({ agentAddress: privateKeyToAccount(fresh).address, agentName: 'simple' });
+        key = fresh; localStorage.setItem(keyName, key);
       }
       // App fee: the user approves it once from their own wallet. If Hyperliquid won't accept it
       // (for example the fee wallet isn't funded yet), trading carries on without the fee.
@@ -1369,11 +1371,41 @@
         try { await trader.agentEnableDexAbstraction(); localStorage.setItem(absKey, '1'); }
         catch (e) { console.log('Shared balance not enabled:', e.message); }
       }
+      return true;
+    })().catch(e => {
+      if (/deposit/i.test(e.message || '')) { drawDepositPrompts(); toast('Deposit USDC first, then you can trade'); }
+      else toast(e.code === 4001 ? 'Cancelled in MetaMask' : 'Could not set up trading: ' + (e.message || e));
+      return false;
+    }).finally(() => { settingUp = null; });
+    return settingUp;
+  }
+  // Trade buttons call this: sets up trading on first use if the wallet is connected
+  async function readyToTrade() {
+    if (trader) return true;
+    if (!user) { toast('Connect your wallet first'); return false; }
+    if (acctValue < 0.01) { toast('Deposit USDC first, then you can trade'); openDeposit(); return false; }
+    return setupTrading();
+  }
+
+  $('connect').onclick = async () => {
+    if (!window.ethereum) return toast('Open this page in the MetaMask app browser to connect');
+    if (user && !trader) return setupTrading().then(ok => ok && toast('Ready to trade'));
+    try {
+      toast('Loading wallet tools…');
+      await loadWalletTools();
+      [user] = await ethereum.request({ method: 'eth_requestAccounts' });
+      try { residence = localStorage.getItem('residence:' + user) || ''; } catch { residence = ''; }
+      if (!residence) await askResidence();
+      const wallet = viem.createWalletClient({ account: user, transport: viem.custom(ethereum) });
+      userClient = new hl.ExchangeClient({ wallet, transport });
+      // connected: show the wallet, balance and Deposit button right away
       $('connect').textContent = user.slice(0,6) + '…' + user.slice(-4);
       $('acct').style.display = 'block';
       drawResidence();
-      toast('Wallet connected'); await loadAccount().catch(() => {}); refresh(); loadMe();
-    } catch (e) { toast(/deposit/i.test(e.message) ? 'This wallet needs test funds first' : 'Could not connect: ' + e.message); }
+      await loadAccount().catch(() => {}); refresh(); loadMe();
+      if (acctValue >= 0.01) { if (await setupTrading()) toast('Wallet connected. Ready to trade'); }
+      else toast('Wallet connected. Deposit USDC to start trading');
+    } catch (e) { toast(e.code === 4001 ? 'Cancelled in MetaMask' : 'Could not connect: ' + (e.message || e)); }
   };
 
   // ---- Placing trades ------------------------------------------------------------------------
@@ -1490,9 +1522,9 @@
     updateOrder();
   }
 
-  function openSheet(long) {
+  async function openSheet(long) {
     if ($('sheet').classList.contains('docked')) { setSide(long); return; }
-    if (!trader) return toast('Connect your wallet first');
+    if (!(await readyToTrade())) return;
     if (isBlockedResidence()) return toast('Trading isn\'t available where you live');
     setSide(long);
     if ($('sheet').classList.contains('docked')) return;
@@ -1516,7 +1548,7 @@
   $('goBtn').onclick = () => trade(isLong);
 
   async function trade(isBuy) {
-    if (!trader) return toast('Connect your wallet first');
+    if (!(await readyToTrade())) return;
     if (!geo.allowed) return toast(geo.reason || 'Trading is not available in your location');
     if (isBlockedResidence()) return toast('Trading isn\'t available where you live');
     if (!live().tradable) return toast('This market opens at launch');
@@ -1544,7 +1576,7 @@
 
   // Closing always works, even for blocked locations, so nobody is stuck in a trade
   $('closeBtn').onclick = async () => {
-    if (!trader) return toast('Connect your wallet first');
+    if (!(await readyToTrade())) return;
     const dex = dexOf(coin);
     const s = await post({ type:'clearinghouseState', user, ...(dex ? { dex } : {}) });
     const p = s.assetPositions.map(a => a.position).find(p => p.coin === coin);
@@ -1613,7 +1645,9 @@
     if (v === 'board') { loadBoard(); loadMe(); }
     window.scrollTo(0, 0);
   }
-  $('nav').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
+  $('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return;
+    if (v === 'chat' && window.proShowChat && window.proShowChat()) return; // Pro desktop: jump to the Trollbox panel
+    setView(v); };
   $('boardRefresh').onclick = () => loadBoard(true);
 
   const RX = [['diamond','💎🙌'], ['rocket','🚀'], ['ape','🦍'], ['tendies','🍗'], ['paper','🧻'], ['bear','🌈🐻']];
@@ -2029,7 +2063,7 @@
 
   // One-tap copy: open the order sheet filled in like the leader's trade
   async function copyTrade(t) {
-    if (!trader) return toast('Connect your wallet first');
+    if (!(await readyToTrade())) return;
     const m = mOf(t.coin);
     setView('trade');
     pickMarket(t.coin);
@@ -2115,8 +2149,8 @@
   }
 
   // ---- Follow ----
-  function openFollow(leaderId, nickname) {
-    if (!trader) return toast('Connect your wallet first');
+  async function openFollow(leaderId, nickname) {
+    if (!(await readyToTrade())) return;
     if (isBlockedResidence() || !geo.allowed) return toast('Following isn\'t available in your location');
     folTarget = board?.traders.find(t => t.id === leaderId) || board?.trades.find(t => t.leaderId === leaderId) || { id: leaderId, nickname };
     $('folTitle').textContent = 'Follow ' + folTarget.nickname;
@@ -2323,14 +2357,14 @@
 
   // Move the existing pieces into panels (Pro) or back where they came from (Simple)
   const chartCard = $('chart').closest('.card');
-  const acctEl = $('acct'), sheetEl = $('sheet'), chatCardEl = document.querySelector('.chatcard');
+  const acctEl = $('acct'), sheetEl = $('sheet'), chatCardEl = document.querySelector('.chatcard'), groupEl = $('group');
   chartCard.id = chartCard.id || 'chartCard';
   function place() {
     const desk = proOn && wideMq.matches;
     document.body.classList.toggle('pro', proOn);
     grid.style.display = proOn ? '' : 'none';
     bar.style.display = proOn ? '' : 'none';
-    for (const el of [chartCard, acctEl, sheetEl, chatCardEl]) remember(el);
+    for (const el of [chartCard, acctEl, sheetEl, chatCardEl, groupEl]) remember(el);
     if (proOn) {
       panelEl.chart.querySelector('.pb').appendChild(chartCard);
       panelEl.pos.querySelector('.pb').appendChild(acctEl);
@@ -2340,11 +2374,12 @@
       sheetEl.classList.add('docked'); sheetEl.removeAttribute('aria-modal'); sheetEl.setAttribute('role', 'region');
       panelEl.order.querySelector('.pb').appendChild(sheetEl);
       panelEl.chat.querySelector('.pb').appendChild(chatCardEl);
-      if (view === 'chat') setView('trade');
+      $('navLine').appendChild(groupEl); // Crypto / Stocks / Commodities up top, next to Trade / Leaderboard / Trollbox
+      if (view === 'chat') { setView('trade'); window.proShowChat(); }
     } else {
       sheetEl.classList.remove('docked'); sheetEl.setAttribute('aria-modal', 'true'); sheetEl.setAttribute('role', 'dialog');
       if (typeof splitOrder === 'function') splitOrder(false);
-      sendHome(sheetEl); sendHome(chatCardEl);
+      sendHome(sheetEl); sendHome(chatCardEl); sendHome(groupEl);
       if (view !== 'chat') stopChat();
     }
     document.querySelectorAll('#modeSw button').forEach(b => { const on = (b.dataset.m === 'pro') === proOn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -2353,6 +2388,16 @@
     if (proOn) proConnect(); else proDisconnect();
     if (typeof watchOn === 'function') watchOn();
   }
+  // Trollbox tab on Pro desktop: open the Trollbox panel (unfold it if folded) and bring it into view
+  window.proShowChat = () => {
+    if (!(proOn && wideMq.matches && sheetEl.classList.contains('docked'))) return false;
+    if (view !== 'trade') setView('trade');
+    if (layout.c.chat) { layout.c.chat = false; saveLayout(); arrange(); }
+    const el = panelEl.chat; el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400);
+    setTimeout(() => $('chatBody')?.focus({ preventScroll: true }), 500);
+    return true;
+  };
   $('modeSw').onclick = e => { const m = e.target.dataset.m; if (!m) return; proOn = m === 'pro'; store.set('sp-mode', m); place(); };
   wideMq.addEventListener('change', place);
   // the Position panel follows the account card (shown once a wallet is connected)
