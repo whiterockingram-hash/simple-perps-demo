@@ -531,6 +531,13 @@
     .msheet{padding:0} .mbox{width:100%;max-height:100%;height:100%;border-radius:0;border:none;box-shadow:none}
     .mrow{grid-template-columns:30px 1fr auto;gap:8px} .mrow .mv{display:none}
   }
+  /* margin mode + laptop share screen */
+  .mmode{margin:8px 0 2px}
+  .mmode button:disabled{opacity:.45;cursor:default}
+  .mmnote{font-size:12px;color:var(--mute);margin:2px 0 6px;line-height:1.35}
+  .shareimg{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:2px solid #000;box-shadow:4px 4px 0 #000;margin:4px 0 12px;background:var(--deep)}
+  .sharerow{display:flex;gap:8px;margin-bottom:10px} .sharerow button{flex:1}
+  .shint{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -672,6 +679,10 @@
 
     <div class="line"><span>Available</span><span><b id="avail">—</b><span class="addfunds" id="sheetDep" style="display:none">Deposit</span></span></div>
 
+    <div class="group mmode" id="mMode" role="group" aria-label="Margin type">
+      <button data-mm="cross" class="on">Cross</button><button data-mm="isolated">Isolated</button>
+    </div>
+    <div class="mmnote" id="mmNote"></div>
     <div class="line" style="margin-top:10px"><span>Leverage</span><b id="levV">2x</b></div>
     <input id="levR" type="range" min="1" max="20" step="1" value="2">
     <div class="marks" id="levMarks"></div>
@@ -705,7 +716,7 @@
     </div>
 
     <button class="big up go" id="goBtn">Confirm Long BTC</button>
-    <div class="note" id="sheetNote">0.03% app fee · test money only, nothing here is real</div>
+    <div class="note" id="sheetNote">0.05% app fee</div>
   </div>
 
   <!-- Pick a nickname (to comment without sharing trades) -->
@@ -801,6 +812,18 @@
   </div>
 
   <!-- Deposit USDC from Arbitrum into Hyperliquid -->
+  <!-- Share an image on a laptop/desktop: preview, save, copy, quick links (phones use their own share sheet) -->
+  <div class="modal" id="shImgModal">
+    <div class="box">
+      <button class="x" id="shImgX" aria-label="Close">✕</button>
+      <h2>Share</h2>
+      <img class="shareimg" id="shImg" alt="Your share card">
+      <div class="sharerow"><button class="big blue" id="shSave">⬇ Save image</button><button class="big plain" id="shCopy">📋 Copy image</button></div>
+      <div class="sgrid" id="shLinks"></div>
+      <div class="shint">Tip: copy the image, open a post, then paste it in.</div>
+    </div>
+  </div>
+
   <div class="modal" id="depModal">
     <div class="box">
       <button class="x" id="depX" aria-label="Close">✕</button>
@@ -842,7 +865,25 @@
   // App fee ("builder fee"): paid to this wallet on every trade placed through Simple Perps.
   // Hyperliquid counts it in tenths of a basis point, so 30 = 0.03%.
   const BUILDER = '0x96405E5Cf188526D6F0D2e8A7a403Aa1e6d11B00'.toLowerCase();
-  const BUILDER_FEE = 30, BUILDER_FEE_TEXT = '0.03%';
+  // App fee, in Hyperliquid's units (tenths of a basis point: 50 = 0.05%). Big traders pay less, based on their
+  // last 14 days of volume on Hyperliquid (the same window Hyperliquid uses for its own fee tiers).
+  const FEE_TIERS = [{ min: 5e6, f: 20 }, { min: 5e5, f: 30 }, { min: 0, f: 50 }];
+  const FEE_MAX = 50, FEE_MAX_TEXT = '0.05%'; // what people approve once; they're never charged more
+  let feeF = FEE_MAX, vol14 = 0;
+  const feeText = (f = feeF) => (f / 1000).toFixed(2) + '%';
+  async function loadFeeTier() {
+    if (!user) return;
+    try {
+      const d = await post({ type: 'userFees', user });
+      vol14 = (d.dailyUserVlm || []).slice(-14).reduce((a, x) => a + (Number(x.userCross) || 0) + (Number(x.userAdd) || 0), 0);
+      feeF = FEE_TIERS.find(t => vol14 >= t.min).f;
+    } catch {}
+  }
+  setInterval(loadFeeTier, 3600e3);
+  const feeNote = () => {
+    const next = FEE_TIERS.slice().reverse().find(t => t.f < feeF);
+    return `${feeText()} app fee` + (next ? ` (${feeText(next.f)} once you trade $${next.min >= 1e6 ? next.min / 1e6 + 'M' : next.min / 1e3 + 'K'} in 14 days)` : ' (top tier)');
+  };
   let feeOn = false;
 
   const post = (body, net = NET) => fetch(API_URL[net] + '/info', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json());
@@ -1072,7 +1113,8 @@
       meta.universe.forEach((u, i) => {
         if (!want.has(u.name) || u.isDelisted) return;
         mk[u.name] = { asset: dex ? 100000 + di * 10000 + i : i, szDecimals: u.szDecimals, maxLeverage: u.maxLeverage,
-          prevDayPx: ctxs[i]?.prevDayPx, vol: Number(ctxs[i]?.dayNtlVlm) || 0, markPx: Number(ctxs[i]?.markPx) || 0, net: NET, tradable: true };
+          prevDayPx: ctxs[i]?.prevDayPx, vol: Number(ctxs[i]?.dayNtlVlm) || 0, markPx: Number(ctxs[i]?.markPx) || 0, net: NET, tradable: true,
+          isolatedOnly: !!u.onlyIsolated || /noCross|strictIsolated/i.test(u.marginMode || '') };
       });
     }));
     // Markets that don't exist on this network yet: show mainnet prices, trading locked
@@ -1141,24 +1183,44 @@
     drawPnl(px);
   }
 
+  // Hyperliquid "unified" accounts keep all USDC in one shared balance (shown on the spot side); trades only
+  // reserve what they need from it. Classic accounts keep trading money on the perps side. Handle both.
+  let acctMode = null; // 'unifiedAccount' | 'portfolioMargin' | 'dexAbstraction' | 'default' ...
+  async function sharedBalance() {
+    if (acctMode === null) acctMode = await post({ type: 'userAbstraction', user }).catch(() => 'default') || 'default';
+    if (!/unified|portfolio/i.test(String(acctMode))) return null;
+    const sp = await post({ type: 'spotClearinghouseState', user });
+    const usdc = (sp.balances || []).find(b => b.coin === 'USDC');
+    const avail = (sp.tokenToAvailableAfterMaintenance || []).find(([t]) => t === (usdc?.token ?? 0));
+    return { total: Number(usdc?.total) || 0, avail: Number(avail?.[1]) || Math.max(0, (Number(usdc?.total) || 0) - (Number(usdc?.hold) || 0)) };
+  }
+  // unrealized P&L on a perps state = its account value minus the margin it has set aside
+  const upnlOf = st => st ? (Number(st.marginSummary?.accountValue) || 0) - (Number(st.marginSummary?.totalMarginUsed) || 0) : 0;
   async function loadAccount() {
     const dex = dexOf(coin);
-    const [main, s, orders] = await Promise.all([
+    const [main, s, orders, shared] = await Promise.all([
       post({ type:'clearinghouseState', user }),
       dex ? post({ type:'clearinghouseState', user, dex }) : null,
       post({ type:'frontendOpenOrders', user, ...(dex ? { dex } : {}) }).catch(() => []),
+      sharedBalance().catch(() => null),
     ]);
     const here = s || main;
-    $('bal').textContent = money(main.marginSummary.accountValue);
-    acctValue = Number(main.marginSummary.accountValue) || 0;
+    if (shared) { // unified: the shared USDC (which already includes margin in use) plus open P&L
+      acctValue = shared.total + upnlOf(main) + upnlOf(s);
+      balance = shared.avail;
+    } else {
+      acctValue = Number(main.marginSummary.accountValue) || 0;
+      balance = Number(main.withdrawable ?? main.marginSummary.accountValue) || 0;
+    }
+    $('bal').textContent = money(acctValue);
     drawDepositPrompts();
-    balance = Number(main.withdrawable ?? main.marginSummary.accountValue) || 0;
     const p = here.assetPositions.map(a => a.position).find(p => p.coin === coin);
     const trig = orders.filter(o => o.coin === coin && o.isTrigger);
     const slO = trig.find(o => /stop/i.test(o.orderType)), tpO = trig.find(o => /take/i.test(o.orderType));
     const label = M().group === 'stocks' ? M().name : M().short;
     curPos = p ? { coin, side: Number(p.szi) > 0 ? 'long' : 'short', lev: Number(p.leverage?.value) || 1, roe: Number(p.returnOnEquity) * 100,
-      entryPx: Number(p.entryPx), markPx: lastMid } : null;
+      entryPx: Number(p.entryPx), markPx: lastMid, marginType: p.leverage?.type === 'isolated' ? 'isolated' : 'cross' } : null;
+    drawMarginMode();
     $('sharePosBtn').style.display = p ? '' : 'none';
     // your trade closed on its own (take-profit or stop-loss hit): celebrate or console
     if (!p && livePos && livePos.coin === coin && Date.now() - closedAt > 8000) window.spFx && spFx(lastPnl > 0 ? 'tendies' : 'stopped');
@@ -1170,9 +1232,10 @@
     const pnl = Number(p.unrealizedPnl), dir = Number(p.szi) > 0 ? 'Long' : 'Short';
     $('posBox').innerHTML = `
       <div class="stat"><span>Open position</span><b class="${dir==='Long'?'pos':'neg'}">${dir} ${Math.abs(p.szi)} ${M().short}</b></div>
+      <div class="stat"><span>Position value</span><b>${money(Number(p.positionValue) || Math.abs(p.szi) * (lastMid || Number(p.entryPx)))} at ${Number(p.leverage?.value) || 1}x · ${p.leverage?.type === 'isolated' ? 'Isolated' : 'Cross'}</b></div>
       <div class="stat"><span>Entry</span><b>${pxMoney(p.entryPx)}</b></div>
       <div class="stat upnl"><span>Unrealized P&amp;L</span><b id="pnlVal"></b></div>
-      <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? pxMoney(p.liquidationPx) : '-'}</b></div>
+      <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? pxMoney(p.liquidationPx) : '<span class="pos">None</span> <span class="away">your balance covers it</span>'}</b></div>
       <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? pxMoney(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
       <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? pxMoney(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
     livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1, coin };
@@ -1190,7 +1253,7 @@
     } catch (e) { serverUp = false; }
     $('netBadge').textContent = NET === 'mainnet' ? 'LIVE' : 'TESTNET';
     $('netBadge').classList.toggle('live', NET === 'mainnet');
-    $('sheetNote').textContent = `${BUILDER_FEE_TEXT} app fee` + (NET === 'testnet' ? ' · test money only, nothing here is real' : ' · real money, trade carefully');
+    $('sheetNote').textContent = feeNote() + (NET === 'testnet' ? ' · test money only, nothing here is real' : ' · real money, trade carefully');
     $('capNote').textContent = maxOrderUsd ? `Max ${money(maxOrderUsd).replace('.00','')} per trade` : '';
     const msg = !serverUp ? 'Trading server is offline. Prices still work, but trading is paused.'
       : !geo.allowed ? `${geo.reason}. You can still close any open trades.` : '';
@@ -1358,10 +1421,11 @@
       // App fee: the user approves it once from their own wallet. If Hyperliquid won't accept it
       // (for example the fee wallet isn't funded yet), trading carries on without the fee.
       try {
-        feeOn = Number(await post({ type:'maxBuilderFee', user, builder: BUILDER })) >= BUILDER_FEE;
+        await loadFeeTier();
+        feeOn = Number(await post({ type:'maxBuilderFee', user, builder: BUILDER })) >= feeF;
         if (!feeOn) {
-          toast(`Approve the ${BUILDER_FEE_TEXT} app fee in your wallet`);
-          await userClient.approveBuilderFee({ builder: BUILDER, maxFeeRate: BUILDER_FEE_TEXT });
+          toast(`Approve the app fee in your wallet (up to ${FEE_MAX_TEXT}; less for big traders)`);
+          await userClient.approveBuilderFee({ builder: BUILDER, maxFeeRate: FEE_MAX_TEXT });
           feeOn = true;
         }
       } catch (e) { feeOn = false; console.log('App fee not active:', e.message); }
@@ -1394,7 +1458,7 @@
     try {
       toast('Loading wallet tools…');
       await loadWalletTools();
-      [user] = await ethereum.request({ method: 'eth_requestAccounts' });
+      [user] = await ethereum.request({ method: 'eth_requestAccounts' }); acctMode = null;
       try { residence = localStorage.getItem('residence:' + user) || ''; } catch { residence = ''; }
       if (!residence) await askResidence();
       const wallet = viem.createWalletClient({ account: user, transport: viem.custom(ethereum) });
@@ -1421,10 +1485,29 @@
     return Number((await post({ type:'allMids', ...(dex ? { dex } : {}) }))[coin]);
   }
 
+  // Cross: your whole balance backs every trade (hard to liquidate, but one bad trade can eat the account).
+  // Isolated: only this trade's margin is at risk, and you get a real liquidation price.
+  let marginPick = null; // read from storage on first use (storage helper is set up further down the page)
+  const pick = () => marginPick || (marginPick = store.get('sp-margin', 'cross') === 'isolated' ? 'isolated' : 'cross');
+  // What the next order will actually use: isolated-only markets and an already-open position decide for you
+  function marginMode() {
+    if (live().isolatedOnly) return { mode: 'isolated', why: 'This market only allows Isolated.' };
+    if (curPos && curPos.coin === coin) return { mode: curPos.marginType, why: `Your open ${M().short} trade is ${curPos.marginType === 'isolated' ? 'Isolated' : 'Cross'}, so adding to it stays that way.` };
+    return { mode: pick(), why: '' };
+  }
+  function drawMarginMode() {
+    const { mode, why } = marginMode(), locked = !!why;
+    document.querySelectorAll('#mMode button').forEach(b => { b.classList.toggle('on', b.dataset.mm === mode); b.disabled = locked && b.dataset.mm !== mode; });
+    $('mmNote').textContent = why || (mode === 'cross' ? 'Cross: your whole balance backs this trade. Harder to liquidate, but a big loss can eat into everything.'
+      : 'Isolated: only this trade\'s margin is at risk. You\'ll see a liquidation price.');
+  }
+  $('mMode').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+    marginPick = b.dataset.mm; store.set('sp-margin', marginPick); drawMarginMode(); updateOrder(); };
+
   async function setLeverage(lev) {
-    const asset = live().asset;
-    try { await trader.updateLeverage({ asset, isCross: true, leverage: lev }); }
-    catch (e) { await trader.updateLeverage({ asset, isCross: false, leverage: lev }); } // some stock markets are isolated-only
+    const asset = live().asset, isCross = marginMode().mode === 'cross';
+    try { await trader.updateLeverage({ asset, isCross, leverage: lev }); }
+    catch (e) { if (!isCross) throw e; await trader.updateLeverage({ asset, isCross: false, leverage: lev }); } // isolated-only market
   }
 
   async function send(isBuy, size, reduceOnly, tpsl = {}) {
@@ -1442,7 +1525,7 @@
         t: { trigger: { isMarket: true, triggerPx: fmtPx(trigger), tpsl: kind } } });
     }
     const req = { orders, grouping: orders.length > 1 ? 'normalTpsl' : 'na' };
-    if (feeOn) req.builder = { b: BUILDER, f: BUILDER_FEE };
+    if (feeOn) req.builder = { b: BUILDER, f: feeF };
     try { return await trader.order(req); }
     catch (e) {
       // If the fee is ever refused, place the trade without it rather than failing
@@ -1461,9 +1544,15 @@
   // ---- Order sheet ------------------------------------------------------------------------------
   let lastMid = 0, balance = 0, isLong = true;
   const num = id => Number($(id).value) || 0;
+  // Coin amount for a dollar size. Rounding down can drop a $10 order to $9.60, under Hyperliquid's $10
+  // minimum, so orders of $10+ are nudged up just enough to stay over it (valued at the worst fill price).
+  const HL_MIN_ORDER = 10;
   function coinSize(usd, mid) {
     const f = 10 ** (live().szDecimals ?? 4);
-    return Math.floor(usd / mid * f) / f;
+    let sz = Math.floor(usd / mid * f) / f;
+    const minSz = Math.ceil((HL_MIN_ORDER * 1.02) / (mid * 0.99) * f) / f;
+    if (usd >= HL_MIN_ORDER && sz < minSz) sz = minSz;
+    return Number(sz.toFixed(live().szDecimals ?? 4));
   }
   function estLiq(mid, lev, long) {
     const mm = 1 / (2 * (live().maxLeverage || 50));
@@ -1500,13 +1589,21 @@
     $('levV').textContent = lev + 'x';
     $('levWarn').style.display = lev >= 10 ? 'block' : 'none';
     $('sheetTitle').textContent = (isLong ? 'Long ' : 'Short ') + label;
+    drawMarginMode();
     $('goBtn').textContent = 'Confirm ' + (isLong ? 'Long ' : 'Short ') + label;
     $('avail').textContent = user ? money(balance) : 'Connect to see';
     if (!mid) return;
     $('sumSize').textContent = usd ? `${coinSize(usd, mid)} ${M().short}` : '—';
     $('sumMargin').textContent = usd ? money(usd / lev) : '—';
-    $('sumLiq').textContent = usd ? pxMoney(estLiq(mid, lev, isLong)) : '—';
-    const feeRate = 0.00045 + (feeOn ? BUILDER_FEE / 1e6 : 0);
+    if (!usd) $('sumLiq').textContent = '—';
+    else if (marginMode().mode === 'isolated') $('sumLiq').textContent = pxMoney(estLiq(mid, lev, isLong));
+    else { // cross: the whole account is the cushion
+      const mm = 1 / (2 * (live().maxLeverage || 50)), cushion = (acctValue || balance || usd / lev) / usd - mm;
+      const liq = mid * (isLong ? 1 - cushion : 1 + cushion);
+      $('sumLiq').textContent = liq <= 0 || cushion >= 1 ? 'None (your balance covers it)' : pxMoney(liq);
+    }
+    const feeRate = 0.00045 + (feeOn ? feeF / 1e6 : 0);
+    $('sheetNote').textContent = feeNote() + (NET === 'testnet' ? ' · test money only, nothing here is real' : ' · real money, trade carefully');
     $('sumFee').textContent = usd ? money(usd * feeRate) : '—';
     const margin = usd / lev, per1 = usd * 0.01;
     $('sumMove').textContent = usd ? `±${money(per1)} (±${lev}% of margin)` : '—';
@@ -1556,7 +1653,7 @@
     const mid = await midNow();
     const usd = num('usd'), size = coinSize(usd, mid);
     if (!(size > 0)) return toast('Enter a size');
-    if (usd < 10) return toast('Minimum order is $10');
+    if (usd < HL_MIN_ORDER) return toast('Minimum order is $10');
     if (maxOrderUsd && usd > maxOrderUsd) return toast(`Max trade size is ${money(maxOrderUsd)} for now`);
     if (balance && usd / num('levR') > balance) return toast(`Not enough balance: needs ${money(usd / num('levR'))} margin`);
     const use = $('tpslOn').checked;
@@ -1954,14 +2051,38 @@
     }
     return new Promise(ok => c.toBlob(ok, 'image/png'));
   }
+  // Phones/tablets: the phone's own share sheet. Laptops/desktops: our share screen (Windows' menu has no preview)
+  const phoneShare = file => matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] });
+  let shImgUrl = '';
+  function showShareImage(blob, name, text) {
+    if (shImgUrl) URL.revokeObjectURL(shImgUrl);
+    shImgUrl = URL.createObjectURL(blob);
+    $('shImg').src = shImgUrl;
+    const t = encodeURIComponent(text), u = encodeURIComponent('https://simpleperps.com'), both = encodeURIComponent(text + ' https://simpleperps.com');
+    const links = [['𝕏', 'X', `https://x.com/intent/post?text=${t}&url=${u}`], ['🦍', 'Reddit', `https://www.reddit.com/submit?url=${u}&title=${t}`],
+      ['✈️', 'Telegram', `https://t.me/share/url?url=${u}&text=${t}`], ['🟢', 'WhatsApp', `https://wa.me/?text=${both}`],
+      ['📘', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['✉️', 'Email', `mailto:?subject=${encodeURIComponent('My Simple Perps trade')}&body=${both}`]];
+    $('shLinks').innerHTML = links.map(([i, n, h]) => `<a href="${h}" target="_blank" rel="noopener"><span>${i}</span>${n}</a>`).join('')
+      + `<button id="shCopyLink"><span>🔗</span>Copy link</button>`;
+    $('shSave').onclick = () => { const a = document.createElement('a'); a.href = shImgUrl; a.download = name; a.click(); toast('Image saved'); };
+    $('shCopy').onclick = async () => {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied: paste it into your post'); }
+      catch { toast('Your browser can\'t copy images. Use Save image instead.'); }
+    };
+    $('shCopyLink').onclick = async () => { try { await navigator.clipboard.writeText(text + ' https://simpleperps.com'); toast('Copied'); } catch { toast('Could not copy'); } };
+    $('shImgModal').classList.add('show');
+  }
+  $('shImgX').onclick = () => $('shImgModal').classList.remove('show');
+  $('shImgModal').onclick = e => { if (e.target.id === 'shImgModal') $('shImgModal').classList.remove('show'); };
+
   async function shareTrade(t) {
     try {
       const blob = await cardImage(t);
       const name = `simpleperps-${label(t.coin)}-${t.side}.png`.replace(/\s+/g, '');
       const file = new File([blob], name, { type: 'image/png' });
       const text = `${label(t.coin)} ${t.side === 'long' ? 'LONG' : 'SHORT'} ${pctTxt(t.roe ?? 0)} ${(t.roe ?? 0) >= 0 ? '🚀💎🙌' : '💀🧻'} on simpleperps.com`;
-      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text });
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Image saved'); }
+      if (phoneShare(file)) await navigator.share({ files: [file], text });
+      else showShareImage(blob, name, text);
     } catch (e) { if (e.name !== 'AbortError') toast('Could not make the image: ' + e.message); }
   }
   $('sharePosBtn').onclick = () => curPos && shareTrade({ ...curPos, nickname: mine.leader?.nickname || mine.nickname || 'anon ape' });
@@ -1971,11 +2092,12 @@
   // Always pulled fresh from Hyperliquid for the connected wallet, never typed in.
   const DEXES = ['', 'xyz', 'io'];
   async function accountSnapshot() {
-    const states = await Promise.all(DEXES.map(d => post({ type: 'clearinghouseState', user, ...(d ? { dex: d } : {}) }).catch(() => null)));
-    let value = 0, upnl = 0, margin = 0; const positions = [];
+    const [shared, ...states] = await Promise.all([sharedBalance().catch(() => null),
+      ...DEXES.map(d => post({ type: 'clearinghouseState', user, ...(d ? { dex: d } : {}) }).catch(() => null))]);
+    let value = shared ? shared.total : 0, upnl = 0, margin = 0; const positions = [];
     states.forEach(st => {
       if (!st) return;
-      value += Number(st.marginSummary?.accountValue) || 0;
+      value += shared ? upnlOf(st) : Number(st.marginSummary?.accountValue) || 0;
       for (const a of st.assetPositions || []) {
         const p = a.position, pnl = Number(p.unrealizedPnl) || 0, used = Number(p.marginUsed) || 0;
         upnl += pnl; margin += used;
@@ -2057,8 +2179,8 @@
     const file = new File([acctBlob], 'simpleperps-account.png', { type: 'image/png' });
     const text = `My Simple Perps account ${acctSnap.upnl >= 0 ? '🚀💎🙌' : '💀🧻'} simpleperps.com`;
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text });
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(acctBlob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Image saved'); }
+      if (phoneShare(file)) await navigator.share({ files: [file], text });
+      else { $('acctModal').classList.remove('show'); showShareImage(acctBlob, file.name, text); }
     } catch (e) { if (e.name !== 'AbortError') toast('Could not share: ' + e.message); }
   };
 
