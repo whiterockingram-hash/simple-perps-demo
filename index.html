@@ -536,6 +536,32 @@
     .mrow{grid-template-columns:30px 1fr auto;gap:8px} .mrow .mv{display:none}
   }
   /* margin mode + laptop share screen */
+  .modal .box.tall{max-height:88vh;overflow:auto}
+  .hsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+  .hsum div{border:2px solid var(--line,#2d3340);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:#99a}
+  .hsum b{display:block;font-size:16px;color:var(--sticker,#fff);margin-top:2px}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .hrow .hsub{font-size:12px;color:#99a;margin-top:2px}
+  .alrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .alrow button{background:none;border:none;color:#99a;font-size:16px;cursor:pointer}
+  .rank{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .rank .rn{width:26px;text-align:center;font-weight:800}
+  .rank .rp{margin-left:auto;font-weight:800;color:#8CFF4A}
+  .rank.me{background:rgba(140,255,74,.08);border-radius:10px;padding-left:6px;padding-right:6px}
+  .reflink{display:flex;gap:6px;margin:8px 0}
+  .reflink input{margin:0;font-size:13px}
+  .reflink button{white-space:nowrap}
+  details.rules{font-size:13px;color:#99a;margin-top:8px}
+  details.rules summary{cursor:pointer;font-weight:700}
+  .manage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+  .manage button{padding:10px 4px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2}
+  .manage button span{display:block;font-size:17px;margin-bottom:2px}
+  .manage button:disabled{opacity:.35}
+  .pctrow{display:flex;gap:6px;margin:4px 0 12px}
+  .pctrow button{flex:1;padding:10px 0;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  .pctrow button.on{border-color:#8CFF4A;color:#8CFF4A}
+  .manlbl{font-size:13px;color:#99a;margin-top:4px}
+  .mansum{font-size:14px;margin:2px 0 14px;line-height:1.45}
   .mmode{margin:8px 0 2px}
   .mmode button:disabled{opacity:.45;cursor:default}
   .mmnote{font-size:12px;color:var(--mute);margin:2px 0 6px;line-height:1.35}
@@ -612,7 +638,7 @@
       <button data-g="commod">Commodities</button>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="mname"><span id="mName" role="button" tabindex="0" title="All markets">Bitcoin</span><span class="tag" id="mTag" style="display:none"></span><button class="mfind" id="mFind" title="Search every market (press /)">🔍 All markets</button></div>
+    <div class="mname"><span id="mName" role="button" tabindex="0" title="All markets">Bitcoin</span><span class="tag" id="mTag" style="display:none"></span><button class="mfind" id="mFind" title="Search every market (press /)">🔍 All markets</button><button class="mfind" id="mAlert" title="Price alerts" style="margin-left:6px">🔔</button></div>
     <div class="price" id="price">-</div>
     <span class="chg" id="chg"></span>
     <div class="mnote" id="mNote" style="display:none"></div>
@@ -624,14 +650,36 @@
     <div class="poshead"><h2>Position</h2><span class="line" style="margin:0"><span>Balance&nbsp;</span><b id="bal">-</b><span class="addfunds" id="addFunds" style="display:none">+ Add funds</span></span></div>
     <div class="empty" id="emptyBox">Your Simple Perps account is empty. Deposit USDC to start trading.<br><button class="big blue" id="depBtn">Deposit USDC</button></div>
     <div id="posBox"></div>
+    <div class="manage" id="manageRow" style="display:none">
+      <button data-m="add"><span>➕</span>Add more</button>
+      <button data-m="part"><span>✂️</span>Close part</button>
+      <button data-m="stops"><span>🎯</span>Edit stops</button>
+      <button data-m="margin" id="mgMarginBtn"><span>💰</span>Margin</button>
+    </div>
     <button class="big plain" id="closeBtn">Close position</button>
     <button class="big plain" id="sharePosBtn" style="display:none">📸 Share this trade</button>
     <button class="big plain" id="shareAcctBtn">🦍 Share my account</button>
+    <button class="big plain" id="histBtn">📜 Trade history</button>
     <div class="note" id="resNote"></div>
   </div>
   </div>
 
   <div id="boardView" style="display:none">
+    <div class="card" id="aotwCard">
+      <div class="poshead"><h2>🦍 Ape of the Week</h2><span class="addfunds" id="aotwEnds"></span></div>
+      <div id="aotwBox"><div class="muted">Loading…</div></div>
+      <details class="rules"><summary>How points work</summary>
+        <div style="margin-top:6px;line-height:1.5">Everyone on the leaderboard is in. The week runs Monday to Sunday (UTC).<br>
+        🗓️ <b>10 points</b> for each day you trade at least $10<br>
+        📈 <b>1 point</b> per $100 traded, up to 15 a day<br>
+        💀 <b>1 point</b> per $10 lost, up to 10 a day, so a rough week still counts<br>
+        Daily caps mean showing up beats one giant trade. Not advice; only trade what you can afford to lose.</div>
+      </details>
+    </div>
+    <div class="card" id="refCard">
+      <div class="poshead"><h2>🍗 Refer friends, earn fees</h2></div>
+      <div id="refBox" class="muted">Connect your wallet to get your link.</div>
+    </div>
     <div class="card" id="fameCard" style="display:none">
       <div class="poshead"><h2>🏆 Hall of fame · this week</h2></div>
       <div class="fame" id="fame"></div>
@@ -825,6 +873,36 @@
       <div class="sharerow"><button class="big blue" id="shSave">⬇ Save image</button><button class="big plain" id="shCopy">📋 Copy image</button></div>
       <div class="sgrid" id="shLinks"></div>
       <div class="shint">Tip: copy the image, open a post, then paste it in.</div>
+    </div>
+  </div>
+
+  <div class="modal" id="histModal">
+    <div class="box tall">
+      <button class="x" id="histX" aria-label="Close">✕</button>
+      <h2>📜 Trade history</h2>
+      <div id="histBody"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="alertModal">
+    <div class="box tall">
+      <button class="x" id="alertX" aria-label="Close">✕</button>
+      <h2>🔔 Price alerts</h2>
+      <p>Get a phone alert when <b id="alCoin"></b> hits a price. Now <b id="alNow"></b>.</p>
+      <div class="pctrow" id="alQuick"><button data-q="-10">-10%</button><button data-q="-5">-5%</button><button data-q="5">+5%</button><button data-q="10">+10%</button></div>
+      <input id="alPx" type="number" inputmode="decimal" step="any" placeholder="Alert price in USD">
+      <button class="big blue" id="alSave" style="width:100%">Set alert</button>
+      <div class="manlbl" style="margin-top:14px">Your alerts</div>
+      <div id="alList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="manModal">
+    <div class="box">
+      <button class="x" id="manX" aria-label="Close">✕</button>
+      <h2 id="manH"></h2>
+      <div id="manBody"></div>
+      <button class="big blue" id="manGo" style="width:100%"></button>
     </div>
   </div>
 
@@ -1073,7 +1151,8 @@
   // ---- Lines on the chart: Now, Entry, Stop, Sell at ----
   const LINE_STYLE = {
     now:   { color: '#F7F4FF', title: 'Now',     lineStyle: 2, lineWidth: 1 },
-    entry: { color: '#A79FB8', title: 'Entry',   lineStyle: 1, lineWidth: 1 },
+    entry: { color: '#FFD23F', title: 'Entry',   lineStyle: 0, lineWidth: 2 },
+    liq:   { color: '#FF8A00', title: 'Liq',     lineStyle: 2, lineWidth: 1 },
     sl:    { color: '#FF3B5C', title: 'Stop',    lineStyle: 0, lineWidth: 2 },
     tp:    { color: '#8CFF4A', title: 'Sell at', lineStyle: 0, lineWidth: 2 },
   };
@@ -1081,12 +1160,14 @@
   function setLine(key, price) {
     if (!series) return;
     price = Number(price) || 0;
+    // a liquidation price far from today's price would squash the chart, so only show it when it's close
+    if (key === 'liq' && lastMid && Math.abs(price - lastMid) / lastMid > 0.3) price = 0;
     if (!price) { if (lines[key]) series.removePriceLine(lines[key]); delete lines[key]; delete lineAt[key]; return; }
     if (key !== 'now') lineAt[key] = price;
     if (lines[key]) lines[key].applyOptions({ price });
     else lines[key] = series.createPriceLine({ price, axisLabelVisible: true, ...LINE_STYLE[key] });
   }
-  const clearPositionLines = () => ['entry', 'sl', 'tp'].forEach(k => setLine(k, 0));
+  const clearPositionLines = () => ['entry', 'sl', 'tp', 'liq'].forEach(k => setLine(k, 0));
 
   async function loadCandles() {
     if (!series) return;
@@ -1234,13 +1315,16 @@
     const slO = trig.find(o => /stop/i.test(o.orderType)), tpO = trig.find(o => /take/i.test(o.orderType));
     const label = M().group === 'stocks' ? M().name : M().short;
     curPos = p ? { coin, side: Number(p.szi) > 0 ? 'long' : 'short', lev: Number(p.leverage?.value) || 1, roe: Number(p.returnOnEquity) * 100,
-      entryPx: Number(p.entryPx), markPx: lastMid, marginType: p.leverage?.type === 'isolated' ? 'isolated' : 'cross' } : null;
+      entryPx: Number(p.entryPx), szi: Number(p.szi), liqPx: Number(p.liquidationPx) || 0, margin: Number(p.marginUsed) || 0,
+      tp: tpO ? Number(tpO.triggerPx) : 0, sl: slO ? Number(slO.triggerPx) : 0, markPx: lastMid, marginType: p.leverage?.type === 'isolated' ? 'isolated' : 'cross' } : null;
     drawMarginMode();
     $('sharePosBtn').style.display = p ? '' : 'none';
+    $('manageRow').style.display = p ? '' : 'none';
+    $('mgMarginBtn').disabled = !(p && p.leverage?.type === 'isolated');
     // your trade closed on its own (take-profit or stop-loss hit): celebrate or console
     if (!p && livePos && livePos.coin === coin && Date.now() - closedAt > 8000) window.spFx && spFx(lastPnl > 0 ? 'tendies' : 'stopped');
     if (!p) { lastPnl = null; livePos = null; clearPositionLines(); $('posBox').innerHTML = `<div class="stat"><span>Open position</span><b>None on ${label}</b></div>`; return; }
-    setLine('entry', p.entryPx); setLine('sl', slO && slO.triggerPx); setLine('tp', tpO && tpO.triggerPx);
+    setLine('entry', p.entryPx); setLine('sl', slO && slO.triggerPx); setLine('tp', tpO && tpO.triggerPx); setLine('liq', p.liquidationPx);
     // how far the live price still has to travel to reach each line
     const away = x => { if (!x || !lastMid) return ''; const d = (Number(x) - lastMid) / lastMid * 100;
       return ` <span class="away">${Math.abs(d) < 0.005 ? 'at line' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(2) + '% away'}</span>`; };
@@ -1445,6 +1529,7 @@
         }
       } catch (e) { feeOn = false; console.log('App fee not active:', e.message); }
       trader = new hl.ExchangeClient({ wallet: privateKeyToAccount(key), transport });
+      window.spClaimRef && spClaimRef(privateKeyToAccount(key)).catch(() => {});
       // One balance for crypto and stocks: lets stock markets use the same funds (asked once per wallet)
       const absKey = `dexAbs:${NET}:${user}`;
       if (!localStorage.getItem(absKey)) {
@@ -1707,6 +1792,85 @@
     busy(false);
   }
 
+  // ---- Manage an open trade: add, close part, edit stops, isolated margin -----------------------
+  let manMode = '', manPct = 50;
+  const posNow = async () => {
+    const dex = dexOf(coin);
+    const [st, orders] = await Promise.all([post({ type:'clearinghouseState', user, ...(dex ? { dex } : {}) }),
+      post({ type:'frontendOpenOrders', user, ...(dex ? { dex } : {}) }).catch(() => [])]);
+    const p = st.assetPositions.map(a => a.position).find(p => p.coin === coin);
+    return { p, trig: orders.filter(o => o.coin === coin && o.isTrigger) };
+  };
+  const roundSz = x => { const d = live().szDecimals ?? 4, f = 10 ** d; return Number((Math.floor(x * f + 1e-9) / f).toFixed(d)); };
+  function drawMan() {
+    const c = curPos; if (!c) return;
+    const long = c.side === 'long', size = Math.abs(c.szi), val = size * (lastMid || c.entryPx);
+    if (manMode === 'part') {
+      $('manH').textContent = `Close part of your ${M().short} ${long ? 'long' : 'short'}`;
+      const sz = roundSz(size * manPct / 100), usd = sz * (lastMid || c.entryPx);
+      const pnl = sz * ((lastMid || c.entryPx) - c.entryPx) * (long ? 1 : -1);
+      $('manBody').innerHTML = `<div class="pctrow" id="pctRow">${[25, 50, 75].map(n => `<button data-p="${n}" class="${n === manPct ? 'on' : ''}">${n}%</button>`).join('')}</div>
+        <div class="mansum">Closes <b>${sz} ${M().short}</b> (about ${money(usd)}), locking in about <b class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${money(pnl)}</b>.<br>The rest (${roundSz(size - sz)} ${M().short}) stays open.</div>`;
+      $('pctRow').onclick = e => { const b = e.target.closest('button'); if (!b) return; manPct = Number(b.dataset.p); drawMan(); };
+      $('manGo').textContent = `Close ${manPct}%`;
+    } else if (manMode === 'stops') {
+      $('manH').textContent = 'Edit your stops';
+      $('manBody').innerHTML = `<p>Now ${pxMoney(lastMid)}. Leave a box empty to remove that one.</p>
+        <div class="manlbl">🎯 Sell at (take-profit), ${long ? 'above' : 'below'} the price</div>
+        <input id="manTp" type="number" inputmode="decimal" step="any" placeholder="None" value="${c.tp || ''}">
+        <div class="manlbl">🛑 Stop-loss, ${long ? 'below' : 'above'} the price</div>
+        <input id="manSl" type="number" inputmode="decimal" step="any" placeholder="None" value="${c.sl || ''}">`;
+      $('manGo').textContent = 'Save';
+    } else if (manMode === 'margin') {
+      $('manH').textContent = 'Add or remove margin';
+      $('manBody').innerHTML = `<p>This trade has ${money(c.margin)} of margin${c.liqPx ? `, liquidation at ${pxMoney(c.liqPx)}` : ''}. Adding margin moves your liquidation price further away. Removing it frees up cash but brings it closer.</p>
+        <div class="pctrow" id="mgSide"><button data-s="add" class="on">Add</button><button data-s="remove">Remove</button></div>
+        <input id="manAmt" type="number" inputmode="decimal" step="any" placeholder="Amount in USD">`;
+      $('mgSide').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('mgSide').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+      $('manGo').textContent = 'Update margin';
+    }
+  }
+  $('manageRow').onclick = async e => {
+    const b = e.target.closest('button'); if (!b || b.disabled || !curPos) return;
+    if (b.dataset.m === 'add') return openSheet(curPos.side === 'long');
+    manMode = b.dataset.m; manPct = 50; drawMan(); $('manModal').classList.add('show');
+  };
+  $('manX').onclick = () => $('manModal').classList.remove('show');
+  $('manGo').onclick = async () => {
+    if (!(await readyToTrade())) return;
+    const go = $('manGo'); go.disabled = true;
+    try {
+      const { p, trig } = await posNow();
+      if (!p) throw new Error('No open trade on ' + M().name);
+      const long = Number(p.szi) > 0, size = Math.abs(Number(p.szi)), asset = live().asset;
+      if (manMode === 'part') {
+        const sz = roundSz(size * manPct / 100);
+        if (sz * (lastMid || Number(p.entryPx)) < HL_MIN_ORDER) throw new Error('That part is under the $10 minimum. Close more, or the whole trade.');
+        if (roundSz(size - sz) * (lastMid || 0) < HL_MIN_ORDER) throw new Error('What\'s left would be under $10. Use Close position instead.');
+        await send(!long, sz, true);
+        toast(`Closed ${manPct}% of your ${M().short} trade`); window.spFx && spFx('tendies');
+      } else if (manMode === 'stops') {
+        const tp = Number($('manTp').value) || 0, sl = Number($('manSl').value) || 0, mid = await midNow();
+        if (sl && (long ? sl >= mid : sl <= mid)) throw new Error(`Stop-loss must be ${long ? 'below' : 'above'} ${pxMoney(mid)}`);
+        if (tp && (long ? tp <= mid : tp >= mid)) throw new Error(`Take-profit must be ${long ? 'above' : 'below'} ${pxMoney(mid)}`);
+        if (trig.length) await trader.cancel({ cancels: trig.map(o => ({ a: asset, o: o.oid })) });
+        const orders = [];
+        for (const [kind, px] of [['tp', tp], ['sl', sl]]) if (px) orders.push({ a: asset, b: !long, p: fmtPx(px * (long ? 0.9 : 1.1)), s: String(size), r: true,
+          t: { trigger: { isMarket: true, triggerPx: fmtPx(px), tpsl: kind } } });
+        if (orders.length) await trader.order({ orders, grouping: 'positionTpsl' });
+        toast(orders.length ? 'Stops updated' : 'Stops removed');
+      } else if (manMode === 'margin') {
+        const amt = Number($('manAmt').value) || 0, add = $('mgSide').querySelector('.on').dataset.s === 'add';
+        if (!(amt > 0)) throw new Error('Enter an amount');
+        if (add && balance && amt > balance) throw new Error(`You only have ${money(balance)} available`);
+        await trader.updateIsolatedMargin({ asset, isBuy: long, ntli: Math.round(amt * 1e6) * (add ? 1 : -1) });
+        toast(add ? `Added ${money(amt)} margin` : `Removed ${money(amt)} margin`);
+      }
+      $('manModal').classList.remove('show'); acctAt = 0; refresh();
+    } catch (e) { toast(e?.code === 4001 ? 'Cancelled' : (e.message || 'Something went wrong')); }
+    go.disabled = false;
+  };
+
   // Closing always works, even for blocked locations, so nobody is stuck in a trade
   $('closeBtn').onclick = async () => {
     if (!(await readyToTrade())) return;
@@ -1775,7 +1939,7 @@
     $('chatView').style.display = v === 'chat' ? '' : 'none';
     if (v === 'chat') startChat(); else if (!$('sheet').classList.contains('docked')) stopChat(); // Pro desktop keeps the Trollbox panel live
     document.querySelector('.actionbar').style.display = v === 'trade' ? '' : 'none';
-    if (v === 'board') { loadBoard(); loadMe(); }
+    if (v === 'board') { loadBoard(); loadMe(); window.spLoadGrowth && spLoadGrowth(); }
     window.scrollTo(0, 0);
   }
   $('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return;
@@ -3066,12 +3230,141 @@
     sp.addEventListener('click', finish);
     setTimeout(finish, reduce ? 700 : 1500);
   })();
+
+  // ---- Trade history ------------------------------------------------------------------------------
+  const DIR_TXT = d => ({ 'Open Long': '🟢 Opened long', 'Open Short': '🔴 Opened short', 'Close Long': '✅ Closed long', 'Close Short': '✅ Closed short',
+    'Long > Short': '🔄 Flipped to short', 'Short > Long': '🔄 Flipped to long', 'Liquidated Isolated Long': '💀 Liquidated', 'Liquidated Isolated Short': '💀 Liquidated',
+    'Liquidated Cross Long': '💀 Liquidated', 'Liquidated Cross Short': '💀 Liquidated' }[d] || d);
+  async function openHistory() {
+    if (!user) return toast('Connect your wallet first');
+    $('histModal').classList.add('show');
+    $('histBody').innerHTML = '<div class="muted">Loading your trades…</div>';
+    try {
+      const rows = await post({ type: 'userFills', user, aggregateByTime: true });
+      const byOrder = new Map();
+      for (const f of rows) {
+        const g = byOrder.get(f.oid) || { coin: f.coin, dir: f.dir, time: 0, sz: 0, ntl: 0, pnl: 0, fee: 0 };
+        g.sz += Number(f.sz); g.ntl += Number(f.sz) * Number(f.px); g.pnl += Number(f.closedPnl) || 0;
+        g.fee += (Number(f.fee) || 0) + (Number(f.builderFee) || 0); g.time = Math.max(g.time, Number(f.time));
+        byOrder.set(f.oid, g);
+      }
+      const list = [...byOrder.values()].sort((a, b) => b.time - a.time);
+      if (!list.length) { $('histBody').innerHTML = '<div class="muted">No trades yet. Your trades will show up here.</div>'; return; }
+      const closes = list.filter(t => /Close|Liquidat|>/.test(t.dir));
+      const net = list.reduce((a, t) => a + t.pnl - t.fee, 0), fees = list.reduce((a, t) => a + t.fee, 0);
+      const wins = closes.filter(t => t.pnl > 0).length;
+      const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      $('histBody').innerHTML = `<div class="hsum">
+          <div>Profit after fees<b class="${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : ''}${money(net)}</b></div>
+          <div>Wins<b>${closes.length ? `${wins} of ${closes.length}` : '-'}</b></div>
+          <div>Fees paid<b>${money(fees)}</b></div></div>
+        <div class="mnote" style="margin:0 0 4px">Your last ${Math.min(list.length, 2000)} orders, newest first.</div>` +
+        list.slice(0, 200).map(t => {
+          const closing = /Close|Liquidat|>/.test(t.dir);
+          return `<div class="hrow"><div><b>${DIR_TXT(t.dir)}</b> ${esc(label(t.coin))}
+            <div class="hsub">${when(t.time)} · ${Number(t.sz.toPrecision(6))} at ${pxMoney(t.ntl / t.sz)} · fee ${money(t.fee)}</div></div>
+            ${closing ? `<b class="${t.pnl >= 0 ? 'pos' : 'neg'}">${t.pnl >= 0 ? '+' : ''}${money(t.pnl)}</b>` : `<span class="muted">${money(t.ntl)}</span>`}</div>`;
+        }).join('');
+    } catch (e) { $('histBody').innerHTML = `<div class="muted">Couldn't load your history: ${esc(e.message)}</div>`; }
+  }
+  $('histBtn').onclick = openHistory;
+  $('histX').onclick = () => $('histModal').classList.remove('show');
+
+  // ---- Growth: price alerts, referrals, Ape of the Week ------------------------------------------
+  const gapi = async (path, body, retried) => {
+    const headers = { ...(session ? { 'x-session': session } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
+    const r = await fetch('/api/growth/' + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { cache: 'no-store', headers });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && user && !retried) { session = ''; try { localStorage.removeItem(sessKey()); } catch {} await ensureSession(); return gapi(path, body, true); }
+    if (!r.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  };
+  function drawAlertList(alerts) {
+    $('alList').innerHTML = alerts.length ? alerts.map(a => `<div class="alrow"><span>${a.above ? '📈' : '📉'} <b>${esc(label(a.coin))}</b> ${a.above ? 'above' : 'below'} ${pxMoney(a.px)}</span>
+      <button data-del="${a.id}" aria-label="Delete alert">✕</button></div>`).join('') : '<div class="muted" style="padding:8px 0">None yet.</div>';
+  }
+  async function openAlerts() {
+    if (!user) return toast('Connect your wallet first');
+    $('alCoin').textContent = M().name; $('alNow').textContent = pxMoney(lastMid); $('alPx').value = '';
+    $('alertModal').classList.add('show');
+    $('alList').innerHTML = '<div class="muted" style="padding:8px 0">Loading…</div>';
+    try { await ensureSession(); drawAlertList((await gapi('alerts')).alerts); }
+    catch (e) { $('alList').innerHTML = `<div class="muted" style="padding:8px 0">${esc(authErr(e))}</div>`; }
+  }
+  $('mAlert').onclick = openAlerts;
+  $('alertX').onclick = () => $('alertModal').classList.remove('show');
+  $('alQuick').onclick = e => { const b = e.target.closest('button'); if (!b || !lastMid) return;
+    $('alPx').value = fmtPx(lastMid * (1 + Number(b.dataset.q) / 100)); };
+  $('alSave').onclick = async () => {
+    const px = Number($('alPx').value);
+    if (!(px > 0)) return toast('Enter a price');
+    $('alSave').disabled = true;
+    try {
+      let pushOk = true;
+      try { await enableAlerts(); } catch (e) { pushOk = false; if (e?.code === 4001) throw e; toast(e.message); }
+      drawAlertList((await gapi('alert', { coin, px })).alerts);
+      $('alPx').value = '';
+      toast(pushOk ? `🔔 We'll ping you when ${M().short} hits ${pxMoney(px)}` : 'Alert saved, but phone alerts are off on this device');
+    } catch (e) { toast(authErr(e)); }
+    $('alSave').disabled = false;
+  };
+  $('alList').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return;
+    try { drawAlertList((await gapi('alert-delete', { id: Number(b.dataset.del) })).alerts); } catch (err) { toast(authErr(err)); } };
+
+  // Referral links: remember the first ?ref= this browser saw, and claim it once trading is set up
+  { const r0 = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
+    try { if (/^[0-9a-f]{8,40}$/.test(r0) && !localStorage.getItem('sp-ref')) localStorage.setItem('sp-ref', r0); } catch {} }
+  window.spClaimRef = async account => {
+    let code = ''; try { code = localStorage.getItem('sp-ref') || ''; } catch {}
+    if (!code || !user) return;
+    const wallet = user.toLowerCase(), ts = Date.now();
+    const sig = await account.signMessage({ message: `Simple Perps referral\nWallet: ${wallet}\nCode: ${code}\nTime: ${ts}` });
+    const r = await fetch('/api/growth/ref-claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet, code, ts, sig }) });
+    if (r.status < 500) try { localStorage.removeItem('sp-ref'); } catch {}
+  };
+
+  async function loadGrowth() {
+    // Ape of the Week
+    try {
+      const w = await fetch('/api/growth/week?wallet=' + encodeURIComponent(user || ''), { cache: 'no-store' }).then(r => r.json());
+      if (w.error) throw new Error(w.error);
+      const left = w.endsAt - Date.now(), d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5);
+      $('aotwEnds').textContent = `Ends in ${d ? d + 'd ' : ''}${h}h`;
+      const row = (s, me) => `<div class="rank${me ? ' me' : ''}"><span class="rn">${s.rank === 1 ? '👑' : s.rank}</span>
+        <span><b>${esc(s.nickname)}</b><div class="hsub" style="font-size:12px;color:#99a">${s.days} day${s.days === 1 ? '' : 's'} · ${money(s.volume).replace('.00', '')} traded</div></span>
+        <span class="rp">${s.points} pts</span></div>`;
+      const mine = w.me && !w.standings.some(s => s.rank === w.me.rank) ? row(w.me, true) : '';
+      $('aotwBox').innerHTML = (w.prize ? `<div class="mnote" style="margin:0 0 6px">🏆 Prize: ${esc(w.prize)}</div>` : '') +
+        (w.lastWinner ? `<div class="mnote" style="margin:0 0 6px">Last week's Ape: 👑 <b>${esc(w.lastWinner.nickname)}</b> with ${w.lastWinner.points} pts</div>` : '') +
+        (w.standings.length ? w.standings.slice(0, 10).map(s => row(s, w.me && s.rank === w.me.rank)).join('') + mine
+          : '<div class="muted">No points yet this week. Trade on 3 different days to get on the board early.</div>') +
+        (!w.me && user ? '<div class="mnote" style="margin:8px 0 0">Join the leaderboard below to compete.</div>' : '');
+    } catch (e) { $('aotwBox').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
+    // Referrals
+    if (!user) { $('refBox').innerHTML = 'Connect your wallet to get your link.'; return; }
+    try {
+      const r = await fetch('/api/growth/ref?wallet=' + encodeURIComponent(user.toLowerCase()), { cache: 'no-store' }).then(x => x.json());
+      if (r.error) throw new Error(r.error);
+      const link = `${location.origin}/?ref=${r.ref}`;
+      $('refBox').className = '';
+      $('refBox').innerHTML = `<div class="mnote" style="margin:0">Share your link. When a friend connects through it, you earn <b>${Math.round(r.share * 100)}% of the app fees</b> on every trade they make.</div>
+        <div class="reflink"><input id="refLink" readonly value="${esc(link)}"><button class="big blue" id="refCopy" style="width:auto;padding:0 14px">Copy</button></div>
+        <div class="hsum"><div>Friends<b>${r.referred}</b></div><div>They traded<b>${money(r.volume).replace('.00', '')}</b></div><div>You earned<b class="pos">${money(r.earned)}</b></div></div>
+        <div class="mnote" style="margin:0">Earnings are tracked from day one and paid out in USDC to this wallet.</div>`;
+      $('refCopy').onclick = async () => {
+        try { if (navigator.share && isPhone()) await navigator.share({ title: 'Simple Perps', text: 'Trade crypto, stocks and gold in a few taps 🦍', url: link });
+          else { await navigator.clipboard.writeText(link); toast('Link copied'); } } catch {}
+      };
+    } catch (e) { $('refBox').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
+  }
+  window.spLoadGrowth = loadGrowth;
   { const v0 = new URLSearchParams(location.search).get('view'); if (v0 === 'board' || v0 === 'chat') setTimeout(() => setView(v0), 0); }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
   // Start up: server settings first (network, location), then markets and prices
   await loadServer();
+  { const m0 = new URLSearchParams(location.search).get('m'); if (m0 && /^[A-Za-z0-9:._-]{1,30}$/.test(m0)) coin = m0; }
   drawChips(); pickMarket(coin);
   loadMarkets().finally(() => loadMeta().catch(() => {}).finally(refresh));
   setTimeout(() => $('actionbar').classList.remove('wait'), 8000); // never leave the buttons hidden for long

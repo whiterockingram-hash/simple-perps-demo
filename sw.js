@@ -1,6 +1,6 @@
 // Keeps the app shell available so it opens quickly from the home screen.
 // Prices always come live from the network; only the page itself is cached.
-const CACHE = 'simple-perps-v30';
+const CACHE = 'simple-perps-v31';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/mascot.png'];
 
 self.addEventListener('install', e => {
@@ -30,15 +30,17 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Simple Perps', body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Simple Perps', {
-    body: d.body || '', tag: d.tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: '/?view=board' },
+    body: d.body || '', tag: d.tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/?view=board' },
   }));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const to = String(e.notification.data?.url || '/?view=board');
+  const url = /^\/(?!\/)/.test(to) ? to : '/?view=board';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => new URL(c.url).origin === location.origin);
-    if (open) { open.focus(); return open.navigate ? open.navigate('/?view=board') : null; }
-    return self.clients.openWindow('/?view=board');
+    if (open) { open.focus(); return open.navigate ? open.navigate(url) : null; }
+    return self.clients.openWindow(url);
   }));
 });

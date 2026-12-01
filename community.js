@@ -369,7 +369,7 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
   }
 
   return { init, createSession, sessionWallet, endSession, track, closeAllFor, decorate, react, profile,
-    listPosts, addPost, listChat, addChat, deletePost, reportPost, savePush, watch, isAdmin: w => adminSet.has(w || '') };
+    listPosts, addPost, listChat, addChat, deletePost, reportPost, savePush, watch, alertWallets, isAdmin: w => adminSet.has(w || '') };
 }
 
 module.exports = { createCommunity, tradeFlairs, traderFlairs, checkPost, sessionMessage, REACTIONS };

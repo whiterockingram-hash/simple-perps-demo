@@ -16,6 +16,7 @@
 const crypto = require('crypto');
 const { hlPost, budget } = require('./budget');
 const { createCommunity, sessionMessage } = require('./community');
+const { createGrowth } = require('./growth');
 
 const COPY_LEVERAGE_MAX = 10;          // never copy at more than 10x, whatever the leader uses
 const MIN_ORDER_USD = 10;              // Hyperliquid's minimum order value
@@ -166,6 +167,7 @@ function createSocial(opts) {
   }
   const admins = (opts.admins ?? (process.env.ADMIN_WALLETS || builder || '').split(',')).map(x => x.trim()).filter(Boolean);
   const community = enabled ? createCommunity({ q, hl, log, push, admins }) : null;
+  const growth = enabled ? createGrowth({ q, hl, community, log }) : null;
 
   async function init() {
     if (!enabled) return;
@@ -193,6 +195,7 @@ function createSocial(opts) {
       CREATE INDEX IF NOT EXISTS copies_open ON copies(follow_id) WHERE status = 'open';
     `);
     await community.init();
+    await growth.init();
   }
 
   // ---- signature check (EIP-191 personal_sign) ----
@@ -546,12 +549,17 @@ function createSocial(opts) {
     await init();
     await hl.ready();
     if (copyEnabled) timer = setInterval(tick, TICK_MS);
+    growth.start();
     boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 30000);
     log(`Leaderboard on${copyEnabled ? ', auto-follow on' : ', auto-follow off (no COPY_KEY_SECRET)'}`);
   }
 
   // ---- HTTP routes ----
   async function route(req, res, url, { send, readJson }) {
+    if (url.pathname.startsWith('/api/growth/')) {
+      if (!enabled) { send(res, 503, { error: 'Coming soon' }); return true; }
+      return growth.route(req, res, url, { send, readJson });
+    }
     if (!url.pathname.startsWith('/api/social/')) return false;
     if (!enabled) { send(res, 503, { error: 'Leaderboard is coming soon' }); return true; }
     const p = url.pathname.slice('/api/social/'.length);
@@ -594,7 +602,7 @@ function createSocial(opts) {
     return true;
   }
 
-  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); return pool && pool.end(); }, leaderboard, community };
+  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth };
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------
@@ -658,6 +666,7 @@ function makeHl({ network, hlApi, markets }) {
       }
       return out;
     },
+    info,
     agents: user => info({ type: 'extraAgents', user }, 'trade'),
     async builderOk(user, builder, fee) { return Number(await info({ type: 'maxBuilderFee', user, builder }, 'trade')) >= fee; },
     async client(privateKey) {
