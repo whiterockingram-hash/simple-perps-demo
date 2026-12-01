@@ -824,6 +824,16 @@
     </div>
   </div>
 
+  <div class="modal" id="mmAppModal">
+    <div class="box">
+      <button class="x" id="mmAppX" aria-label="Close">✕</button>
+      <h2 id="mmAppH">Trade with MetaMask</h2>
+      <p id="mmAppP">Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.</p>
+      <button class="big blue" id="mmAppGo" style="width:100%">🦊 Open in MetaMask</button>
+      <div class="shint" id="mmAppHint">No MetaMask yet? Install it from your app store first.</div>
+    </div>
+  </div>
+
   <div class="modal" id="depModal">
     <div class="box">
       <button class="x" id="depX" aria-label="Close">✕</button>
@@ -1452,8 +1462,28 @@
     return setupTrading();
   }
 
+  // Phone browsers (Chrome, home-screen icon) can't see the MetaMask app's wallet,
+  // so hand the page over to MetaMask's built-in browser, keeping the current market.
+  const isPhone = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+  function openInMetaMask() {
+    const phone = isPhone();
+    $('mmAppH').textContent = phone ? 'Trade with MetaMask' : 'Get MetaMask';
+    $('mmAppP').textContent = phone
+      ? 'Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.'
+      : 'To trade, add the MetaMask extension to this browser, then reload this page and tap Connect.';
+    $('mmAppGo').textContent = phone ? '🦊 Open in MetaMask' : '🦊 Get MetaMask';
+    $('mmAppHint').style.display = phone ? '' : 'none';
+    $('mmAppModal').classList.add('show');
+  }
+  $('mmAppGo').onclick = () => {
+    location.href = isPhone()
+      ? 'https://metamask.app.link/dapp/' + location.host + location.pathname + location.search + location.hash
+      : 'https://metamask.io/download/';
+  };
+  $('mmAppX').onclick = () => $('mmAppModal').classList.remove('show');
+
   $('connect').onclick = async () => {
-    if (!window.ethereum) return toast('Open this page in the MetaMask app browser to connect');
+    if (!window.ethereum) return openInMetaMask();
     if (user && !trader) return setupTrading().then(ok => ok && toast('Ready to trade'));
     try {
       toast('Loading wallet tools…');
