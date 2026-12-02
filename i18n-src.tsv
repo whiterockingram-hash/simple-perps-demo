@@ -1,0 +1,391 @@
+# Simple Perps translations. Columns: English | Español | Français | 简体中文
+# {} is a number, price or ticker filled in order; {0} {1} pick one by position (for languages that reorder).
+# After editing, run: node build-i18n.js
+(about {}), locking in about|(unos {}), asegurando unos|(environ {}), en sécurisant environ|（约 {}），锁定约
+(shows on the Pro page)|(se ve en la página Pro)|(visible sur la page Pro)|（在 Pro 页面显示）
++ Add funds|+ Añadir fondos|+ Ajouter des fonds|+ 充值
+, showing the card instead|, mostrando la tarjeta en su lugar|, affichage de la carte à la place|，改为显示卡片
+. Your open trades are visible to everyone.|. Tus operaciones abiertas son visibles para todos.|. Vos trades ouverts sont visibles par tous.|。你的持仓对所有人可见。
+Add|Añadir|Ajouter|添加
+Add more|Añadir más|Renforcer|加仓
+Add or remove margin|Añadir o quitar margen|Ajouter ou retirer de la marge|增加或减少保证金
+Added {} margin|Añadido {} de margen|{} de marge ajoutée|已增加 {} 保证金
+Alberta|Alberta|Alberta|艾伯塔
+Alert saved, but phone alerts are off on this device|Alerta guardada, pero las alertas del teléfono están desactivadas en este dispositivo|Alerte enregistrée, mais les alertes téléphone sont désactivées sur cet appareil|提醒已保存，但此设备未开启手机提醒
+Alerts are coming soon|Las alertas llegarán pronto|Les alertes arrivent bientôt|提醒功能即将推出
+Alerts need the app added to your home screen (iPhone) or Chrome (Android)|Las alertas necesitan la app en tu pantalla de inicio (iPhone) o Chrome (Android)|Les alertes nécessitent l'app sur l'écran d'accueil (iPhone) ou Chrome (Android)|提醒需要将应用添加到主屏幕（iPhone）或使用 Chrome（Android）
+Alerts off|Alertas desactivadas|Alertes désactivées|提醒已关闭
+Alerts on. Tap 🔕 on a trader's profile to watch them.|Alertas activadas. Toca 🔕 en el perfil de un trader para seguirlo.|Alertes activées. Touchez 🔕 sur le profil d'un trader pour le suivre.|提醒已开启。在交易者资料页点 🔕 即可关注。
+All|Todos|Tous|全部
+Also close the copied trades now|Cerrar también ahora las operaciones copiadas|Fermer aussi maintenant les trades copiés|同时立即平掉已复制的交易
+Amount per trade|Cantidad por operación|Montant par trade|每笔交易金额
+Approve one-tap trading in MetaMask|Aprueba el trading con un toque en MetaMask|Approuvez le trading en un clic dans MetaMask|在 MetaMask 中批准一键交易
+Approve the app fee in your wallet (up to {}; less for big traders)|Aprueba la comisión de la app en tu billetera (hasta {}; menos para grandes traders)|Approuvez les frais de l'app dans votre portefeuille (jusqu'à {} ; moins pour les gros traders)|在钱包中批准应用手续费（最高 {}；大户更低）
+Available|Disponible|Disponible|可用
+A–Z|A–Z|A–Z|A–Z
+Balance|Saldo|Solde|余额
+British Columbia|Columbia Británica|Colombie-Britannique|不列颠哥伦比亚省
+Buyers|Compradores|Acheteurs|买方
+Cancelled in MetaMask|Cancelado en MetaMask|Annulé dans MetaMask|已在 MetaMask 中取消
+Chart|Gráfico|Graphique|图表
+Chart centre|Centro de gráficos|Centre de graphiques|图表中心
+Chill|Relax|Chill|放松
+Choose a country…|Elige un país…|Choisissez un pays…|选择国家…
+Choose a province…|Elige una provincia…|Choisissez une province…|选择省份…
+Choose your country|Elige tu país|Choisissez votre pays|请选择你的国家
+Choose your province|Elige tu provincia|Choisissez votre province|请选择你的省份
+Close|Cerrar|Fermer|平仓
+Close failed|Error al cerrar|Échec de la fermeture|平仓失败
+Close part|Cerrar parte|Fermer une partie|部分平仓
+Close part of your {} short|Cerrar parte de tu short en {}|Fermer une partie de votre short {}|部分平仓你的 {} 空单
+Close part of your {} long|Cerrar parte de tu long en {}|Fermer une partie de votre long {}|部分平仓你的 {} 多单
+Close position|Cerrar posición|Fermer la position|平仓
+Close {}%|Cerrar {}%|Fermer {}%|平仓 {}%
+Closed {}% of your {} trade|Cerrado el {}% de tu operación en {}|{}% de votre trade {} fermé|已平仓 {1} 仓位的 {0}%
+Closes|Cierra|Ferme|平仓
+Comments|Comentarios|Commentaires|评论
+Commodities|Materias primas|Matières premières|大宗商品
+Commodity|Materia prima|Matière première|大宗商品
+Confirm Long {}|Confirmar Long {}|Confirmer Long {}|确认做多 {}
+Confirm Short {}|Confirmar Short {}|Confirmer Short {}|确认做空 {}
+Connect|Conectar|Connecter|连接
+Connect MetaMask|Conectar MetaMask|Connecter MetaMask|连接 MetaMask
+Connect a funded wallet to size by %|Conecta una billetera con fondos para elegir tamaño en %|Connectez un portefeuille approvisionné pour dimensionner en %|连接有余额的钱包后可按 % 设定仓位
+Connect the MetaMask app on this phone and keep trading right here. MetaMask opens to approve, then come back.|Conecta la app de MetaMask de este teléfono y sigue operando aquí. MetaMask se abre para aprobar; luego vuelve.|Connectez l'app MetaMask de ce téléphone et tradez ici. MetaMask s'ouvre pour approuver, puis revenez.|连接本机的 MetaMask 应用，直接在这里交易。MetaMask 会打开让你批准，然后回到这里。
+Connect the MetaMask app on your phone with a QR code, or add the MetaMask extension to this browser.|Conecta la app de MetaMask de tu teléfono con un código QR, o añade la extensión de MetaMask a este navegador.|Connectez l'app MetaMask de votre téléphone avec un code QR, ou ajoutez l'extension MetaMask à ce navigateur.|用二维码连接手机上的 MetaMask，或在此浏览器安装 MetaMask 扩展。
+Connect to see|Conecta para ver|Connectez-vous pour voir|连接后查看
+Connect your wallet first|Conecta tu billetera primero|Connectez d'abord votre portefeuille|请先连接钱包
+Connect your wallet to chat. Anyone can read.|Conecta tu billetera para chatear. Cualquiera puede leer.|Connectez votre portefeuille pour discuter. Tout le monde peut lire.|连接钱包即可聊天，所有人都能看到。
+Connect your wallet to get your link.|Conecta tu billetera para obtener tu enlace.|Connectez votre portefeuille pour obtenir votre lien.|连接钱包获取你的链接。
+Connect your wallet to join the leaderboard.|Conecta tu billetera para unirte a la clasificación.|Connectez votre portefeuille pour rejoindre le classement.|连接钱包加入排行榜。
+Connect your wallet to react|Conecta tu billetera para reaccionar|Connectez votre portefeuille pour réagir|连接钱包后可以互动
+Connect your wallet to report|Conecta tu billetera para reportar|Connectez votre portefeuille pour signaler|连接钱包后可以举报
+Continue|Continuar|Continuer|继续
+Copied|Copiado|Copié|已复制
+Copied {}'s trade. Check the size, then confirm.|Operación de {} copiada. Revisa el tamaño y confirma.|Trade de {} copié. Vérifiez la taille, puis confirmez.|已复制 {} 的交易。请检查仓位大小后确认。
+Copy|Copiar|Copier|复制
+Copy link|Copiar enlace|Copier le lien|复制链接
+Could not connect|No se pudo conectar|Connexion impossible|无法连接
+Could not copy|No se pudo copiar|Copie impossible|无法复制
+Could not load your account|No se pudo cargar tu cuenta|Impossible de charger votre compte|无法加载你的账户
+Could not make the image|No se pudo crear la imagen|Impossible de créer l'image|无法生成图片
+Could not set up trading|No se pudo preparar el trading|Impossible de préparer le trading|无法开启交易
+Could not share|No se pudo compartir|Partage impossible|无法分享
+Country of residence|País de residencia|Pays de résidence|居住国家
+Cross|Cruzado|Croisé|全仓
+Cross: your whole balance backs this trade. Harder to liquidate, but a big loss can eat into everything.|Cruzado: todo tu saldo respalda esta operación. Es más difícil de liquidar, pero una gran pérdida puede afectar a todo.|Croisé : tout votre solde couvre ce trade. Plus difficile à liquider, mais une grosse perte peut tout entamer.|全仓：你的全部余额为这笔交易担保。更难被强平，但大亏损可能吃掉所有资金。
+Crypto|Cripto|Crypto|加密货币
+Daily caps mean showing up beats one giant trade. Not advice; only trade what you can afford to lose.|Con límites diarios, ser constante gana a una operación gigante. No es asesoramiento; opera solo lo que puedas permitirte perder.|Avec les plafonds quotidiens, la régularité bat un trade géant. Pas un conseil ; ne tradez que ce que vous pouvez perdre.|每日上限意味着坚持天天来比一笔大单更有用。这不是投资建议；只用你亏得起的钱交易。
+Deleted|Eliminado|Supprimé|已删除
+Deposit|Depositar|Déposer|充值
+Deposit arrived!|¡Depósito recibido!|Dépôt arrivé !|充值已到账！
+Deposit {}|Depositar {}|Déposer des {}|充值 {}
+Deposit {} first, then you can trade|Deposita {} primero y luego podrás operar|Déposez d'abord des {}, puis vous pourrez trader|请先充值 {}，然后即可交易
+Depositing {} {}. It will show in about a minute.|Depositando {} {}. Aparecerá en un minuto aprox.|Dépôt de {} {} en cours. Il apparaîtra dans environ une minute.|正在充值 {} {}，约一分钟后到账。
+Depth|Profundidad|Profondeur|深度
+Drag a panel by its title to move it. Drag the corner ◢ to resize. – folds it.|Arrastra un panel por su título para moverlo. Arrastra la esquina ◢ para cambiar su tamaño. – lo pliega.|Faites glisser un panneau par son titre pour le déplacer. Faites glisser le coin ◢ pour le redimensionner. – le replie.|拖动面板标题可移动，拖动角落 ◢ 可调整大小，– 可折叠。
+Each {}% price move|Cada movimiento de {}% del precio|Chaque mouvement de {}% du prix|价格每变动 {}%
+Earnings are tracked from day one and paid out in {} to this wallet.|Las ganancias se registran desde el primer día y se pagan en {} a esta billetera.|Les gains sont suivis dès le premier jour et versés en {} sur ce portefeuille.|收益从第一天开始记录，并以 {} 支付到此钱包。
+Edit stops|Editar stops|Modifier les stops|修改止盈止损
+Edit your stops|Edita tus stops|Modifiez vos stops|修改止盈止损
+Effects: rockets, tendies, diamonds|Efectos: cohetes, tendies, diamantes|Effets : fusées, tendies, diamants|特效：火箭、鸡块、钻石
+Ends in {}d {}h|Termina en {}d {}h|Se termine dans {}j {}h|{}天{}小时后结束
+Enter a price|Introduce un precio|Entrez un prix|请输入价格
+Enter a size|Introduce un tamaño|Entrez une taille|请输入仓位大小
+Enter an amount|Introduce una cantidad|Entrez un montant|请输入金额
+Entry|Entrada|Entrée|开仓价
+Entry {} · Now {} · Sell at {}|Entrada {} · Ahora {} · Vender a {}|Entrée {} · Maintenant {} · Vendre à {}|开仓 {} · 现价 {} · 止盈 {}
+Est. liquidation price|Precio de liquidación est.|Prix de liquidation est.|预估强平价
+Everyone on the leaderboard is in. The week runs Monday to Sunday ({}).|Participan todos los de la clasificación. La semana va de lunes a domingo ({}).|Tout le classement participe. La semaine va du lundi au dimanche ({}).|排行榜上的所有人都会参加。每周从周一到周日（{}）。
+Everyone, one chat. No links, no addresses, no shilling. {} reports hides a message.|Todos, un chat. Sin enlaces, sin direcciones, sin spam. {} reportes ocultan un mensaje.|Tout le monde, un seul chat. Pas de liens, pas d'adresses, pas de promo. {} signalements masquent un message.|所有人，一个聊天室。禁止链接、地址和喊单。{} 次举报会隐藏消息。
+Failed to sign the typed data using the wallet|La billetera no pudo firmar|Le portefeuille n'a pas pu signer|钱包签名失败
+Falkland Islands (Islas Malvinas)|Islas Malvinas|Îles Malouines|福克兰群岛
+Fees|Comisiones|Frais|手续费
+Fees paid|Comisiones pagadas|Frais payés|已付手续费
+Fine|Fino|Fin|细
+Follow|Seguir|Suivre|跟单
+Following|Siguiendo|Suivi|跟单中
+Following isn't available in your location|El seguimiento no está disponible en tu ubicación|Le suivi n'est pas disponible dans votre région|你所在地区不支持跟单
+Following {}|Siguiendo a {}|Vous suivez {}|正在跟单 {}
+Following {} ⭐|Siguiendo a {} ⭐|Vous suivez {} ⭐|正在跟单 {} ⭐
+Following {}. Their next trade will be copied.|Siguiendo a {}. Su próxima operación se copiará.|Vous suivez {}. Son prochain trade sera copié.|正在跟单 {}，其下一笔交易将被复制。
+Friends|Amigos|Amis|好友
+Get a phone alert when|Recibe una alerta en el teléfono cuando|Recevez une alerte sur votre téléphone quand|当以下价格达到时手机提醒：
+Group|Grupo|Groupe|分组
+High leverage: a small move against you can liquidate this trade.|Apalancamiento alto: un pequeño movimiento en contra puede liquidar esta operación.|Effet de levier élevé : un petit mouvement contraire peut liquider ce trade.|高杠杆：价格小幅反向波动就可能导致强平。
+Hong Kong|Hong Kong|Hong Kong|香港
+How points work|Cómo funcionan los puntos|Comment fonctionnent les points|积分规则
+Hype|Hype|Hype|热血
+I confirm this is where I live, and I won't use a {} to get around location limits.|Confirmo que vivo aquí y no usaré una {} para saltarme los límites de ubicación.|Je confirme que j'habite ici et je n'utiliserai pas de {} pour contourner les restrictions de région.|我确认这是我的居住地，且不会使用 {} 绕过地区限制。
+I understand trades will be placed for me automatically for {} days, leverage is capped at {}x, and I can lose money. I can stop anytime.|Entiendo que se abrirán operaciones por mí automáticamente durante {} días, el apalancamiento máximo es {}x y puedo perder dinero. Puedo parar cuando quiera.|Je comprends que des trades seront passés automatiquement pour moi pendant {} jours, que le levier est plafonné à {}x et que je peux perdre de l'argent. Je peux arrêter à tout moment.|我了解在 {} 天内会自动替我下单，杠杆上限为 {}x，并且我可能亏钱。我可以随时停止。
+If you're not signed in yet, MetaMask asks you to sign once. It's free and moves no money.|Si aún no has iniciado sesión, MetaMask te pedirá firmar una vez. Es gratis y no mueve dinero.|Si vous n'êtes pas encore connecté, MetaMask vous demandera de signer une fois. C'est gratuit et ne déplace aucun argent.|如果尚未登录，MetaMask 会请你签名一次。免费，不会动用资金。
+Image copied: paste it into your post|Imagen copiada: pégala en tu publicación|Image copiée : collez-la dans votre post|图片已复制：粘贴到你的帖子中
+Image saved|Imagen guardada|Image enregistrée|图片已保存
+In person? Let them scan this.|¿En persona? Que escaneen esto.|En personne ? Faites scanner ceci.|当面分享？让对方扫这个。
+In your wallet|En tu billetera|Dans votre portefeuille|钱包中
+Indexes & {}|Índices y {}|Indices et {}|指数与 {}
+Isolated|Aislado|Isolé|逐仓
+Isolated: only this trade's margin is at risk. You'll see a liquidation price.|Aislado: solo el margen de esta operación está en riesgo. Verás un precio de liquidación.|Isolé : seule la marge de ce trade est en jeu. Vous verrez un prix de liquidation.|逐仓：只有这笔交易的保证金有风险，会显示强平价。
+Join|Unirse|Rejoindre|加入
+Join the leaderboard|Unirse a la clasificación|Rejoindre le classement|加入排行榜
+LIVE|EN VIVO|EN DIRECT|实盘
+Leaderboard|Clasificación|Classement|排行榜
+Leave the leaderboard|Salir de la clasificación|Quitter le classement|退出排行榜
+Leverage|Apalancamiento|Effet de levier|杠杆
+Link copied|Enlace copiado|Lien copié|链接已复制
+Link copied 🦍|Enlace copiado 🦍|Lien copié 🦍|链接已复制 🦍
+Liquidation|Liquidación|Liquidation|强平价
+Live trades from people who chose to share them. Not advice. Copying can lose money.|Operaciones en vivo de quienes eligieron compartirlas. No es asesoramiento. Copiar puede hacerte perder dinero.|Trades en direct de personnes qui ont choisi de les partager. Pas un conseil. Copier peut faire perdre de l'argent.|来自自愿分享者的实时交易。不构成建议，跟单可能亏损。
+Loading wallet tools…|Cargando herramientas de billetera…|Chargement des outils du portefeuille…|正在加载钱包工具…
+Loading your trades…|Cargando tus operaciones…|Chargement de vos trades…|正在加载你的交易…
+Loading…|Cargando…|Chargement…|加载中…
+Long|Long|Long|做多
+Long {}|Long {}|Long {}|做多 {}
+Loss at stop loss|Pérdida en el stop loss|Perte au stop loss|止损亏损
+Low volume|Poco volumen|Faible volume|成交量低
+Macao|Macao|Macao|澳门
+Manitoba|Manitoba|Manitoba|马尼托巴
+Margin|Margen|Marge|保证金
+Margin required|Margen requerido|Marge requise|所需保证金
+Match the look to the vibe|Combina el estilo con el ambiente|Accordez le look à l'ambiance|让外观配合氛围
+Max|Máx|Max|最大
+Max trade size is {} for now|El tamaño máximo por operación es {} por ahora|La taille max d'un trade est {} pour l'instant|目前单笔最大 {}
+Max {} per trade|Máx {} por operación|Max {} par trade|每笔最多 {}
+Medium|Medio|Moyen|中
+MetaMask app disconnected|App de MetaMask desconectada|App MetaMask déconnectée|MetaMask 应用已断开
+MetaMask asks you to approve a trading key for following. It can place trades but can never withdraw your money.|MetaMask te pedirá aprobar una clave de trading para el seguimiento. Puede abrir operaciones pero nunca retirar tu dinero.|MetaMask vous demande d'approuver une clé de trading pour le suivi. Elle peut passer des trades mais ne peut jamais retirer votre argent.|MetaMask 会请你批准一个跟单交易密钥。它能下单，但永远无法提取你的资金。
+Minimum order is {}|El pedido mínimo es {}|L'ordre minimum est de {}|最小下单金额为 {}
+Minimum {} {}. Hyperliquid does not credit smaller deposits, and that money is lost. You also need a little {} on Arbitrum to pay the network fee.|Mínimo {} {}. Hyperliquid no acredita depósitos menores y ese dinero se pierde. También necesitas un poco de {} en Arbitrum para pagar la comisión de red.|Minimum {} {}. Hyperliquid ne crédite pas les dépôts plus petits et cet argent est perdu. Il vous faut aussi un peu d'{} sur Arbitrum pour les frais de réseau.|最低 {} {}。Hyperliquid 不会入账更小的充值，资金将丢失。你还需要少量 Arbitrum 上的 {} 支付网络费。
+Most traded|Más negociados|Les plus échangés|成交最多
+Moves {} from your wallet on Arbitrum into your trading account. It arrives in about a minute.|Mueve {} de tu billetera en Arbitrum a tu cuenta de trading. Llega en un minuto aprox.|Transfère des {} de votre portefeuille sur Arbitrum vers votre compte de trading. Ils arrivent en environ une minute.|把 Arbitrum 钱包中的 {} 转入你的交易账户，约一分钟到账。
+Music plays on the Pro page. Switch to Pro to pick a beat.|La música suena en la página Pro. Cambia a Pro para elegir un ritmo.|La musique joue sur la page Pro. Passez en Pro pour choisir un son.|音乐在 Pro 页面播放。切换到 Pro 选择节奏。
+New Brunswick|Nuevo Brunswick|Nouveau-Brunswick|新不伦瑞克
+Newfoundland and Labrador|Terranova y Labrador|Terre-Neuve-et-Labrador|纽芬兰与拉布拉多
+Nickname|Apodo|Pseudo|昵称
+No MetaMask yet? Install it from your app store first.|¿Aún no tienes MetaMask? Instálalo primero desde tu tienda de apps.|Pas encore MetaMask ? Installez-le d'abord depuis votre store.|还没有 MetaMask？请先从应用商店安装。
+No chart data for this market yet|Aún no hay datos de gráfico para este mercado|Pas encore de données de graphique pour ce marché|该市场暂无图表数据
+No new trades will be copied. Choose what happens to trades already copied.|No se copiarán nuevas operaciones. Elige qué pasa con las ya copiadas.|Aucun nouveau trade ne sera copié. Choisissez ce qui arrive aux trades déjà copiés.|将不再复制新交易。请选择如何处理已复制的交易。
+No open trade on|No hay operación abierta en|Aucun trade ouvert sur|没有持仓：
+Northwest Territories|Territorios del Noroeste|Territoires du Nord-Ouest|西北地区
+Not available in your location|No disponible en tu ubicación|Indisponible dans votre région|你所在地区不可用
+Not enough balance: needs {} margin|Saldo insuficiente: se necesita {} de margen|Solde insuffisant : {} de marge nécessaire|余额不足：需要 {} 保证金
+Not set|Sin definir|Non défini|未设置
+not set|sin definir|non défini|未设置
+Notifications are blocked for this site|Las notificaciones están bloqueadas para este sitio|Les notifications sont bloquées pour ce site|此网站的通知已被屏蔽
+Nova Scotia|Nueva Escocia|Nouvelle-Écosse|新斯科舍
+Now {}. Leave a box empty to remove that one.|Ahora {}. Deja una casilla vacía para quitarla.|Maintenant {}. Laissez une case vide pour la retirer.|现价 {}。留空即可删除对应设置。
+Numbers come straight from your Hyperliquid account right now. They can't be edited.|Los números vienen directamente de tu cuenta de Hyperliquid ahora mismo. No se pueden editar.|Les chiffres viennent directement de votre compte Hyperliquid en ce moment. Ils ne peuvent pas être modifiés.|数据直接来自你的 Hyperliquid 账户实时数据，无法修改。
+Nunavut|Nunavut|Nunavut|努纳武特
+Off|Apagado|Désactivé|关闭
+Ontario|Ontario|Ontario|安大略
+Open position|Posición abierta|Position ouverte|当前持仓
+Order|Orden|Ordre|订单
+Order book|Libro de órdenes|Carnet d'ordres|订单簿
+Order size|Tamaño de la orden|Taille de l'ordre|下单金额
+Palestine|Palestina|Palestine|巴勒斯坦
+Pick a nickname|Elige un apodo|Choisissez un pseudo|起个昵称
+Placing trade…|Abriendo operación…|Passage du trade…|正在下单…
+Please tick the box to confirm|Marca la casilla para confirmar|Cochez la case pour confirmer|请勾选确认框
+Position|Posición|Position|持仓
+Position value|Valor de la posición|Valeur de la position|持仓价值
+Post|Publicar|Publier|发布
+Post as DD (why I'm in this trade, pinned at the top)|Publicar como DD (por qué estoy en esta operación, fijado arriba)|Publier en DD (pourquoi je suis dans ce trade, épinglé en haut)|作为 DD 发布（我为什么做这笔交易，置顶）
+Pre-{}|Pre-{}|Pré-{}|{} 前
+Preview the effects|Ver los efectos|Aperçu des effets|预览特效
+Price|Precio|Prix|价格
+Prince Edward Island|Isla del Príncipe Eduardo|Île-du-Prince-Édouard|爱德华王子岛
+Pro|Pro|Pro|Pro
+Profit after fees|Ganancia tras comisiones|Profit après frais|扣费后盈利
+Profit at take profit|Ganancia en el take profit|Profit au take profit|止盈收益
+Province or territory|Provincia o territorio|Province ou territoire|省份或地区
+Quebec|Quebec|Québec|魁北克
+Ready to trade|Listo para operar|Prêt à trader|可以交易了
+Recent trades|Operaciones recientes|Trades récents|最新成交
+Refresh|Actualizar|Actualiser|刷新
+Remove|Quitar|Retirer|减少
+Removed {} margin|Quitado {} de margen|{} de marge retirée|已减少 {} 保证金
+Renewed for {} days|Renovado por {} días|Renouvelé pour {} jours|已续期 {} 天
+Reported. Thanks for keeping it clean.|Reportado. Gracias por mantenerlo limpio.|Signalé. Merci de garder l'espace propre.|已举报，感谢维护社区。
+Reset layout|Restablecer diseño|Réinitialiser la disposition|重置布局
+Residence|Residencia|Résidence|居住地
+SHORT {}x|SHORT {}x|SHORT {}x|做空 {}x
+LONG {}x|LONG {}x|LONG {}x|做多 {}x
+Saskatchewan|Saskatchewan|Saskatchewan|萨斯喀彻温
+Save|Guardar|Enregistrer|保存
+Scalper|Scalper|Scalpeur|短线
+Sell at (take-profit)|Vender a (take profit)|Vendre à (take profit)|止盈价
+Sellers|Vendedores|Vendeurs|卖方
+Send|Enviar|Envoyer|发送
+Set alert|Crear alerta|Créer l'alerte|设置提醒
+Share|Compartir|Partager|分享
+Share my account|Compartir mi cuenta|Partager mon compte|分享我的账户
+Share your link. When a friend connects through it, you earn|Comparte tu enlace. Cuando un amigo se conecte con él, ganas|Partagez votre lien. Quand un ami se connecte avec, vous gagnez|分享你的链接。好友通过链接连接后，你可获得
+Share your trades|Comparte tus operaciones|Partagez vos trades|分享你的交易
+Share…|Compartir…|Partager…|分享…
+Short|Short|Short|做空
+Short {} {}|Short {} {}|Short {} {}|做空 {} {}
+Long {} {}|Long {} {}|Long {} {}|做多 {} {}
+Show dollar amounts|Mostrar importes en dólares|Afficher les montants en dollars|显示美元金额
+Show my wallet (lets anyone check it on Hyperliquid)|Mostrar mi billetera (cualquiera puede verla en Hyperliquid)|Afficher mon portefeuille (tout le monde peut le vérifier sur Hyperliquid)|显示我的钱包（任何人可在 Hyperliquid 查看）
+Sign in once in MetaMask. It's free.|Inicia sesión una vez en MetaMask. Es gratis.|Connectez-vous une fois dans MetaMask. C'est gratuit.|在 MetaMask 中登录一次，免费。
+Simple|Simple|Simple|简洁
+Simple Perps isn't available to residents of the United States, Ontario, or sanctioned regions. Please tell us where you live before trading.|Simple Perps no está disponible para residentes de Estados Unidos, Ontario o regiones sancionadas. Indícanos dónde vives antes de operar.|Simple Perps n'est pas disponible pour les résidents des États-Unis, de l'Ontario ou des régions sanctionnées. Indiquez-nous où vous vivez avant de trader.|Simple Perps 不向美国、安大略省或受制裁地区的居民提供服务。交易前请告诉我们你的居住地。
+Size|Tamaño|Taille|数量
+Size ({})|Tamaño ({})|Taille ({})|数量（{}）
+Something went wrong|Algo salió mal|Un problème est survenu|出错了
+Sort|Ordenar|Trier|排序
+Spread {} ({}%)|Diferencial {} ({}%)|Écart {} ({}%)|价差 {}（{}%）
+Standard|Estándar|Standard|标准
+Start following|Empezar a seguir|Commencer à suivre|开始跟单
+Start from:|Empezar desde:|Commencer par :|起始：
+Stock|Acción|Action|股票
+Stocks|Acciones|Actions|股票
+Stop following|Dejar de seguir|Arrêter de suivre|停止跟单
+Stop loss must be {} {} for a {}|El stop loss debe estar {} {} para un {}|Le stop loss doit être {} {} pour un {}|{2} 的止损必须{0} {1}
+Stop-loss|Stop loss|Stop loss|止损
+Stop-loss must be {} {}|El stop loss debe estar {} {}|Le stop loss doit être {} {}|止损必须{} {}
+Stop-loss on each copied trade|Stop loss en cada operación copiada|Stop loss sur chaque trade copié|每笔复制交易的止损
+Stopped following|Ya no sigues|Suivi arrêté|已停止跟单
+Stopped following {}|Ya no sigues a {}|Vous ne suivez plus {}|已停止跟单 {}
+Stops removed|Stops eliminados|Stops retirés|止盈止损已删除
+Stops updated|Stops actualizados|Stops mis à jour|止盈止损已更新
+TESTNET|TESTNET|TESTNET|测试网
+Take Profit / Stop Loss|Take Profit / Stop Loss|Take Profit / Stop Loss|止盈 / 止损
+Take profit must be {} {} for a {}|El take profit debe estar {} {} para un {}|Le take profit doit être {} {} pour un {}|{2} 的止盈必须{0} {1}
+Take-profit must be {} {}|El take profit debe estar {} {}|Le take profit doit être {} {}|止盈必须{} {}
+above|por encima de|au-dessus de|高于
+below|por debajo de|en dessous de|低于
+Tendies|Tendies|Tendies|鸡块
+That part is under the {} minimum. Close more, or the whole trade.|Esa parte está por debajo del mínimo de {}. Cierra más o la operación entera.|Cette partie est sous le minimum de {}. Fermez davantage, ou tout le trade.|这部分低于 {} 的最低金额。请多平一些，或全部平仓。
+The rest ({} {}) stays open.|El resto ({} {}) sigue abierto.|Le reste ({} {}) reste ouvert.|剩余（{} {}）继续持有。
+The transfer failed on|La transferencia falló en|Le transfert a échoué sur|转账失败于
+They traded|Han operado|Ils ont tradé|好友交易额
+This is how you show up in comments. Your wallet address stays hidden.|Así aparecerás en los comentarios. Tu dirección de billetera queda oculta.|C'est ainsi que vous apparaissez dans les commentaires. Votre adresse reste masquée.|这是你在评论中显示的名字，钱包地址会被隐藏。
+This market opens at launch|Este mercado abre en el lanzamiento|Ce marché ouvre au lancement|该市场将在上线时开放
+This trade has {} of margin, liquidation at {}. Adding margin moves your liquidation price further away. Removing it frees up cash but brings it closer.|Esta operación tiene {} de margen, liquidación a {}. Añadir margen aleja tu precio de liquidación. Quitarlo libera efectivo pero lo acerca.|Ce trade a {} de marge, liquidation à {}. Ajouter de la marge éloigne votre prix de liquidation. En retirer libère du cash mais le rapproche.|这笔交易有 {} 保证金，强平价 {}。增加保证金会让强平价更远；减少则释放资金但更接近强平。
+Time|Hora|Heure|时间
+Tip: copy the image, open a post, then paste it in.|Consejo: copia la imagen, abre una publicación y pégala.|Astuce : copiez l'image, ouvrez un post, puis collez-la.|提示：复制图片，打开发帖页面后粘贴。
+Top gainers|Mayores subidas|Plus fortes hausses|涨幅榜
+Top losers|Mayores bajadas|Plus fortes baisses|跌幅榜
+Top open trades|Mejores operaciones abiertas|Meilleurs trades ouverts|热门持仓
+Total|Total|Total|合计
+Total limit across all copied trades|Límite total para todas las operaciones copiadas|Limite totale pour tous les trades copiés|所有复制交易的总上限
+Trade|Operar|Trader|交易
+Trade closed|Operación cerrada|Trade fermé|已平仓
+Trade failed|La operación falló|Échec du trade|下单失败
+Trade sounds|Sonidos de operaciones|Sons des trades|交易音效
+Trade with MetaMask|Opera con MetaMask|Tradez avec MetaMask|使用 MetaMask 交易
+Trading is not available in your location|El trading no está disponible en tu ubicación|Le trading n'est pas disponible dans votre région|你所在地区不支持交易
+Trading isn't available where you live|El trading no está disponible donde vives|Le trading n'est pas disponible là où vous vivez|你的居住地不支持交易
+Trading isn't available where you live. You can still close open trades.|El trading no está disponible donde vives. Aún puedes cerrar operaciones abiertas.|Le trading n'est pas disponible là où vous vivez. Vous pouvez toujours fermer vos trades ouverts.|你的居住地不支持交易，但仍可平掉现有持仓。
+You can still close any open trades.|Aún puedes cerrar cualquier operación abierta.|Vous pouvez toujours fermer vos trades ouverts.|你仍可平掉现有持仓。
+Trading server did not respond|El servidor de trading no respondió|Le serveur de trading n'a pas répondu|交易服务器无响应
+Trading server error|Error del servidor de trading|Erreur du serveur de trading|交易服务器错误
+Trollbox|Trollbox|Trollbox|聊天室
+Turn off your VPN or proxy to trade|Desactiva tu VPN o proxy para operar|Désactivez votre VPN ou proxy pour trader|请关闭 VPN 或代理后再交易
+Unrealized P&L|P&L no realizado|P&L latent|未实现盈亏
+Update margin|Actualizar margen|Mettre à jour la marge|更新保证金
+User rejected the request.|El usuario rechazó la solicitud.|L'utilisateur a refusé la demande.|用户拒绝了请求。
+Vibes|Vibes|Ambiance|氛围
+Waiting for trades…|Esperando operaciones…|En attente de trades…|等待成交…
+Wallet connected. Deposit {} to start trading|Billetera conectada. Deposita {} para empezar a operar|Portefeuille connecté. Déposez des {} pour commencer à trader|钱包已连接。充值 {} 即可开始交易
+Wallet connected. Ready to trade|Billetera conectada. Lista para operar|Portefeuille connecté. Prêt à trader|钱包已连接，可以交易了
+We couldn't confirm your location|No pudimos confirmar tu ubicación|Nous n'avons pas pu confirmer votre région|无法确认你的位置
+What's left would be under {}. Use Close position instead.|Lo que queda sería menos de {}. Usa Cerrar posición.|Le reste serait sous {}. Utilisez plutôt Fermer la position.|剩余部分将低于 {}，请直接全部平仓。
+When this trader opens a new trade, the same trade opens for you, within your limits. When they trim or close it, yours is trimmed or closed too. It runs even when the app is closed.|Cuando este trader abre una operación, se abre la misma para ti, dentro de tus límites. Cuando la reduce o la cierra, la tuya también. Funciona aunque la app esté cerrada.|Quand ce trader ouvre un trade, le même s'ouvre pour vous, dans vos limites. Quand il le réduit ou le ferme, le vôtre aussi. Cela fonctionne même app fermée.|当该交易者开新仓时，你会在限额内同步开仓；对方减仓或平仓时，你也会同步。即使关闭应用也会运行。
+Where do you live?|¿Dónde vives?|Où habitez-vous ?|你住在哪里？
+Wide|Amplio|Large|宽
+Wins|Aciertos|Gains|盈利次数
+You cancelled in MetaMask|Cancelaste en MetaMask|Vous avez annulé dans MetaMask|你在 MetaMask 中取消了
+You earned|Has ganado|Vous avez gagné|你已赚取
+You left the leaderboard|Saliste de la clasificación|Vous avez quitté le classement|你已退出排行榜
+You only have {} available|Solo tienes {} disponible|Vous n'avez que {} disponible|你只有 {} 可用
+You'll get an alert when {} trades|Recibirás una alerta cuando {} opere|Vous serez alerté quand {} trade|{} 交易时你会收到提醒
+You're on the leaderboard as|Estás en la clasificación como|Vous êtes au classement sous le nom|你在排行榜上的名字是
+You're on the leaderboard 🦍|Estás en la clasificación 🦍|Vous êtes au classement 🦍|你已上榜 🦍
+You're ready to trade|Ya puedes operar|Vous êtes prêt à trader|你可以交易了
+Your Simple Perps account is empty. Deposit {} to start trading.|Tu cuenta de Simple Perps está vacía. Deposita {} para empezar a operar.|Votre compte Simple Perps est vide. Déposez des {} pour commencer à trader.|你的 Simple Perps 账户为空。充值 {} 即可开始交易。
+Your alerts|Tus alertas|Vos alertes|你的提醒
+Your browser can't copy images. Use Save image instead.|Tu navegador no puede copiar imágenes. Usa Guardar imagen.|Votre navigateur ne peut pas copier d'images. Utilisez Enregistrer l'image.|你的浏览器无法复制图片，请使用“保存图片”。
+Your last {} orders, newest first.|Tus últimas {} órdenes, las más recientes primero.|Vos {} derniers ordres, les plus récents d'abord.|你最近的 {} 笔订单，最新在前。
+Your open trades show under a nickname. Your wallet address stays hidden. Others can react, comment, copy your trades or follow you automatically. You can leave anytime.|Tus operaciones abiertas se muestran con un apodo. Tu dirección queda oculta. Otros pueden reaccionar, comentar, copiar tus operaciones o seguirte automáticamente. Puedes salir cuando quieras.|Vos trades ouverts apparaissent sous un pseudo. Votre adresse reste masquée. Les autres peuvent réagir, commenter, copier vos trades ou vous suivre automatiquement. Vous pouvez partir à tout moment.|你的持仓会以昵称显示，钱包地址保持隐藏。其他人可以互动、评论、复制你的交易或自动跟单。你可以随时退出。
+Your open {} trade is Isolated, so adding to it stays that way.|Tu operación abierta en {} es Aislada, así que añadir a ella mantiene ese modo.|Votre trade {} ouvert est Isolé, donc le renforcer garde ce mode.|你的 {} 持仓是逐仓，加仓也会保持逐仓。
+Your open {} trade is Cross, so adding to it stays that way.|Tu operación abierta en {} es Cruzada, así que añadir a ella mantiene ese modo.|Votre trade {} ouvert est Croisé, donc le renforcer garde ce mode.|你的 {} 持仓是全仓，加仓也会保持全仓。
+This market only allows Isolated.|Este mercado solo permite Aislado.|Ce marché n'autorise que l'Isolé.|该市场仅支持逐仓。
+Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.|Tu billetera está en la app de MetaMask. Toca abajo y Simple Perps se abrirá dentro de MetaMask, listo para conectar. Los precios y gráficos siguen funcionando aquí.|Votre portefeuille est dans l'app MetaMask. Touchez ci-dessous et Simple Perps s'ouvre dans MetaMask, prêt à se connecter. Les prix et graphiques fonctionnent toujours ici.|你的钱包在 MetaMask 应用中。点下方按钮，Simple Perps 会在 MetaMask 内打开并可连接。价格和图表在这里依然可用。
+Yukon|Yukón|Yukon|育空
+blank = none|vacío = ninguno|vide = aucun|留空 = 无
+change|cambiar|modifier|更改
+for each day you trade at least {}|por cada día que operes al menos {}|pour chaque jour où vous tradez au moins {}|每个交易至少 {} 的日子
+hits a price. Now|alcance un precio. Ahora|atteint un prix. Maintenant|达到某个价格时。现价
+on every trade they make.|de cada operación que hagan.|sur chaque trade qu'ils font.|（每笔交易）。
+per {} lost, up to {} a day, so a rough week still counts|por cada {} perdido, hasta {} al día, así que una mala semana también cuenta|par tranche de {} perdue, jusqu'à {} par jour, donc une mauvaise semaine compte aussi|每亏损 {}，每天最多 {}，糟糕的一周也算数
+per {} traded, up to {} a day|por cada {} operado, hasta {} al día|par tranche de {} tradée, jusqu'à {} par jour|每交易 {}，每天最多 {}
+up to {}x|hasta {}x|jusqu'à {}x|最高 {}x
+{} at {}x · Isolated|{} a {}x · Aislado|{} à {}x · Isolé|{} · {}x · 逐仓
+{} at {}x · Cross|{} a {}x · Cruzado|{} à {}x · Croisé|{} · {}x · 全仓
+{} day · {} traded|{} día · {} operado|{} jour · {} tradé|{} 天 · 交易额 {}
+{} days · {} traded|{} días · {} operado|{} jours · {} tradé|{} 天 · 交易额 {}
+{} markets|{} mercados|{} marchés|{} 个市场
+{} point|{} punto|{} point|{} 分
+{} points|{} puntos|{} points|{} 分
+{} pts|{} pts|{} pts|{} 分
+{}% app fee|{}% de comisión de la app|{}% de frais d'app|{}% 应用手续费
+{}% app fee ({}% once you trade {}K in {} days) · real money, trade carefully|{}% de comisión ({}% al operar {}K en {} días) · dinero real, opera con cuidado|{}% de frais ({}% dès {}K tradés en {} jours) · argent réel, tradez prudemment|{}% 应用手续费（{3} 天内交易 {2}K 后降为 {1}%）· 真实资金，请谨慎交易
+{}% of the app fees|{}% de las comisiones de la app|{}% des frais de l'app|{}% 的应用手续费
+{}% today|{}% hoy|{}% aujourd'hui|今日 {}%
+±{} (±{}% of margin)|±{} (±{}% del margen)|±{} (±{}% de la marge)|±{}（保证金的 ±{}%）
+▶ Play|▶ Reproducir|▶ Lecture|▶ 播放
+▼ {}% away|▼ a {}%|▼ à {}%|▼ 距离 {}%
+● live|● en vivo|● en direct|● 实时
+● reconnecting|● reconectando|● reconnexion|● 重新连接中
+✅ Closed long|✅ Long cerrado|✅ Long fermé|✅ 平多
+✅ Closed short|✅ Short cerrado|✅ Short fermé|✅ 平空
+⬇ Save image|⬇ Guardar imagen|⬇ Enregistrer l'image|⬇ 保存图片
+⭐ Following|⭐ Siguiendo|⭐ Suivi|⭐ 跟单中
+＋ Follow|＋ Seguir|＋ Suivre|＋ 跟单
+🃏 Card|🃏 Tarjeta|🃏 Carte|🃏 卡片
+🌐 Language|🌐 Idioma|🌐 Langue|🌐 语言
+🍗 Refer friends, earn fees|🍗 Invita amigos, gana comisiones|🍗 Parrainez vos amis, gagnez des frais|🍗 邀请好友，赚手续费
+🎧 Trading desk tunes|🎧 Música para operar|🎧 Musique de trading|🎧 交易台音乐
+🎨 Look|🎨 Estilo|🎨 Look|🎨 外观
+🎯 Sell at (take-profit), below the price|🎯 Vender a (take profit), por debajo del precio|🎯 Vendre à (take profit), sous le prix|🎯 止盈价，低于现价
+🎯 Sell at (take-profit), above the price|🎯 Vender a (take profit), por encima del precio|🎯 Vendre à (take profit), au-dessus du prix|🎯 止盈价，高于现价
+🏆 Hall of fame · this week|🏆 Salón de la fama · esta semana|🏆 Panthéon · cette semaine|🏆 名人堂 · 本周
+📈 Chart|📈 Gráfico|📈 Graphique|📈 图表
+📋 Copy image|📋 Copiar imagen|📋 Copier l'image|📋 复制图片
+📜 Trade history|📜 Historial|📜 Historique|📜 交易记录
+📤 Bring your apes 🦍|📤 Trae a tus simios 🦍|📤 Amenez vos singes 🦍|📤 带上你的猿友 🦍
+📤 Share|📤 Compartir|📤 Partager|📤 分享
+📸 Share this trade|📸 Compartir esta operación|📸 Partager ce trade|📸 分享这笔交易
+🔍 All crypto|🔍 Todas las cripto|🔍 Toutes les cryptos|🔍 全部加密货币
+🔍 All markets|🔍 Todos los mercados|🔍 Tous les marchés|🔍 全部市场
+🔔 Price alerts|🔔 Alertas de precio|🔔 Alertes de prix|🔔 价格提醒
+🔔 We'll ping you when {} hits {}|🔔 Te avisaremos cuando {} llegue a {}|🔔 On vous préviendra quand {} atteint {}|🔔 {} 达到 {} 时会提醒你
+🔗 Connect MetaMask app|🔗 Conectar app de MetaMask|🔗 Connecter l'app MetaMask|🔗 连接 MetaMask 应用
+📱 Connect with phone (QR code)|📱 Conectar con el teléfono (código QR)|📱 Connecter avec le téléphone (code QR)|📱 用手机连接（二维码）
+🦊 Get MetaMask|🦊 Obtener MetaMask|🦊 Obtenir MetaMask|🦊 获取 MetaMask
+🔴 Opened short|🔴 Short abierto|🔴 Short ouvert|🔴 开空
+🟢 Opened long|🟢 Long abierto|🟢 Long ouvert|🟢 开多
+🛑 Stop-loss, above the price|🛑 Stop loss, por encima del precio|🛑 Stop loss, au-dessus du prix|🛑 止损，高于现价
+🛑 Stop-loss, below the price|🛑 Stop loss, por debajo del precio|🛑 Stop loss, sous le prix|🛑 止损，低于现价
+🦊 Open in MetaMask|🦊 Abrir en MetaMask|🦊 Ouvrir dans MetaMask|🦊 在 MetaMask 中打开
+🦊 Open in MetaMask instead|🦊 Abrir en MetaMask|🦊 Ouvrir plutôt dans MetaMask|🦊 改为在 MetaMask 中打开
+🦍 Ape of the Week|🦍 Simio de la Semana|🦍 Singe de la Semaine|🦍 本周最强猿
+🦍 Fun|🦍 Divertido|🦍 Fun|🦍 趣味
+🦍 Share my account|🦍 Compartir mi cuenta|🦍 Partager mon compte|🦍 分享我的账户
+🦍 Trollbox|🦍 Trollbox|🦍 Trollbox|🦍 聊天室
+Ape of the Week|Simio de la Semana|Singe de la Semaine|本周最强猿
+Close part of your {} short|Cerrar parte de tu short en {}|Fermer une partie de votre short {}|部分平仓你的 {} 空单
+Closes {} (about {}), locking in about|Cierra {} (unos {}), asegurando unos|Ferme {} (environ {}), en sécurisant environ|平仓 {}（约 {}），锁定约
+Leave a box empty to remove that one.|Deja una casilla vacía para quitarla.|Laissez une case vide pour la retirer.|留空即可删除对应设置。
+Last week's Ape:|Simio de la semana pasada:|Singe de la semaine dernière :|上周最强猿：
+No points yet this week. Trade on 3 different days to get on the board early.|Aún no hay puntos esta semana. Opera en 3 días distintos para entrar pronto en la tabla.|Pas encore de points cette semaine. Tradez 3 jours différents pour entrer vite au classement.|本周还没有积分。在 3 个不同的日子交易即可尽早上榜。
+Join the leaderboard below to compete.|Únete a la clasificación de abajo para competir.|Rejoignez le classement ci-dessous pour participer.|加入下方排行榜即可参赛。
+Friends|Amigos|Amis|好友
+Prize:|Premio:|Prix :|奖品：
+Search markets|Buscar mercados|Rechercher des marchés|搜索市场
+None yet.|Nada todavía.|Rien pour l'instant.|暂无。
+No trades yet. Your trades will show up here.|Aún no hay operaciones. Aparecerán aquí.|Pas encore de trades. Ils apparaîtront ici.|还没有交易，交易记录会显示在这里。
+Bring your apes|Trae a tus simios|Amenez vos singes|带上你的猿友
+Show your open trades under a nickname so others can react, copy or follow you.|Muestra tus operaciones abiertas con un apodo para que otros reaccionen, las copien o te sigan.|Affichez vos trades ouverts sous un pseudo pour que les autres réagissent, les copient ou vous suivent.|以昵称展示你的持仓，让其他人互动、复制或跟单。

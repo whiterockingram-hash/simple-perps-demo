@@ -553,6 +553,10 @@
   .reflink button{white-space:nowrap}
   details.rules{font-size:13px;color:#99a;margin-top:8px}
   details.rules summary{cursor:pointer;font-weight:700}
+  .langlist{display:grid;gap:8px} .langlist button{padding:14px;border-radius:14px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+  .langlist button.on{border-color:#8CFF4A;color:#8CFF4A}
+  html[lang^="zh"]{--display:'Dela Gothic One','Bricolage Grotesque',"PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+  html[lang^="zh"] body{font-family:"Bricolage Grotesque","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
   .manage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
   .manage button{padding:10px 4px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2}
   .manage button span{display:block;font-size:17px;margin-bottom:2px}
@@ -612,7 +616,7 @@
 <div id="fx" aria-hidden="true"></div>
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
-  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button></div></div></header>
+  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
@@ -703,7 +707,7 @@
     <div class="card chatcard">
       <div class="poshead"><h2>🦍 Trollbox</h2><span class="livedot" id="chatLive">● live</span></div>
       <div class="mnote" style="margin:0 0 6px">Everyone, one chat. No links, no addresses, no shilling. 3 reports hides a message.</div>
-      <div id="chatList" class="chatlist" aria-live="polite"><div class="muted">Loading…</div></div>
+      <div id="chatList" class="chatlist" aria-live="polite" data-noi18n><div class="muted">Loading…</div></div>
       <div class="chatin" id="chatIn">
         <input id="chatBody" maxlength="280" autocomplete="off" placeholder="Say something to the apes…" aria-label="Chat message">
         <button class="mini blue" id="chatGo">Send</button>
@@ -878,6 +882,16 @@
     </div>
   </div>
 
+  <div class="modal" id="langModal">
+    <div class="box">
+      <button class="x" id="langX" aria-label="Close">✕</button>
+      <h2>🌐 Language</h2>
+      <div class="langlist" id="langList" data-noi18n>
+        <button data-l="en">🇬🇧 English</button><button data-l="es">🇪🇸 Español</button><button data-l="fr">🇫🇷 Français</button><button data-l="zh">🇨🇳 简体中文</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="histModal">
     <div class="box tall">
       <button class="x" id="histX" aria-label="Close">✕</button>
@@ -940,7 +954,7 @@
       <h2>Where do you live?</h2>
       <p>Simple Perps isn't available to residents of the United States, Ontario, or sanctioned regions. Please tell us where you live before trading.</p>
       <label class="small" for="resCountry">Country of residence</label>
-      <select id="resCountry"></select>
+      <select id="resCountry" data-noi18n></select>
       <div id="resProvWrap" style="display:none">
         <label class="small" for="resProv">Province or territory</label>
         <select id="resProv"></select>
@@ -1034,6 +1048,90 @@
 
   const $ = id => document.getElementById(id);
   let user, trader, userClient, curPos = null, residence = '', geo = { allowed: true };
+
+
+  // ---- Languages: English, Español, Français, 简体中文 ------------------------------------------
+  // The app is written in English. A dictionary (i18n.js) maps each English piece of text to the other languages;
+  // numbers, prices and coin tickers are swapped out as {} so one entry covers every value. Text the app writes
+  // later (toasts, cards, lists) is translated as it appears. Anything not in the dictionary stays in English.
+  const LANGS = { en: 'EN', es: 'ES', fr: 'FR', zh: '中文' };
+  let lang = (() => { try { const v = localStorage.getItem('sp-lang'); if (v && LANGS[v]) return v; } catch {}
+    const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return LANGS[n] ? n : 'en'; })();
+  let DICT = {};
+  const COLLECT = (() => { try { return localStorage.getItem('sp-i18n-collect') === '1'; } catch { return false; } })();
+  if (COLLECT) window.__i18nKeys = new Set();
+  const KEEP = new Set(['LONG', 'SHORT', 'LIVE', 'TESTNET', 'APE', 'DD', 'OK', 'QR', 'YOLO', 'NEW', 'PRO']);
+  const MASK = /[-+−]?\$?\d[\d,]*(?:\.\d+)?|\b(?:[a-z]+:)?[A-Z][A-Z0-9]{1,9}\b|0x[0-9a-fA-F]{3,}(?:…[0-9a-fA-F]+)?/g;
+  function tr(text) {
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text), core = m[2];
+    if (!core || !/[A-Za-z]/.test(core)) return text;
+    let out = DICT[core];
+    if (out == null) {
+      const vals = [];
+      const key = core.replace(MASK, x => { if (KEEP.has(x)) return x; vals.push(x); return '{}'; });
+      if (COLLECT) window.__i18nKeys.add(key);
+      const hit = DICT[key];
+      if (hit != null) { let i = 0; out = hit.replace(/\{(\d?)\}/g, (_, n) => (n ? vals[+n] : vals[i++]) ?? ''); } // {} in order, or {0} {1} when a language reorders
+      else if (core.includes(': ')) { // "Could not share: <reason>": translate each side
+        const at = core.indexOf(': '), a = tr(core.slice(0, at)), b = tr(core.slice(at + 2));
+        if (a !== core.slice(0, at) || b !== core.slice(at + 2)) out = a + ': ' + b;
+      }
+    } else if (COLLECT) window.__i18nKeys.add(core);
+    return out == null ? text : m[1] + out + m[3];
+  }
+  const ORIG = new WeakMap();
+  const skip = el => !el || el.closest('script,style,[data-noi18n],textarea,canvas,svg');
+  function trText(n) {
+    const prev = ORIG.get(n), en = prev && n.data === prev.out ? prev.en : n.data;
+    const out = lang === 'en' && !COLLECT ? en : (lang === 'en' ? (tr(en), en) : tr(en));
+    ORIG.set(n, { en, out });
+    if (n.data !== out) n.data = out;
+  }
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  function trAttrs(el) {
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const k = 'data-en-' + a, cur = el.getAttribute(a), saved = el.getAttribute(k), last = el._i18n?.[a];
+      const en = saved != null && cur === last ? saved : cur;
+      const out = lang === 'en' ? en : tr(en);
+      el.setAttribute(k, en); (el._i18n ||= {})[a] = out;
+      if (cur !== out) el.setAttribute(a, out);
+    }
+  }
+  function trTree(root) {
+    if (root.nodeType === 3) { if (!skip(root.parentElement)) trText(root); return; }
+    if (root.nodeType !== 1 || skip(root)) return;
+    trAttrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: n => n.nodeType === 1 ? (skip(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_ACCEPT });
+    for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? trText(n) : trAttrs(n);
+  }
+  let i18nOn = false;
+  const i18nObs = new MutationObserver(list => {
+    for (const r of list) {
+      if (r.type === 'characterData') { if (!skip(r.target.parentElement)) trText(r.target); }
+      else if (r.type === 'attributes') { if (!skip(r.target)) trAttrs(r.target); }
+      else r.addedNodes.forEach(trTree);
+    }
+  });
+  async function setLang(l) {
+    lang = LANGS[l] ? l : 'en';
+    try { localStorage.setItem('sp-lang', lang); } catch {}
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=2')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=2')).T[lang] || {}; } catch {} }
+    else DICT = {};
+    $('langLbl').textContent = LANGS[lang];
+    document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+    trTree(document.body);
+    window.spFillCountries && spFillCountries();
+    if (!i18nOn) { i18nOn = true; i18nObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); }
+  }
+  window.spT = s => tr(s); // for canvas share cards
+  $('langBtn').onclick = () => $('langModal').classList.add('show');
+  $('langX').onclick = () => $('langModal').classList.remove('show');
+  $('langList').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; $('langModal').classList.remove('show'); setLang(b.dataset.l); };
+  if (lang !== 'en' || COLLECT) setLang(lang); else $('langLbl').textContent = 'EN';
 
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3800); };
   const money = n => (Number(n) < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1384,9 +1482,16 @@
     NT:'Northwest Territories', NU:'Nunavut', ON:'Ontario', PE:'Prince Edward Island', QC:'Quebec', SK:'Saskatchewan', YT:'Yukon' };
   // Same list the server enforces; the server has the final say
   const BLOCKED = new Set(['US','CU','IR','KP','SY','PR','GU','VI','AS','MP','UM','CA-ON']);
-  const names = (() => { try { return new Intl.DisplayNames([navigator.language || 'en'], { type:'region' }); } catch { return null; } })();
-  const opts = CODES.map(c => [c, names ? names.of(c) : c]).sort((a, b) => a[1].localeCompare(b[1]));
-  $('resCountry').innerHTML = '<option value="">Choose a country…</option>' + opts.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  // country names come from the browser, in the app's language
+  let names = null;
+  function fillCountries() {
+    try { names = new Intl.DisplayNames([lang === 'zh' ? 'zh-Hans' : lang], { type:'region' }); } catch { names = null; }
+    const keep = $('resCountry').value;
+    const opts = CODES.map(c => [c, names ? names.of(c) : c]).sort((a, b) => a[1].localeCompare(b[1], lang === 'zh' ? 'zh-Hans' : lang));
+    $('resCountry').innerHTML = `<option value="">${tr('Choose a country…')}</option>` + opts.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+    $('resCountry').value = keep;
+  }
+  fillCountries(); window.spFillCountries = () => { fillCountries(); if (typeof drawResidence === 'function' && user) drawResidence(); };
   $('resProv').innerHTML = '<option value="">Choose a province…</option>' + Object.entries(PROVINCES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
   $('resCountry').onchange = () => { $('resProvWrap').style.display = $('resCountry').value === 'CA' ? '' : 'none'; };
 
