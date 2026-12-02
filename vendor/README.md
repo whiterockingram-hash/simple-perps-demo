@@ -9,3 +9,6 @@ Third-party browser code, served from simpleperps.com at fixed versions (no outs
 
 To upgrade, build a file with a new versioned name, update the two references in index.html, and test trades.
 Versioned names mean browsers can cache these forever.
+- `walletconnect-2.26.1.js`: `@walletconnect/ethereum-provider@2.26.1` (without the optional Reown QR modal) + `qrcode-generator@1.4.4`
+  (see `walletconnect.src.mjs`). Lets phone browsers and laptops without MetaMask connect to the MetaMask app. Loaded only when needed. Rebuild:
+  `npm i esbuild @walletconnect/ethereum-provider@2.26.1 qrcode-generator@1.4.4 && npx esbuild vendor/walletconnect.src.mjs --bundle --format=esm --minify --platform=browser --target=es2020 --define:process.env.NODE_ENV='"production"' --define:global=globalThis --external:@reown/appkit --external:'@reown/appkit/*' --outfile=vendor/walletconnect-<ver>.js`

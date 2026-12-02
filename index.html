@@ -913,7 +913,9 @@
       <button class="x" id="mmAppX" aria-label="Close">✕</button>
       <h2 id="mmAppH">Trade with MetaMask</h2>
       <p id="mmAppP">Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.</p>
-      <button class="big blue" id="mmAppGo" style="width:100%">🦊 Open in MetaMask</button>
+      <div id="wcQr" style="display:none;background:#fff;border-radius:16px;padding:10px;margin:0 auto 12px;max-width:280px"></div>
+      <button class="big blue" id="wcGo" style="width:100%;margin-bottom:8px">🔗 Connect MetaMask app</button>
+      <button class="big plain" id="mmAppGo" style="width:100%">🦊 Open in MetaMask</button>
       <div class="shint" id="mmAppHint">No MetaMask yet? Install it from your app store first.</div>
     </div>
   </div>
@@ -1554,16 +1556,64 @@
     return setupTrading();
   }
 
+  // The wallet: MetaMask's browser extension / in-app browser, or the MetaMask phone app through WalletConnect
+  let ethereum = window.ethereum || null, wcProv = null;
+  const WC_PROJECT = '9601b5f7690d3167ccdb184f1b85b2ea';
+  const WC_SIGN = /^(eth_sendTransaction|personal_sign|eth_signTypedData(_v4)?|wallet_switchEthereumChain|wallet_addEthereumChain)$/;
+  let wcMod = null;
+  async function wcInit() {
+    wcMod = wcMod || await import('/vendor/walletconnect-2.26.1.js');
+    if (wcProv) return wcProv;
+    wcProv = await wcMod.EthereumProvider.init({
+      projectId: WC_PROJECT, showQrModal: false, optionalChains: [42161, 1],
+      optionalMethods: ['eth_sendTransaction', 'personal_sign', 'eth_signTypedData', 'eth_signTypedData_v4', 'wallet_switchEthereumChain', 'wallet_addEthereumChain', 'eth_call', 'eth_getTransactionReceipt', 'eth_chainId', 'eth_accounts'],
+      metadata: { name: 'Simple Perps', description: 'Trade crypto, stocks and gold in a few taps', url: location.origin, icons: [location.origin + '/icon-192.png'] },
+    });
+    // On phones, signing requests arrive in the MetaMask app: bring it to the front for each one
+    const req = wcProv.request.bind(wcProv);
+    wcProv.request = args => { const p = req(args); if (isPhone() && WC_SIGN.test(args?.method || '')) setTimeout(() => { location.href = 'metamask://'; }, 400); return p; };
+    wcProv.on('disconnect', () => { if (ethereum === wcProv) { ethereum = null; toast('MetaMask app disconnected'); setTimeout(() => location.reload(), 1200); } });
+    return wcProv;
+  }
+  async function wcConnect() {
+    const p = await wcInit();
+    if (!p.session) {
+      const shown = new Promise(ok => p.once('display_uri', uri => {
+        if (isPhone()) {
+          const link = 'metamask://wc?uri=' + encodeURIComponent(uri);
+          location.href = link;
+          // if the phone didn't switch apps on its own, give a button to tap
+          $('wcQr').innerHTML = `<a href="${link}" style="display:block;text-align:center;padding:14px;font-weight:800;color:#0E0B15;text-decoration:none">🦊 Tap to open MetaMask</a>`;
+          $('wcQr').style.display = '';
+        }
+        else { $('wcQr').innerHTML = wcMod.qrSvg(uri, 5); $('wcQr').style.display = ''; $('mmAppP').textContent = 'Scan with the MetaMask app on your phone: open MetaMask, tap the scan icon, and point it here.'; }
+        ok();
+      }));
+      const done = p.connect({ optionalChains: [42161, 1] });
+      await shown;
+      await done;
+    }
+    ethereum = p;
+    $('mmAppModal').classList.remove('show'); $('wcQr').style.display = 'none'; $('wcQr').innerHTML = '';
+  }
+  // A WalletConnect session from an earlier visit comes back quietly
+  const wcSaved = () => { try { return Object.keys(localStorage).some(k => k.startsWith('wc@2:client') || k.startsWith('wc@2:core')); } catch { return false; } };
+
   // Phone browsers (Chrome, home-screen icon) can't see the MetaMask app's wallet,
   // so hand the page over to MetaMask's built-in browser, keeping the current market.
   const isPhone = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   function openInMetaMask() {
     const phone = isPhone();
-    $('mmAppH').textContent = phone ? 'Trade with MetaMask' : 'Get MetaMask';
+    $('mmAppH').textContent = 'Connect MetaMask';
     $('mmAppP').textContent = phone
       ? 'Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.'
       : 'To trade, add the MetaMask extension to this browser, then reload this page and tap Connect.';
-    $('mmAppGo').textContent = phone ? '🦊 Open in MetaMask' : '🦊 Get MetaMask';
+    $('mmAppGo').textContent = phone ? '🦊 Open in MetaMask instead' : '🦊 Get MetaMask';
+    $('mmAppP').textContent = phone
+      ? 'Connect the MetaMask app on this phone and keep trading right here. MetaMask opens to approve, then come back.'
+      : 'Connect the MetaMask app on your phone with a QR code, or add the MetaMask extension to this browser.';
+    $('wcGo').textContent = phone ? '🔗 Connect MetaMask app' : '📱 Connect with phone (QR code)';
+    $('wcQr').style.display = 'none';
     $('mmAppHint').style.display = phone ? '' : 'none';
     $('mmAppModal').classList.add('show');
   }
@@ -1573,9 +1623,16 @@
       : 'https://metamask.io/download/';
   };
   $('mmAppX').onclick = () => $('mmAppModal').classList.remove('show');
+  $('wcGo').onclick = async () => {
+    $('wcGo').disabled = true;
+    try { await wcConnect(); $('connect').click(); }
+    catch (e) { toast('Could not connect: ' + (e.message || e)); }
+    $('wcGo').disabled = false;
+  };
 
   $('connect').onclick = async () => {
-    if (!window.ethereum) return openInMetaMask();
+    if (!ethereum && wcSaved()) { try { const p = await wcInit(); if (p.session) ethereum = p; } catch {} }
+    if (!ethereum) return openInMetaMask();
     if (user && !trader) return setupTrading().then(ok => ok && toast('Ready to trade'));
     try {
       toast('Loading wallet tools…');
