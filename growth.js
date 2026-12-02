@@ -13,6 +13,7 @@
 
 const REF_SHARE = 0.2;
 // Ape Nation: every trader builds their own ape. 'mr' (Mr Ape, the original mascot) is reserved for the app's admins.
+const RARE_APES = ['gold', 'diamond', 'laser']; // bought in the Gear store with Bananas
 const APE_STYLES = ['drip', 'suit', 'glitch', 'surfer', 'moonshot', 'chef', 'biker', 'cowboy', 'king', 'dj', 'degen', 'skater'];
 const APE_COLORS = ['#8CFF4A', '#FFD23F', '#FF3B5C', '#3BD5FF', '#B26BFF', '#FF8A00', '#FF5FD2', '#F7F4FF'];
 const APE_EMOJI = ['🚀', '💎', '🙌', '🍗', '🔥', '🌙', '🐂', '🐻', '💀', '🎯', '👑', '⚡', '🍌', '🦍', '💰', '🧠'];
@@ -63,6 +64,8 @@ function refEarnings(fillsByWallet, share = REF_SHARE) {
 
 function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AOTW_PRIZE || '', admins = [] }) {
   const adminSet = new Set(admins.map(a => String(a).toLowerCase()));
+  let store = null;
+  const setStore = s => { store = s; };
   const fills = (user, startTime, kind = 'background') => hl.info({ type: 'userFillsByTime', user, startTime, aggregateByTime: true }, kind);
 
   async function init() {
@@ -174,16 +177,19 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   }
 
   // ---- Ape Nation: build your ape ----
-  const apeOut = r => r && { style: r.style, color: r.color, emoji: r.emoji, name: r.name };
+  const apeOut = r => r && { style: r.style, color: r.color, emoji: r.emoji, name: r.name,
+    ...(r.g_frame || r.g_name || r.g_badge ? { gear: { frame: r.g_frame || null, name: r.g_name || null, badge: r.g_badge || null } } : {}) };
   async function getApe(wallet) {
-    const [r] = await q(`SELECT * FROM apes WHERE wallet = $1`, [wallet]);
+    const [r] = await q(`SELECT a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge FROM apes a LEFT JOIN store_gear g ON g.wallet = a.wallet WHERE a.wallet = $1`, [wallet]);
     return [200, { ape: apeOut(r) || null, canMr: adminSet.has(wallet) }];
   }
   async function saveApe(wallet, b) {
     const style = String(b.style || ''), color = String(b.color || '').toUpperCase(), emoji = String(b.emoji || '');
     const name = String(b.name || '').replace(/\s+/g, ' ').trim();
     const mr = style === 'mr';
-    if (!APE_STYLES.includes(style) && !(mr && adminSet.has(wallet))) return [400, mr ? 'Mr Ape is taken. Pick your own ape!' : 'Pick an ape'];
+    const rare = RARE_APES.includes(style);
+    if (rare && !(store && await store.owns(wallet, 'ape-' + style))) return [400, 'Unlock that ape in the Gear store first'];
+    if (!APE_STYLES.includes(style) && !rare && !(mr && adminSet.has(wallet))) return [400, mr ? 'Mr Ape is taken. Pick your own ape!' : 'Pick an ape'];
     if (!APE_COLORS.includes(color)) return [400, 'Pick a colour'];
     if (!APE_EMOJI.includes(emoji)) return [400, 'Pick an emoji'];
     if (!/^[\p{L}\p{N} ._'-]{2,20}$/u.test(name)) return [400, 'Name must be 2 to 20 letters or numbers'];
@@ -191,6 +197,8 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     const [taken] = await q(`SELECT wallet FROM apes WHERE lower(name) = lower($1) AND wallet <> $2
                              UNION SELECT wallet FROM leaders WHERE lower(nickname) = lower($1) AND wallet <> $2 LIMIT 1`, [name, wallet]);
     if (taken) return [400, 'Another ape already has that name'];
+    const [first] = await q(`SELECT 1 FROM apes WHERE wallet = $1`, [wallet]);
+    if (!first && store) await store.welcome(wallet); // welcome Bananas for a new ape
     await q(`INSERT INTO apes (wallet, style, color, emoji, name) VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (wallet) DO UPDATE SET style = $2, color = $3, emoji = $4, name = $5, updated_at = now()`, [wallet, style, color, emoji, name]);
     apesCache.at = 0;
@@ -200,7 +208,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   const apesCache = { at: 0, v: null };
   async function allApes() {
     if (apesCache.v && Date.now() - apesCache.at < 30e3) return [200, apesCache.v];
-    const rows = await q(`SELECT l.id, a.* FROM apes a JOIN leaders l ON l.wallet = a.wallet`);
+    const rows = await q(`SELECT l.id, a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge FROM apes a JOIN leaders l ON l.wallet = a.wallet LEFT JOIN store_gear g ON g.wallet = a.wallet`);
     const v = { leaders: Object.fromEntries(rows.map(r => [r.id, apeOut(r)])) };
     apesCache.at = Date.now(); apesCache.v = v;
     return [200, v];
@@ -280,7 +288,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, bustApes: () => { apesCache.at = 0; } };
 }
 
-module.exports = { createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };
+module.exports = { RARE_APES, createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };

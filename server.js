@@ -238,7 +238,7 @@ function serveFile(req, res) {
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   // and the trading-desk beats in audio/ (Pro page vibes)
   const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);
-  const isApe = /^apes\/[a-z]+\.webp$/.test(name); // Ape Nation avatars
+  const isApe = /^(apes|store)\/[a-z]+\.webp$/.test(name); // Ape Nation avatars and store items
   const isVendor = /^vendor\/[a-z0-9.-]+\.js$/.test(name) || /^vendor\/lab\/appkit-[A-Za-z0-9-]+\.js$/.test(name); // pinned third-party code (versioned file names)
   if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio && !isVendor && !isApe) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {

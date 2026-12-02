@@ -569,6 +569,36 @@
   .apehero .apeav{--s:84px;margin:0}
   .apestrip{display:flex;gap:6px;overflow:hidden;margin:8px 0 4px}
   .apestrip img{width:44px;height:44px;border-radius:50%;border:2px solid #000;flex:0 0 auto}
+  /* store gear */
+  .apeav.fr-frame-gold{border-color:#FFD23F;box-shadow:2px 2px 0 #000,0 0 10px #FFD23F}
+  .apeav.fr-frame-neon{border-color:var(--c);animation:neonPulse 1.6s ease-in-out infinite}
+  @keyframes neonPulse{50%{box-shadow:0 0 18px var(--c),0 0 4px var(--c)}}
+  .apeav.fr-frame-fire{border-color:#FF8A00;animation:firePulse .9s ease-in-out infinite alternate}
+  @keyframes firePulse{from{box-shadow:0 0 6px #FF3B5C,0 -2px 10px #FF8A00}to{box-shadow:0 0 14px #FFD23F,0 -6px 18px #FF3B5C}}
+  .apeav.fr-frame-diamond{border-color:#BFF6FF;box-shadow:0 0 12px #8FE9FF}
+  .apeav.fr-frame-diamond::after{content:"✨";position:absolute;left:-6px;top:-6px;font-size:calc(var(--s) * .38);animation:twinkle 1.4s ease-in-out infinite}
+  @keyframes twinkle{50%{opacity:.2;transform:scale(.6) rotate(30deg)}}
+  .apeav.fr-frame-rainbow{border-color:transparent;background:conic-gradient(#FF3B5C,#FF8A00,#FFD23F,#8CFF4A,#3BD5FF,#B26BFF,#FF5FD2,#FF3B5C) border-box;box-shadow:0 0 12px rgba(178,107,255,.6)}
+  .nm-name-gold{background:linear-gradient(90deg,#FFE680,#FFB800,#FFF3B0,#FFB800);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+  .nm-name-rainbow{background:linear-gradient(90deg,#FF3B5C,#FF8A00,#FFD23F,#8CFF4A,#3BD5FF,#B26BFF);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent !important;animation:rainbowText 3s linear infinite}
+  @keyframes rainbowText{to{background-position:200% 0}}
+  .gbadge{margin:0 6px 0 2px}
+  .stabs{display:flex;gap:6px;margin:0 0 12px}
+  .stabs button{flex:1;padding:10px 4px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
+  .stabs button.on{border-color:#FFD23F;color:#FFD23F}
+  .bal{font-size:28px;font-weight:900;margin:2px 0}
+  .evbanner{background:linear-gradient(90deg,#FFD23F,#8CFF4A);color:#0E0B15;border:3px solid #000;border-radius:14px;padding:8px 12px;font-weight:800;margin:0 0 12px;box-shadow:3px 3px 0 #000}
+  .sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 14px}
+  .sitem{border:2px solid var(--line,#2d3340);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .sitem .sprev{height:64px;display:flex;align-items:center;justify-content:center;font-size:34px}
+  .sitem img.big{width:100%;border-radius:12px;aspect-ratio:1;object-fit:cover}
+  .sitem b{font-size:14px} .sitem .price{font-size:13px;color:#FFD23F;font-weight:800}
+  .sitem button{width:100%;padding:8px;border-radius:10px;border:2px solid #000;background:#8CFF4A;color:#0E0B15;font:inherit;font-weight:800;cursor:pointer}
+  .sitem button.own{background:transparent;color:inherit;border-color:var(--line,#2d3340)}
+  .sitem button.on{background:#FFD23F}
+  .sitem button:disabled{opacity:.45}
+  .shead{font-weight:800;margin:6px 0 0}
+  .apegrid button.lock{opacity:.35}
   .langlist{display:grid;gap:8px} .langlist button{padding:14px;border-radius:14px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
   .langlist button.on{border-color:#8CFF4A;color:#8CFF4A}
   html[lang^="zh"]{--display:'Dela Gothic One','Bricolage Grotesque',"PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
@@ -902,6 +932,16 @@
     </div>
   </div>
 
+  <div class="modal" id="storeModal">
+    <div class="box tall">
+      <button class="x" id="storeX" aria-label="Close">✕</button>
+      <h2>🍌 Ape Nation store</h2>
+      <div class="stabs" id="storeTabs"><button data-t="gear" class="on">🧢 Gear</button><button data-t="super" id="superTab" style="display:none">💎 Superstore</button><button data-t="bananas">🍌 Bananas</button></div>
+      <div id="storeEvent"></div>
+      <div id="storeBody"><div class="muted">Loading…</div></div>
+    </div>
+  </div>
+
   <div class="modal" id="apeModal">
     <div class="box tall">
       <button class="x" id="apeX" aria-label="Close">✕</button>
@@ -1155,8 +1195,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=3')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=3')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=4')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=4')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -2206,7 +2246,7 @@
       const lvls = [`Entry ${pxMoney(t.entryPx)}`, t.markPx ? `Now ${pxMoney(t.markPx)}` : '', t.sl ? `Stop ${pxMoney(t.sl)}` : '', t.tp ? `Sell at ${pxMoney(t.tp)}` : ''].filter(Boolean).join(' · ');
       const rx = RX.map(([k, e]) => `<button data-rx="${k}" data-t="${i}" class="${(t.mine || []).includes(k) ? 'on' : ''}">${e}${t.reactions?.[k] ? `<b>${t.reactions[k]}</b>` : ''}</button>`).join('');
       return `<div class="trow">
-        <div class="who"><span><span class="rank">#${i + 1}</span>${apeHtml(APES[t.leaderId], 28)}<b class="nick" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
+        <div class="who"><span><span class="rank">#${i + 1}</span>${apeHtml(APES[t.leaderId], 28)}<b class="nick${nmClass(APES[t.leaderId])}" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${badgeHtml(APES[t.leaderId])}${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
         <div class="what"><span class="m">${esc(label(t.coin))}<span class="sidepill ${t.side}">${t.side === 'long' ? 'LONG' : 'SHORT'} ${Math.round(t.lev)}x</span>${flairHtml(t.flairs)}</span>
           <span class="roe ${t.roe >= 0 ? 'pos' : 'neg'}">${pctTxt(t.roe)}</span></div>
         <div class="lv"><span>${lvls}</span>${t.leaderId === myId ? '' : `<button class="mini blue" data-copy="${i}">Copy</button>`}</div>
@@ -2308,7 +2348,7 @@
   let chatTimer = null, chatLastId = 0, chatBusy = false;
   const chatTime = d => new Date(d).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
   function chatRow(m, isAdmin) {
-    return `<div class="cmsg${m.mine ? ' me' : ''}" data-id="${m.id}">${apeHtml(m.ape, 24)}<span class="who${m.authorLeaderId ? ' nick' : ''}" ${m.authorLeaderId ? `data-prof="${m.authorLeaderId}"` : ''}>${esc(m.nickname)}</span>${esc(m.body)}<time>${chatTime(m.createdAt)}</time>`
+    return `<div class="cmsg${m.mine ? ' me' : ''}" data-id="${m.id}">${apeHtml(m.ape, 24)}<span class="who${m.authorLeaderId ? ' nick' : ''}${nmClass(m.ape)}" ${m.authorLeaderId ? `data-prof="${m.authorLeaderId}"` : ''}>${esc(m.nickname)}</span>${badgeHtml(m.ape)}${esc(m.body)}<time>${chatTime(m.createdAt)}</time>`
       + `${m.mine || isAdmin ? `<span class="act" data-del="${m.id}">delete</span>` : ''}${!m.mine ? `<span class="act" data-rep="${m.id}">report</span>` : ''}</div>`;
   }
   async function loadChat(fresh) {
@@ -3493,7 +3533,12 @@
     function fx(kind, preview) {
       if (SOUNDS[kind]) SOUNDS[kind]();
       if ((V.fx || preview) && EFFECTS[kind]) EFFECTS[kind]();
-      // Ape Nation: your own emoji joins the party on every trade
+      // Ape Nation: your own emoji (and any trade effect bought in the store) joins the party on every trade
+      const FXE = { 'fx-banana': '🍌', 'fx-money': '💵', 'fx-gold': '✨' }, fe = FXE[window.spMyApe && spMyApe.effect];
+      if ((V.fx || preview) && fe && !reduce() && ['rocket', 'short', 'tendies', 'diamonds', 'closed'].includes(kind)) {
+        const W = innerWidth, H = innerHeight;
+        for (let i = 0; i < 22; i++) particle(fe, [R(0, W), -60, R(-40, 40), 1], [[R(0, W), R(H * .3, H * .7), R(-120, 120), 1.2], [R(0, W), H + 80, R(-200, 200), 1]], R(1600, 2400), 34, i * 60);
+      }
       const e = window.spMyApe && spMyApe.emoji;
       if ((V.fx || preview) && e && !reduce() && ['rocket', 'short', 'tendies', 'diamonds', 'closed'].includes(kind)) {
         const W = innerWidth, H = innerHeight;
@@ -3617,43 +3662,55 @@
   const apeSrc = a => a ? (a.style === 'mr' ? '/mascot.png' : `/apes/${a.style}.webp`) : '';
   function apeHtml(a, size = 34) {
     if (!a || !a.style) return '';
-    return `<span class="apeav" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy"><i>${esc(a.emoji || '')}</i></span>`;
+    const fr = a.gear && a.gear.frame ? ' fr-' + a.gear.frame.replace(/[^a-z-]/g, '') : '';
+    return `<span class="apeav${fr}" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy"><i>${esc(a.emoji || '')}</i></span>`;
   }
+  // a name in its store colour, plus the badge they wear
+  const BADGES = { 'badge-diamond': '💎', 'badge-banana': '🍌', 'badge-rocket': '🚀', 'badge-crown': '👑' };
+  const nmClass = a => a && a.gear && a.gear.name ? ' nm-' + a.gear.name.replace(/[^a-z-]/g, '') : '';
+  const badgeHtml = a => a && a.gear && BADGES[a.gear.badge] ? `<span class="gbadge" title="badge">${BADGES[a.gear.badge]}</span>` : '';
   const apeKey = () => 'sp-ape:' + (user || '');
   function setMyApe(a) { myApe = a; window.spMyApe = a; try { a ? localStorage.setItem(apeKey(), JSON.stringify(a)) : localStorage.removeItem(apeKey()); } catch {} }
   async function loadApes() {
     try { APES = (await fetch('/api/growth/apes', { cache: 'no-store' }).then(r => r.json())).leaders || {}; } catch {}
     if (user && !myApe) { try { setMyApe(JSON.parse(localStorage.getItem(apeKey()) || 'null')); } catch {} }
-    if (user && session) { try { const r = await gapi('ape'); canMr = !!r.canMr; setMyApe(r.ape); } catch {} }
+    if (user && session) { try { const r = await gapi('ape'); canMr = !!r.canMr; setMyApe(r.ape); } catch {} try { useShop(await sapi('me')); } catch {} }
     drawApeCard();
   }
   function drawApeCard() {
     const strip = `<div class="apestrip">${APE_STYLES.map(([k]) => `<img src="/apes/${k}.webp" alt="">`).join('')}</div>`;
     $('apeBox').innerHTML = myApe
       ? `<div class="apehero">${apeHtml(myApe, 84)}<div><b style="font-size:20px">${esc(myApe.name)}</b><div class="mnote" style="margin:2px 0 8px">Your ape. It shows on the leaderboard, in the Trollbox and on your share cards.</div>
-          <button class="mini blue" id="apeEdit">Edit my ape</button></div></div>`
+          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button></div></div>`
       : `<div class="mnote" style="margin:0">Pick an ape, give it a name, a colour and an emoji. Every trader gets their own.</div>${strip}
-         <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>`;
+         <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>
+         <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store</button>`;
     $('apeEdit').onclick = openApeMaker;
+    $('storeOpen').onclick = openStore;
   }
   function drawApeMaker() {
-    const d = apeDraft, styles = (canMr ? [['mr', 'Mr Ape']] : []).concat(APE_STYLES);
+    const d = apeDraft, rares = [['gold', 'Golden Ape'], ['diamond', 'Diamond Ape'], ['laser', 'Laser Ape']];
+    const styles = (canMr ? [['mr', 'Mr Ape']] : []).concat(APE_STYLES, rares);
+    const locked = k => rares.some(([r]) => r === k) && !(SHOP && SHOP.owned.includes('ape-' + k));
     $('apePrev').style.setProperty('--c', d.color);
     $('apePrev').querySelector('img').src = apeSrc(d);
     $('apePrev').querySelector('i').textContent = d.emoji;
     $('apeStyles').style.setProperty('--c', d.color);
-    $('apeStyles').innerHTML = styles.map(([k, n]) => `<button data-s="${k}" class="${d.style === k ? 'on' : ''}" title="${n}" aria-label="${n}"><img src="${apeSrc({ style: k })}" alt=""></button>`).join('');
+    $('apeStyles').innerHTML = styles.map(([k, n]) => `<button data-s="${k}" class="${d.style === k ? 'on' : ''}${locked(k) ? ' lock' : ''}" title="${n}${locked(k) ? ' (unlock in the store)' : ''}" aria-label="${n}"><img src="${apeSrc({ style: k })}" alt=""></button>`).join('');
     $('apeColors').innerHTML = APE_COLORS.map(c => `<button data-c="${c}" class="${d.color === c ? 'on' : ''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
     $('apeEmojis').innerHTML = APE_EMOJI.map(e => `<button data-e="${e}" class="${d.emoji === e ? 'on' : ''}">${e}</button>`).join('');
   }
   async function openApeMaker() {
     if (!user) return toast('Connect your wallet first');
+    if (!SHOP && session) { try { useShop(await sapi('me')); } catch {} }
     apeDraft = myApe ? { ...myApe } : { style: APE_STYLES[Math.floor(Math.random() * APE_STYLES.length)][0], color: APE_COLORS[0], emoji: '🚀', name: (mine && mine.nickname) || '' };
     $('apeName').value = apeDraft.name || '';
     drawApeMaker();
     $('apeModal').classList.add('show');
   }
-  $('apeStyles').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; apeDraft.style = b.dataset.s; drawApeMaker(); };
+  $('apeStyles').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return;
+    if (b.classList.contains('lock')) { toast('🔒 Unlock this rare ape in the Gear store'); return; }
+    apeDraft.style = b.dataset.s; drawApeMaker(); };
   $('apeColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; apeDraft.color = b.dataset.c; drawApeMaker(); };
   $('apeEmojis').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; apeDraft.emoji = b.dataset.e; drawApeMaker(); window.spFx && spFx('rocket', true); };
   $('apeX').onclick = () => $('apeModal').classList.remove('show');
@@ -3673,6 +3730,108 @@
     $('apeSave').disabled = false;
   };
   window.spLoadApes = loadApes;
+
+  // ---- Ape Nation store: Bananas (🍌), the Gear store and the (hidden) Superstore --------------------
+  let SHOP = null, storeTab = 'gear';
+  const bn = n => Number(n || 0).toLocaleString('en-US') + ' 🍌';
+  const sapi = async (path, body, retried) => {
+    const headers = { ...(session ? { 'x-session': session } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
+    const r = await fetch('/api/store/' + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { cache: 'no-store', headers });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && user && !retried) { session = ''; try { localStorage.removeItem(sessKey()); } catch {} await ensureSession(); return sapi(path, body, true); }
+    if (!r.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  };
+  function useShop(j) {
+    SHOP = j;
+    if (myApe) setMyApe({ ...myApe, gear: j.gear, effect: j.gear.effect });
+    window.spMyApe = { ...(myApe || {}), effect: j.gear.effect };
+  }
+  async function openStore() {
+    if (!user) return toast('Connect your wallet first');
+    $('storeModal').classList.add('show');
+    $('storeBody').innerHTML = '<div class="muted">Loading…</div>';
+    try { await ensureSession(); useShop(await sapi('me')); drawStore(); }
+    catch (e) { $('storeBody').innerHTML = `<div class="muted">${esc(authErr(e))}</div>`; }
+  }
+  const evText = e => `🎉 ${esc(e.name)}: ${Number(e.mult)}x Bananas until ${new Date(Number(e.ends_at)).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`;
+  function itemPreview(it) {
+    if (it.slot === 'frame') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '🚀' }), gear: { frame: it.id } }, 52);
+    if (it.slot === 'name') return `<b class="nm-${it.id}" style="font-size:18px">${esc((myApe && myApe.name) || 'Your name')}</b>`;
+    if (it.slot === 'ape') return `<img class="big" src="${it.img}" alt="">`;
+    return it.emoji || '';
+  }
+  function itemButton(it) {
+    const owned = SHOP.owned.includes(it.id), on = SHOP.gear[it.slot] === it.id;
+    if (it.slot === 'ape') return owned ? `<button class="own" data-ape="${it.id.slice(4)}">Use in ape maker</button>` : `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Unlock</button>`;
+    if (it.slot === 'super') return owned ? `<button class="own" disabled>Owned 🏆</button>` : `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Buy</button>`;
+    if (!owned) return `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Buy</button>`;
+    return on ? `<button class="on" data-unequip="${it.slot}">Wearing ✓</button>` : `<button class="own" data-equip="${it.id}" data-slot="${it.slot}">Wear</button>`;
+  }
+  function drawStore() {
+    const S = SHOP;
+    $('superTab').style.display = S.superstore ? '' : 'none';
+    document.querySelectorAll('#storeTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === storeTab));
+    $('storeEvent').innerHTML = S.event ? `<div class="evbanner">${evText(S.event)}</div>` : '';
+    const head = `<div class="mnote" style="margin:0">Your Bananas</div><div class="bal">${bn(S.bananas)}</div>`;
+    if (storeTab === 'gear') {
+      const groups = [['frame', '🖼️ Frames'], ['name', '✨ Name colours'], ['badge', '🏅 Badges'], ['effect', '🎆 Trade effects'], ['ape', '🦍 Rare apes']];
+      $('storeBody').innerHTML = head + groups.map(([slot, title]) => `<div class="shead">${title}</div><div class="sgrid">` +
+        S.gearItems.filter(i => i.slot === slot).map(it => `<div class="sitem"><div class="sprev">${itemPreview(it)}</div><b>${esc(it.name)}</b><span class="price">${bn(it.price)}</span>${itemButton(it)}</div>`).join('') + '</div>').join('');
+    } else if (storeTab === 'super') {
+      $('storeBody').innerHTML = head + (S.superOpen ? '' : '<div class="evbanner" style="background:#FFD23F">🔒 Hidden: only you (admin) can see the Superstore right now.</div>') +
+        '<div class="mnote" style="margin:0 0 8px">The big stuff. Prices match real-world value: 1 🍌 = 1¢.</div><div class="sgrid">' +
+        S.superstore.map(it => `<div class="sitem"><img class="big" src="${it.img}" alt=""><b>${esc(it.name)}</b><span class="price">${bn(it.price)}</span><span class="mnote" style="margin:0">≈ $${Number(it.value).toLocaleString('en-US')}</span>${itemButton(it)}</div>`).join('') + '</div>';
+    } else {
+      const r = S.referral || { available: 0, earned: 0 };
+      $('storeBody').innerHTML = head + `
+        <div class="shead">How you earn 🍌</div>
+        <div class="mnote" style="margin:4px 0 12px">${Math.round(S.rates.earnShare * 100)}% of the app fees you pay comes back as Bananas (1 🍌 = 1¢ of store value). During Double Banana events you earn even more. Bananas are for the stores only and can't be cashed out.</div>
+        <div class="shead">Referral earnings</div>
+        <div class="mnote" style="margin:4px 0 8px">You have <b>$${r.available.toFixed(2)}</b> available. Turn it into Bananas with a <b>${S.rates.refBonus}x bonus</b>, or ask for it in USDC.</div>
+        <div class="reflink"><input id="coAmt" type="number" inputmode="decimal" step="any" placeholder="Amount in USD" value="${r.available ? r.available.toFixed(2) : ''}"></div>
+        <div class="sharerow"><button class="big blue" id="coBan">🍌 Get Bananas (${S.rates.refBonus}x)</button><button class="big plain" id="coUsd">💵 Ask for USDC</button></div>` +
+        (S.admin ? `<div class="shead" style="margin-top:16px">🛠️ Admin</div>
+        <div class="mnote" style="margin:4px 0 8px">Only you see this.</div>
+        <div class="pctrow"><button data-ev="2,24">2x · 24h</button><button data-ev="2,48">2x · weekend</button><button data-ev="3,24">3x · 24h</button></div>
+        <div class="pctrow"><button id="evEnd">End event</button><button id="giftMe">Gift me 100,000 🍌</button></div>
+        <button class="big plain" id="payList" style="width:100%">💵 USDC payouts to send</button><div id="payBox"></div>` : '');
+      $('coBan').onclick = () => cashout('bananas'); $('coUsd').onclick = () => cashout('usdc');
+      if (S.admin) {
+        $('storeBody').querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => { const [m, h] = b.dataset.ev.split(',').map(Number);
+          try { useShop(await sapi('event', { mult: m, hours: h, name: m === 2 ? 'Double Bananas' : 'Triple Bananas' })); drawStore(); toast('Event started 🎉'); } catch (e) { toast(e.message); } });
+        $('evEnd').onclick = async () => { try { useShop(await sapi('event-end', {})); drawStore(); toast('Event ended'); } catch (e) { toast(e.message); } };
+        $('giftMe').onclick = async () => { try { useShop(await sapi('grant', { amount: 100000 })); drawStore(); toast('🍌 Gift added'); } catch (e) { toast(e.message); } };
+        $('payList').onclick = async () => { try { const j = await sapi('payouts');
+          $('payBox').innerHTML = j.payouts.length ? j.payouts.map(p => `<div class="alrow"><span>${esc(p.wallet.slice(0, 6) + '…' + p.wallet.slice(-4))}</span><b>$${Number(p.usd).toFixed(2)}</b></div>`).join('') : '<div class="muted">No payout requests yet.</div>'; } catch (e) { toast(e.message); } };
+      }
+    }
+  }
+  async function cashout(kind) {
+    const usd = Number($('coAmt').value);
+    if (!(usd > 0)) return toast('Enter an amount');
+    try { useShop(await sapi('cashout', { usd, kind })); drawStore();
+      toast(kind === 'usdc' ? 'Payout requested. USDC is sent to this wallet within a few days.' : `🍌 Added ${bn(Math.floor(usd * 100 * SHOP.rates.refBonus))}`); }
+    catch (e) { toast(e.message); }
+  }
+  $('storeX').onclick = () => $('storeModal').classList.remove('show');
+  $('storeTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || !SHOP) return; storeTab = b.dataset.t; drawStore(); };
+  $('storeBody').onclick = async e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    try {
+      if (b.dataset.buy) {
+        const it = [...SHOP.gearItems, ...(SHOP.superstore || [])].find(x => x.id === b.dataset.buy);
+        b.disabled = true; useShop(await sapi('buy', { item: it.id })); drawStore();
+        toast(`🛍️ ${it.name} is yours!`); window.spFx && spFx('tendies', true);
+        if (it.slot === 'ape') toast(`🛍️ ${it.name} unlocked! Pick it in the ape maker.`);
+        loadApes();
+      } else if (b.dataset.equip) { useShop(await sapi('equip', { slot: b.dataset.slot, item: b.dataset.equip })); drawStore(); loadApes(); if (b.dataset.slot === 'effect') window.spFx && spFx('rocket', true); }
+      else if (b.dataset.unequip) { useShop(await sapi('equip', { slot: b.dataset.unequip, item: null })); drawStore(); loadApes(); }
+      else if (b.dataset.ape) { $('storeModal').classList.remove('show'); await openApeMaker(); apeDraft.style = b.dataset.ape; drawApeMaker(); }
+    } catch (err) { toast(err.message); b.disabled = false; }
+  };
+  window.spOpenStore = openStore;
+
 
   // ---- Growth: price alerts, referrals, Ape of the Week ------------------------------------------
   const gapi = async (path, body, retried) => {
@@ -3735,7 +3894,7 @@
       const left = w.endsAt - Date.now(), d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5);
       $('aotwEnds').textContent = `Ends in ${d ? d + 'd ' : ''}${h}h`;
       const row = (s, me) => `<div class="rank${me ? ' me' : ''}"><span class="rn">${s.rank === 1 ? '👑' : s.rank}</span>
-        ${apeHtml(APES[s.leaderId], 30)}<span><b>${esc(s.nickname)}</b><div class="hsub" style="font-size:12px;color:#99a">${s.days} day${s.days === 1 ? '' : 's'} · ${money(s.volume).replace('.00', '')} traded</div></span>
+        ${apeHtml(APES[s.leaderId], 30)}<span><b class="${nmClass(APES[s.leaderId])}">${esc(s.nickname)}</b>${badgeHtml(APES[s.leaderId])}<div class="hsub" style="font-size:12px;color:#99a">${s.days} day${s.days === 1 ? '' : 's'} · ${money(s.volume).replace('.00', '')} traded</div></span>
         <span class="rp">${s.points} pts</span></div>`;
       const mine = w.me && !w.standings.some(s => s.rank === w.me.rank) ? row(w.me, true) : '';
       $('aotwBox').innerHTML = (w.prize ? `<div class="mnote" style="margin:0 0 6px">🏆 Prize: ${esc(w.prize)}</div>` : '') +
@@ -3754,7 +3913,7 @@
       $('refBox').innerHTML = `<div class="mnote" style="margin:0">Share your link. When a friend connects through it, you earn <b>${Math.round(r.share * 100)}% of the app fees</b> on every trade they make.</div>
         <div class="reflink"><input id="refLink" readonly value="${esc(link)}"><button class="big blue" id="refCopy" style="width:auto;padding:0 14px">Copy</button></div>
         <div class="hsum"><div>Friends<b>${r.referred}</b></div><div>They traded<b>${money(r.volume).replace('.00', '')}</b></div><div>You earned<b class="pos">${money(r.earned)}</b></div></div>
-        <div class="mnote" style="margin:0">Earnings are tracked from day one and paid out in USDC to this wallet.</div>`;
+        <div class="mnote" style="margin:0">Cash out in USDC, or turn it into Bananas with a 1.5x bonus in the 🍌 store.</div>`;
       $('refCopy').onclick = async () => {
         try { if (navigator.share && isPhone()) await navigator.share({ title: 'Simple Perps', text: 'Trade crypto, stocks and gold in a few taps 🦍', url: link });
           else { await navigator.clipboard.writeText(link); toast('Link copied'); } } catch {}

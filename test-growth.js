@@ -2,6 +2,7 @@
 //   node test-growth.js   (database part runs when TEST_DATABASE_URL is set)
 const assert = require('assert');
 const { scoreWeek, refEarnings, weekStart, refMessage, RULES } = require('./growth');
+const { earnedFrom } = require('./store');
 const { createSocial } = require('./social');
 const { sessionMessage } = require('./community');
 
@@ -39,6 +40,10 @@ assert(Math.abs(e.fees - 0.15) < 1e-9);
 assert(Math.abs(e.earned - 0.03) < 1e-9);
 assert.strictEqual(e.active, 2);
 
+// ---- Bananas: 20% of app fees, 1 banana = 1 cent; events multiply ----
+assert.strictEqual(earnedFrom([{ time: 5, builderFee: '10' }]), 200);
+assert.strictEqual(earnedFrom([{ time: 5, builderFee: '10' }, { time: 6, fee: '3' }]), 200, 'only app fees count');
+assert.strictEqual(earnedFrom([{ time: 5, builderFee: '10' }, { time: 50, builderFee: '10' }], [{ starts_at: 0, ends_at: 10, mult: 2 }]), 600);
 console.log('growth unit checks passed');
 
 // ---- database: alerts, referrals, the weekly board ----
@@ -145,6 +150,41 @@ console.log('growth unit checks passed');
   r = await call('GET', 'growth/apes');
   assert(Object.values(r.leaders).some(x => x.name === 'Royal Banana'), 'leaderboard apes listed');
   assert(!JSON.stringify(r).includes('0x'), 'no wallets in the ape list');
+
+  // ---- Store ----
+  const st = (m, path, body, tok) => call(m, 'store/' + path, body, tok);
+  assert.strictEqual((await st('GET', 'me')).code, 401);
+  r = await st('GET', 'me', null, tA);
+  assert.strictEqual(r.code, 200, JSON.stringify(r));
+  assert.strictEqual(r.superstore, null, 'superstore hidden from non-admins');
+  const welcome = r.bananas; assert(welcome >= 300, 'welcome bananas for building an ape: ' + welcome);
+  // fees paid earn bananas (A's referred wallet B paid 0.5 builder fee earlier; A's own fills have none yet)
+  fillsOf[a] = [...(fillsOf[a] || []), { time: Date.now() - 5000, px: '100', sz: '100', builderFee: '25', closedPnl: '0', fee: '25' }];
+  await social.query(`DELETE FROM banana_sync`);
+  r = await st('GET', 'me', null, tA);
+  assert.strictEqual(r.bananas, welcome + 500, 'fees -> bananas: ' + r.bananas);
+  r = await st('GET', 'me', null, tA); assert.strictEqual(r.bananas, welcome + 500, 'no double credit');
+  // buy, can't buy twice, can't overspend, equip shows on the ape
+  r = await st('POST', 'buy', { item: 'frame-gold' }, tA); assert.strictEqual(r.code, 200, JSON.stringify(r));
+  assert(r.owned.includes('frame-gold')); assert.strictEqual(r.gear.frame, 'frame-gold', 'auto-wear');
+  assert.strictEqual((await st('POST', 'buy', { item: 'frame-gold' }, tA)).code, 400);
+  assert.strictEqual((await st('POST', 'buy', { item: 'ape-laser' }, tA)).code, 400, 'not enough bananas');
+  assert.strictEqual((await st('POST', 'buy', { item: 'lux-supercar' }, tA)).code, 403, 'superstore closed');
+  assert.strictEqual((await st('POST', 'equip', { slot: 'frame', item: 'frame-fire' }, tA)).code, 400, 'must own to wear');
+  r = await call('GET', 'growth/apes');
+  assert(Object.values(r.leaders).some(x => x.gear && x.gear.frame === 'frame-gold'), 'gear shows with the ape');
+  // rare apes stay locked until bought
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'laser', color: '#B26BFF', emoji: '👑', name: 'Royal Banana' }, tA)).code, 400);
+  // admin-only tools
+  assert.strictEqual((await st('POST', 'grant', { amount: 1e6 }, tA)).code, 403);
+  assert.strictEqual((await st('POST', 'event', { mult: 2, hours: 24 }, tA)).code, 403);
+  // referral earnings -> bananas at 1.5x (A earned $0.10 from B earlier); can't take more than earned
+  assert.strictEqual((await st('POST', 'cashout', { usd: 5, kind: 'bananas' }, tA)).code, 400);
+  const before = (await st('GET', 'me', null, tA)).bananas;
+  r = await st('POST', 'cashout', { usd: 0.1, kind: 'bananas' }, tA);
+  assert.strictEqual(r.code, 200, JSON.stringify(r)); assert.strictEqual(r.bananas, before + 15);
+  assert.strictEqual(r.referral.available, 0);
+  assert.strictEqual((await st('POST', 'cashout', { usd: 0.1, kind: 'bananas' }, tA)).code, 400, 'can only convert once');
 
   await social.end();
   console.log('growth database checks passed');

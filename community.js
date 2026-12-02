@@ -290,8 +290,9 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
   async function listChat(viewer, sinceId) {
     const since = Number(sinceId) || 0;
     const rows = await q(`SELECT p.id, p.body, p.created_at, p.author, l.nickname, l.id AS author_leader_id, l.active AS author_sharing,
-                                 a.style AS ape_style, a.color AS ape_color, a.emoji AS ape_emoji, a.name AS ape_name
-                          FROM posts p LEFT JOIN leaders l ON l.wallet = p.author LEFT JOIN apes a ON a.wallet = p.author
+                                 a.style AS ape_style, a.color AS ape_color, a.emoji AS ape_emoji, a.name AS ape_name,
+                                 g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge
+                          FROM posts p LEFT JOIN leaders l ON l.wallet = p.author LEFT JOIN apes a ON a.wallet = p.author LEFT JOIN store_gear g ON g.wallet = p.author
                           WHERE p.kind = 'chat' AND p.trade_id IS NULL AND NOT p.hidden AND p.id > $1
                           ORDER BY p.id DESC LIMIT 100`, [since]);
     const hidden = since ? await q(`SELECT id FROM posts WHERE kind = 'chat' AND hidden AND created_at > now() - interval '1 day'`) : [];
@@ -299,7 +300,7 @@ function createCommunity({ q, hl, log, push = null, admins = [] }) {
       isAdmin: adminSet.has(viewer || ''),
       hidden: hidden.map(h => h.id),
       messages: rows.reverse().map(p => ({ id: p.id, body: p.body, createdAt: p.created_at, nickname: p.nickname || p.ape_name || 'anon ape',
-        ape: p.ape_style ? { style: p.ape_style, color: p.ape_color, emoji: p.ape_emoji } : null,
+        ape: p.ape_style ? { style: p.ape_style, color: p.ape_color, emoji: p.ape_emoji, gear: { frame: p.g_frame, name: p.g_name, badge: p.g_badge } } : null,
         authorLeaderId: p.author_sharing ? p.author_leader_id : null, mine: p.author === viewer })),
     }];
   }

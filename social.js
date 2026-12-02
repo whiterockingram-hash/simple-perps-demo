@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const { hlPost, budget } = require('./budget');
 const { createCommunity, sessionMessage } = require('./community');
 const { createGrowth } = require('./growth');
+const { createStore } = require('./store');
 
 const COPY_LEVERAGE_MAX = 10;          // never copy at more than 10x, whatever the leader uses
 const MIN_ORDER_USD = 10;              // Hyperliquid's minimum order value
@@ -168,6 +169,8 @@ function createSocial(opts) {
   const admins = (opts.admins ?? (process.env.ADMIN_WALLETS || builder || '').split(',')).map(x => x.trim()).filter(Boolean);
   const community = enabled ? createCommunity({ q, hl, log, push, admins }) : null;
   const growth = enabled ? createGrowth({ q, hl, community, log, admins }) : null;
+  const store = enabled ? createStore({ q, hl, community, admins, log, refStats: w => growth.refStats(w), onGear: () => growth.bustApes() }) : null;
+  if (growth) growth.setStore(store);
 
   async function init() {
     if (!enabled) return;
@@ -196,6 +199,7 @@ function createSocial(opts) {
     `);
     await community.init();
     await growth.init();
+    await store.init();
   }
 
   // ---- signature check (EIP-191 personal_sign) ----
@@ -556,6 +560,10 @@ function createSocial(opts) {
 
   // ---- HTTP routes ----
   async function route(req, res, url, { send, readJson }) {
+    if (url.pathname.startsWith('/api/store/')) {
+      if (!enabled) { send(res, 503, { error: 'Coming soon' }); return true; }
+      return store.route(req, res, url, { send, readJson });
+    }
     if (url.pathname.startsWith('/api/growth/')) {
       if (!enabled) { send(res, 503, { error: 'Coming soon' }); return true; }
       return growth.route(req, res, url, { send, readJson });
@@ -602,7 +610,7 @@ function createSocial(opts) {
     return true;
   }
 
-  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth };
+  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store };
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------
