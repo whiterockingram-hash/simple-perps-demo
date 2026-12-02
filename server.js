@@ -163,6 +163,16 @@ const cspFor = file => [
   "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
 const CSP = { 'index.html': cspFor('index.html'), 'privacy.html': cspFor('privacy.html') };
+// lab.html: test page for Reown email / social login (embedded wallets talk to Reown's servers and secure iframe)
+const REOWN = 'https://*.walletconnect.org https://*.walletconnect.com wss://*.walletconnect.org wss://*.walletconnect.com https://*.reown.com https://*.web3modal.org';
+CSP['lab.html'] = [
+  "default-src 'self'", `script-src 'self' ${inlineScriptHashes('lab.html')}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.reown.com https://fonts.googleapis.com", "font-src 'self' https://fonts.reown.com https://fonts.gstatic.com",
+  `img-src 'self' data: blob: https://*.walletconnect.org https://*.walletconnect.com https://*.reown.com https://*.web3modal.org`,
+  `connect-src 'self' https://api.hyperliquid.xyz https://api.hyperliquid-testnet.xyz ${REOWN}`,
+  "frame-src https://secure.walletconnect.org https://secure-mobile.walletconnect.org https://verify.walletconnect.org https://verify.walletconnect.com",
+  "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
+].join('; ');
 
 const send = (res, code, body) => {
   res.writeHead(code, { ...BASE_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -219,15 +229,16 @@ const igBot = createIgBot();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
-const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'qr.png', 'privacy.html']);
+const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'qr.png', 'privacy.html', 'lab.html']);
 
 function serveFile(req, res) {
   let name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
   if (name === 'privacy') name = 'privacy.html';
+  if (name === 'lab') name = 'lab.html';
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   // and the trading-desk beats in audio/ (Pro page vibes)
   const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);
-  const isVendor = /^vendor\/[a-z0-9.-]+\.js$/.test(name); // pinned third-party code (versioned file names)
+  const isVendor = /^vendor\/[a-z0-9.-]+\.js$/.test(name) || /^vendor\/lab\/appkit-[A-Za-z0-9-]+\.js$/.test(name); // pinned third-party code (versioned file names)
   if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio && !isVendor) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
@@ -250,10 +261,33 @@ function serveFile(req, res) {
   });
 }
 
+// Chart candles, shared by everyone and cached briefly. Browsers fetch candles here first, so a busy home
+// network (several tabs and phones on one connection) doesn't run into Hyperliquid's per-address rate limit.
+const TF_SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+const candleCache = new Map();
+async function candles(coin, interval) {
+  const key = coin + '|' + interval, hit = candleCache.get(key);
+  if (hit && Date.now() - hit.at < 15000) return hit.rows;
+  if (hit?.pending) return hit.pending;
+  const end = Date.now();
+  const pending = hlPost(`${HL_API}/info`, { type: 'candleSnapshot', req: { coin, interval, startTime: end - TF_SEC[interval] * 1000 * 120, endTime: end } })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(rows => { if (!Array.isArray(rows)) throw new Error('bad reply'); candleCache.set(key, { at: Date.now(), rows }); if (candleCache.size > 500) candleCache.delete(candleCache.keys().next().value); return rows; })
+    .finally(() => { const h = candleCache.get(key); if (h && h.pending) candleCache.delete(key); });
+  candleCache.set(key, { ...(hit || {}), pending, at: hit?.at || 0 });
+  return pending;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/api/markets') { res.setHeader('Cache-Control', 'public, max-age=120'); return send(res, 200, { at: markets.at(), markets: markets.list() }); }
+    if (url.pathname === '/api/candles') {
+      const coin = url.searchParams.get('coin') || '', interval = url.searchParams.get('interval') || '';
+      if (!/^[A-Za-z0-9:@._-]{1,40}$/.test(coin) || !TF_SEC[interval]) return send(res, 400, { error: 'Bad request' });
+      try { res.setHeader('Cache-Control', 'public, max-age=10'); return send(res, 200, await candles(coin, interval)); }
+      catch (e) { return send(res, 503, { error: 'Busy, try again' }); }
+    }
     if (url.pathname === '/api/config') return send(res, 200, { network: NETWORK, maxOrderUsd: MAX_ORDER_USD });
     if (url.pathname === '/api/geo') return send(res, 200, await checkLocation(req));
     if (url.pathname === '/api/exchange' && req.method === 'POST') return handleExchange(req, res);

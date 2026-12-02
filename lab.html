@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Simple Perps lab: email login test</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#120f1a;color:#f7f4ff;padding:20px;max-width:560px;margin:auto}
+  h1{font-size:22px} p{color:#c9c1da;line-height:1.5}
+  button{width:100%;padding:14px;border-radius:14px;border:3px solid #000;font-weight:800;font-size:16px;margin:8px 0;cursor:pointer;background:#FFD23F}
+  button.plain{background:#241d33;color:#f7f4ff;border-color:#3a3150}
+  button:disabled{opacity:.4}
+  #log{background:#0b0910;border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;min-height:60px}
+  .ok{color:#8CFF4A} .bad{color:#FF3B5C}
+</style>
+</head>
+<body>
+<h1>🧪 Email login test</h1>
+<p>This page checks whether wallets made by Reown's email / Google login work with Hyperliquid. It doesn't trade or move money:
+it only asks the new wallet to sign the same "approve one-tap trading" message Simple Perps uses, then checks the signature.</p>
+<button id="login">1. Log in with email or Google</button>
+<button id="test" class="plain" disabled>2. Run the Hyperliquid signature test</button>
+<button id="out" class="plain" disabled>Log out</button>
+<div id="log">Not logged in.</div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const log = (msg, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; $('log').appendChild(d); };
+$('log').textContent = '';
+log('Loading Reown…');
+const L = await import('/vendor/lab/appkit-lab.js');
+const kit = L.createAppKit({
+  adapters: [new L.EthersAdapter()],
+  networks: [L.arbitrum],
+  projectId: '9601b5f7690d3167ccdb184f1b85b2ea',
+  metadata: { name: 'Simple Perps', description: 'Trade crypto, stocks and gold in a few taps', url: location.origin, icons: [location.origin + '/icon-192.png'] },
+  features: { email: true, socials: ['google', 'apple', 'x'], connectMethodsOrder: ['email', 'social', 'wallet'], analytics: false, swaps: false, onramp: false },
+  defaultAccountTypes: { eip155: 'eoa' }, // Hyperliquid needs a plain wallet (EOA), not a smart account
+  themeMode: 'dark',
+});
+log('Ready. Tap 1 to log in.');
+let addr = '';
+kit.subscribeAccount(a => {
+  if (a?.isConnected && a.address && a.address !== addr) {
+    addr = a.address;
+    log(`Logged in: ${addr}`, 'ok');
+    log(`Account type: ${a.embeddedWalletInfo?.accountType || 'unknown'} · login: ${a.embeddedWalletInfo?.authProvider || a.embeddedWalletInfo?.user?.email ? 'email/social' : 'wallet'}`);
+    $('test').disabled = false; $('out').disabled = false;
+  } else if (!a?.isConnected && addr) { addr = ''; log('Logged out.'); $('test').disabled = true; $('out').disabled = true; }
+});
+$('login').onclick = () => kit.open({ view: 'Connect' });
+$('out').onclick = () => kit.disconnect();
+$('test').onclick = async () => {
+  $('test').disabled = true;
+  try {
+    const provider = kit.getWalletProvider();
+    const agent = L.privateKeyToAccount(L.generatePrivateKey()).address;
+    const nonce = Date.now();
+    const typed = {
+      domain: { name: 'HyperliquidSignTransaction', version: '1', chainId: 42161, verifyingContract: '0x0000000000000000000000000000000000000000' },
+      types: {
+        EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],
+        'HyperliquidTransaction:ApproveAgent': [{ name: 'hyperliquidChain', type: 'string' }, { name: 'agentAddress', type: 'address' }, { name: 'agentName', type: 'string' }, { name: 'nonce', type: 'uint64' }],
+      },
+      primaryType: 'HyperliquidTransaction:ApproveAgent',
+      message: { hyperliquidChain: 'Mainnet', agentAddress: agent.toLowerCase(), agentName: 'labtest', nonce },
+    };
+    log('Asking the email wallet to sign…');
+    const sig = await provider.request({ method: 'eth_signTypedData_v4', params: [addr, JSON.stringify(typed)] });
+    log(`Signature: ${String(sig).slice(0, 26)}… (${(String(sig).length - 2) / 2} bytes)`);
+    const { EIP712Domain, ...types } = typed.types;
+    const signer = await L.recoverTypedDataAddress({ domain: typed.domain, types, primaryType: typed.primaryType, message: { ...typed.message, nonce: BigInt(nonce) }, signature: sig });
+    const same = signer.toLowerCase() === addr.toLowerCase();
+    log(`Check 1, plain-wallet signature: ${same ? 'PASS, it recovers to this wallet' : `FAIL, recovers to ${signer}`}`, same ? 'ok' : 'bad');
+    // Check 2: ask Hyperliquid itself. This new wallet has no Hyperliquid account, so it says "does not exist",
+    // but the address it names is the one it recovered from the signature.
+    const r = String(sig).replace(/^0x/, '');
+    const body = { action: { type: 'approveAgent', signatureChainId: '0xa4b1', hyperliquidChain: 'Mainnet', agentAddress: agent.toLowerCase(), agentName: 'labtest', nonce },
+      nonce, signature: { r: '0x' + r.slice(0, 64), s: '0x' + r.slice(64, 128), v: parseInt(r.slice(128, 130), 16) } };
+    const res = await fetch('https://api.hyperliquid.xyz/exchange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(x => x.json());
+    const text = JSON.stringify(res);
+    log(`Hyperliquid said: ${text}`);
+    const hlSees = text.toLowerCase().includes(addr.toLowerCase());
+    const accepted = res.status === 'ok';
+    log(`Check 2, Hyperliquid reads the signature as this wallet: ${accepted || hlSees ? 'PASS' : 'FAIL'}`, accepted || hlSees ? 'ok' : 'bad');
+    log(same && (accepted || hlSees) ? '✅ Email wallets work with Hyperliquid.' : '❌ This wallet type will not work with Hyperliquid.', same && (accepted || hlSees) ? 'ok' : 'bad');
+  } catch (e) { log('Error: ' + (e.message || e), 'bad'); }
+  $('test').disabled = false;
+};
+</script>
+</body>
+</html>

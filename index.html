@@ -1191,10 +1191,12 @@
     if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 3000; series.setData([]); $('chart').classList.add('loading'); }
     clearTimeout(candleRetry);
     try {
-      const rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
+      // our server first (shared cache, so a busy home network can't hit Hyperliquid's rate limit), then Hyperliquid directly
+      let rows = (live().net || NET) === NET ? await fetch(`/api/candles?coin=${encodeURIComponent(coin)}&interval=${tf}`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+      if (!Array.isArray(rows) || !rows.length) rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
       if (want !== coin + tf) return; // user switched while loading
-      candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
       if (!Array.isArray(rows)) throw new Error('busy');
+      candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
       series.setData(candles); candlesKey = want; candleWait = 3000; $('chart').classList.remove('loading');
       chart.timeScale().fitContent();
     } catch (e) { // retry soon, backing off if Hyperliquid says we're asking too often
@@ -2710,7 +2712,7 @@
       toast('Renewed for 30 days'); loadMe();
     } catch (e) { toast(e.code === 4001 ? 'Cancelled' : e.message); }
   }
-  setInterval(() => { if (view === 'board') { loadBoard(); if (user) loadMe(); } }, 15000);
+  setInterval(() => { if (view === 'board' && !document.hidden) { loadBoard(); if (user) loadMe(); } }, 15000);
 
   // ================= Pro mode =================
   // One site, two layouts. Simple is the default. Pro adds a live order book, depth chart and trade tape,
@@ -2938,7 +2940,7 @@
       ws._mine = true;
     } catch { setDot(false); }
     clearInterval(pollTimer);
-    pollTimer = setInterval(() => { if (!ws || ws.readyState !== 1) pollBook(); }, 3000);
+    pollTimer = setInterval(() => { if (!document.hidden && (!ws || ws.readyState !== 1)) pollBook(); }, 3000);
   }
   function proDisconnect(keepPoll) {
     if (ws) { ws._mine = false; try { ws.close(); } catch {} ws = null; }
@@ -3118,7 +3120,7 @@
     drawWatch();
     for (const [id, dir] of Object.entries(dirs)) flash(document.querySelector(`[data-wp="${CSS.escape(id)}"]`), dir);
   }
-  function watchOn() { drawWatch(); loadWatch(); clearInterval(watchTimer); if (proOn) watchTimer = setInterval(loadWatch, 3000); }
+  function watchOn() { drawWatch(); loadWatch(); clearInterval(watchTimer); if (proOn) watchTimer = setInterval(() => { if (!document.hidden) loadWatch(); }, 3000); }
   $('wCards').onclick = e => {
     const c = e.target.closest('.wcard')?.dataset.c; if (!c) return;
     if (view !== 'trade') setView('trade');
@@ -3555,8 +3557,10 @@
   drawChips(); pickMarket(coin);
   loadMarkets().finally(() => loadMeta().catch(() => {}).finally(refresh));
   setTimeout(() => $('actionbar').classList.remove('wait'), 8000); // never leave the buttons hidden for long
-  setInterval(refresh, 2000); setInterval(() => loadMeta().catch(() => {}), 60000); setInterval(loadMarkets, 600000);
-  setInterval(loadCandles, 60000);
+  // background tabs stop polling, so several open tabs don't use up Hyperliquid's per-address limit
+  setInterval(() => { if (!document.hidden) refresh(); }, 2000); setInterval(() => loadMeta().catch(() => {}), 60000); setInterval(loadMarkets, 600000);
+  setInterval(() => { if (!document.hidden) loadCandles(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadCandles(); } });
   setInterval(() => loadServer().catch(() => {}), 120000); // re-check location every couple of minutes
 </script>
 </body>

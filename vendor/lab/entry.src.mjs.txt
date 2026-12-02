@@ -1,0 +1,6 @@
+// Lab bundle for testing Reown email / social login with Hyperliquid (not used by the main app)
+export { createAppKit } from '@reown/appkit';
+export { EthersAdapter } from '@reown/appkit-adapter-ethers';
+export { arbitrum } from '@reown/appkit/networks';
+export { recoverTypedDataAddress } from 'viem';
+export { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
