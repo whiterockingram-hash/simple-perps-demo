@@ -82,6 +82,10 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
         wallet TEXT PRIMARY KEY, style TEXT NOT NULL, color TEXT NOT NULL, emoji TEXT NOT NULL, name TEXT NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
       CREATE UNIQUE INDEX IF NOT EXISTS apes_name ON apes (lower(name));
+      CREATE TABLE IF NOT EXISTS attribution (
+        vid TEXT PRIMARY KEY, src TEXT NOT NULL, detail TEXT, landed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        wallet TEXT, connected_at TIMESTAMPTZ);
+      CREATE INDEX IF NOT EXISTS attribution_src ON attribution(src, landed_at);
       CREATE TABLE IF NOT EXISTS aotw_winners (
         week_start BIGINT PRIMARY KEY, leader_id INT NOT NULL, nickname TEXT NOT NULL, points INT NOT NULL);
     `);
@@ -214,6 +218,49 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return [200, v];
   }
 
+  // ---- Ad tracking: where visitors come from, and which sources turn into connected, funded, trading wallets ----
+  // The browser tags each visitor (a random id) with its first source (?src=, utm tags, Instagram, X…) and
+  // reports the wallet when it connects. Funded / traded / fees are read from Hyperliquid for those wallets.
+  async function track(b) {
+    const vid = String(b.vid || ''), src = String(b.src || '').toLowerCase().slice(0, 40), detail = String(b.detail || '').slice(0, 60);
+    if (!/^[a-z0-9]{12,32}$/.test(vid) || !/^[a-z0-9._:-]{1,40}$/.test(src)) return [400, 'Bad request'];
+    if (b.event === 'visit') await q(`INSERT INTO attribution (vid, src, detail) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [vid, src, detail || null]);
+    else if (b.event === 'connect') {
+      const wallet = String(b.wallet || '').toLowerCase();
+      if (!isAddr(wallet)) return [400, 'Bad wallet'];
+      await q(`INSERT INTO attribution (vid, src, detail, wallet, connected_at) VALUES ($1, $2, $3, $4, now())
+               ON CONFLICT (vid) DO UPDATE SET wallet = $4, connected_at = now() WHERE attribution.wallet IS NULL`, [vid, src, detail || null, wallet]);
+    } else return [400, 'Bad event'];
+    return [200, {}];
+  }
+  const walletCache = new Map();
+  async function walletResult(wallet, since) {
+    const hit = walletCache.get(wallet);
+    if (hit && Date.now() - hit.at < 10 * 60e3) return hit.v;
+    const [st, spot, f] = await Promise.all([hl.info({ type: 'clearinghouseState', user: wallet }, 'background').catch(() => null),
+      hl.info({ type: 'spotClearinghouseState', user: wallet }, 'background').catch(() => null), fills(wallet, since).catch(() => [])]);
+    const money = (Number(st?.marginSummary?.accountValue) || 0) + (Number((spot?.balances || []).find(x => x.coin === 'USDC')?.total) || 0);
+    const v = { funded: money > 0.5 || f.length > 0, traded: f.length > 0, fees: f.reduce((a, x) => a + (Number(x.builderFee) || 0), 0),
+      volume: f.reduce((a, x) => a + Math.abs(Number(x.px) * Number(x.sz)) || 0, 0) };
+    walletCache.set(wallet, { at: Date.now(), v });
+    return v;
+  }
+  async function trackStats(viewer, days = 30) {
+    if (!adminSet.has(viewer)) return [403, 'Admins only'];
+    const d = Math.min(365, Math.max(1, Number(days) || 30));
+    const rows = await q(`SELECT src, count(*)::int AS visitors, count(wallet)::int AS connected FROM attribution
+                          WHERE landed_at > now() - ($1 || ' days')::interval GROUP BY src ORDER BY visitors DESC LIMIT 50`, [String(d)]);
+    const wallets = await q(`SELECT DISTINCT ON (wallet) src, wallet, landed_at FROM attribution
+                             WHERE wallet IS NOT NULL AND landed_at > now() - ($1 || ' days')::interval ORDER BY wallet, landed_at LIMIT 300`, [String(d)]);
+    const by = Object.fromEntries(rows.map(r => [r.src, { ...r, funded: 0, traded: 0, fees: 0, volume: 0 }]));
+    for (const w of wallets) {
+      const r = await walletResult(w.wallet, new Date(w.landed_at).getTime()).catch(e => { if (e.busy) throw e; return null; });
+      const s = by[w.src]; if (!r || !s) continue;
+      s.funded += r.funded ? 1 : 0; s.traded += r.traded ? 1 : 0; s.fees += r.fees; s.volume += r.volume;
+    }
+    return [200, { days: d, sources: Object.values(by) }];
+  }
+
   // ---- Ape of the Week ----
   let weekCache = { at: 0, v: null }, computing = null;
   async function standingsFor(start, end) {
@@ -266,6 +313,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       const viewer = await community.sessionWallet(req);
       if (req.method === 'GET') {
         if (p === 'week') reply(await week(url.searchParams.get('wallet')));
+        else if (p === 'track-stats') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await trackStats(viewer, url.searchParams.get('days'))); }
         else if (p === 'ref') reply(await refStats(String(url.searchParams.get('wallet') || '').toLowerCase()));
         else if (p === 'apes') reply(await allApes());
         else if (p === 'ape') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await getApe(viewer)); }
@@ -276,6 +324,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       if (req.method !== 'POST') { send(res, 404, { error: 'Not found' }); return true; }
       const b = await readJson(req);
       if (p === 'ref-claim') reply(await claimRef(b));
+      else if (p === 'track') reply(await track(b));
       else if (!viewer) send(res, 401, { error: 'Sign in first' });
       else if (p === 'alert') reply(await addAlert(viewer, b));
       else if (p === 'ape') reply(await saveApe(viewer, b));
@@ -288,7 +337,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, bustApes: () => { apesCache.at = 0; } };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, bustApes: () => { apesCache.at = 0; } };
 }
 
 module.exports = { RARE_APES, createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };

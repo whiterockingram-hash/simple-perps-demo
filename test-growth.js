@@ -52,7 +52,7 @@ console.log('growth unit checks passed');
   if (!dbUrl) return console.log('Growth database tests skipped (set TEST_DATABASE_URL)');
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts');
   const acct = () => privateKeyToAccount(generatePrivateKey());
-  const A = acct(), B = acct(), AGENT_B = acct(), STRANGER = acct();
+  const A = acct(), B = acct(), AGENT_B = acct(), STRANGER = acct(), ADMIN = acct();
   const a = A.address.toLowerCase(), b = B.address.toLowerCase();
 
   const meta = { BTC: { asset: 0, szDecimals: 5, maxLeverage: 40 } };
@@ -65,9 +65,9 @@ console.log('growth unit checks passed');
   const push = { sendNotification: async (sub, payload) => { pushed.push({ to: sub.endpoint, ...JSON.parse(payload) }); } };
   const social = createSocial({ network: 'testnet', hlApi: 'x', cap: 100, markets: Object.keys(meta), builder: '0xbuilder', builderFee: 30,
     checkLocation: async () => ({ allowed: true, country: 'CA', region: 'BC' }), isBlockedPlace: () => false,
-    databaseUrl: dbUrl, secret: '33'.repeat(32), hl, push, admins: [], log: () => {} });
+    databaseUrl: dbUrl, secret: '33'.repeat(32), hl, push, admins: [ADMIN.address.toLowerCase()], log: () => {} });
   await social.init();
-  await social.query(`TRUNCATE price_alerts, ref_codes, referrals, aotw_winners`);
+  await social.query(`TRUNCATE price_alerts, ref_codes, referrals, aotw_winners, attribution`);
 
   const call = async (method, path, body, token) => {
     let out;
@@ -185,6 +185,26 @@ console.log('growth unit checks passed');
   assert.strictEqual(r.code, 200, JSON.stringify(r)); assert.strictEqual(r.bananas, before + 15);
   assert.strictEqual(r.referral.available, 0);
   assert.strictEqual((await st('POST', 'cashout', { usd: 0.1, kind: 'bananas' }, tA)).code, 400, 'can only convert once');
+
+  // ---- Ad tracking ----
+  const vid1 = 'abcdefabcdef1234', vid2 = 'zzzzzzzzzzzz9999';
+  assert.strictEqual((await call('POST', 'growth/track', { vid: 'x', src: 'tendies', event: 'visit' })).code, 400);
+  assert.strictEqual((await call('POST', 'growth/track', { vid: vid1, src: 'tendies', event: 'visit' })).code, 200);
+  await call('POST', 'growth/track', { vid: vid1, src: 'other', event: 'visit' });
+  await call('POST', 'growth/track', { vid: vid2, src: 'instagram', event: 'visit' });
+  assert.strictEqual((await call('POST', 'growth/track', { vid: vid1, src: 'tendies', event: 'connect', wallet: 'nope' })).code, 400);
+  await call('POST', 'growth/track', { vid: vid1, src: 'tendies', event: 'connect', wallet: a });
+  assert.strictEqual((await call('GET', 'growth/track-stats?days=7')).code, 401);
+  assert.strictEqual((await call('GET', 'growth/track-stats?days=7', null, tA)).code, 403, 'admins only');
+  fillsOf[a].push({ time: Date.now() + 1000, px: '100', sz: '100', builderFee: '25', closedPnl: '0', fee: '25' }); // a trade after landing
+  const tAdmin = await signIn(ADMIN);
+  r = await call('GET', 'growth/track-stats?days=7', null, tAdmin);
+  assert.strictEqual(r.code, 200, JSON.stringify(r));
+  const t1 = r.sources.find(x => x.src === 'tendies');
+  assert.strictEqual(t1.visitors, 1, 'first source wins'); assert.strictEqual(t1.connected, 1);
+  assert.strictEqual(t1.traded, 1); assert(t1.fees >= 25, 'fees from that wallet: ' + t1.fees);
+  assert.strictEqual(r.sources.find(x => x.src === 'instagram').connected, 0);
+  assert(!r.sources.some(x => x.src === 'other'));
 
   await social.end();
   console.log('growth database checks passed');

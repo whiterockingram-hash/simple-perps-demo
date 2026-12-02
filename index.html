@@ -583,6 +583,7 @@
   .nm-name-rainbow{background:linear-gradient(90deg,#FF3B5C,#FF8A00,#FFD23F,#8CFF4A,#3BD5FF,#B26BFF);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent !important;animation:rainbowText 3s linear infinite}
   @keyframes rainbowText{to{background-position:200% 0}}
   .gbadge{margin:0 6px 0 2px}
+  table.trk{width:100%;border-collapse:collapse;font-size:13px} table.trk th,table.trk td{padding:7px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap} table.trk th:first-child,table.trk td:first-child{text-align:left} table.trk th{color:#99a;font-weight:700}
   .stabs{display:flex;gap:6px;margin:0 0 12px}
   .stabs button{flex:1;padding:10px 4px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
   .stabs button.on{border-color:#FFD23F;color:#FFD23F}
@@ -929,6 +930,19 @@
       <div class="sharerow"><button class="big plain" id="shSave">⬇ Save image</button><button class="big plain" id="shCopy">📋 Copy image</button></div>
       <div class="sgrid" id="shLinks"></div>
       <div class="shint">Tip: copy the image, open a post, then paste it in.</div>
+    </div>
+  </div>
+
+  <div class="modal" id="trkModal">
+    <div class="box tall">
+      <button class="x" id="trkX" aria-label="Close">✕</button>
+      <h2>📊 Where traders come from</h2>
+      <div class="pctrow" id="trkDays"><button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button></div>
+      <div id="trkBody"><div class="muted">Loading…</div></div>
+      <div class="shead" style="margin-top:14px">Make a tracking link</div>
+      <div class="mnote" style="margin:4px 0 6px">Give each ad its own word. Visits, connects and trades from it show up above.</div>
+      <div class="reflink"><input id="trkName" placeholder="e.g. tendies" maxlength="30" data-noi18n><button class="big blue" id="trkMake" style="width:auto;padding:0 14px">Copy link</button></div>
+      <div class="mnote" id="trkLink" style="margin:0;word-break:break-all" data-noi18n></div>
     </div>
   </div>
 
@@ -1835,6 +1849,7 @@
       toast('Loading wallet tools…');
       await loadWalletTools();
       [user] = await ethereum.request({ method: 'eth_requestAccounts' }); acctMode = null;
+      window.spTrackConnect && spTrackConnect(user);
       try { residence = localStorage.getItem('residence:' + user) || ''; } catch { residence = ''; }
       if (!residence) await askResidence();
       const wallet = viem.createWalletClient({ account: user, transport: viem.custom(ethereum) });
@@ -3653,6 +3668,63 @@
   $('histX').onclick = () => $('histModal').classList.remove('show');
 
 
+
+  // ---- Ad tracking: tag each visitor with where they came from (first visit wins) ---------------------
+  const TRK = (() => {
+    let t = null; try { t = JSON.parse(localStorage.getItem('sp-trk') || 'null'); } catch {}
+    if (t && t.vid && t.src) return t;
+    const p = new URLSearchParams(location.search), ua = navigator.userAgent, r = document.referrer || '';
+    const host = (() => { try { return r ? new URL(r).hostname.replace(/^www\./, '') : ''; } catch { return ''; } })();
+    let src = p.get('src') || p.get('utm_campaign') || p.get('utm_source') || '', detail = [p.get('utm_medium'), p.get('utm_content')].filter(Boolean).join('/');
+    if (!src && p.get('ref')) src = 'referral';
+    if (!src) {
+      if (/Instagram/i.test(ua) || /instagram\.com$/.test(host)) src = 'instagram';
+      else if (/FBAN|FBAV|FB_IAB/.test(ua) || /facebook\.com$/.test(host)) src = 'facebook';
+      else if (/^(t\.co|x\.com|twitter\.com)$/.test(host)) src = 'x';
+      else if (/(^|\.)google\./.test(host)) src = 'google';
+      else if (/reddit\.com$/.test(host)) src = 'reddit';
+      else if (host && host !== location.hostname) src = host;
+      else src = 'direct';
+      if (p.get('fbclid') && !detail) detail = 'fbclid';
+    }
+    src = src.toLowerCase().replace(/[^a-z0-9._:-]/g, '-').slice(0, 40) || 'direct';
+    const vid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20);
+    t = { vid, src, detail: detail.slice(0, 60) };
+    try { localStorage.setItem('sp-trk', JSON.stringify(t)); } catch {}
+    return t;
+  })();
+  const trk = (event, extra = {}) => fetch('/api/growth/track', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...TRK, event, ...extra }), keepalive: true }).catch(() => {});
+  try { if (!localStorage.getItem('sp-trk-v')) { trk('visit'); localStorage.setItem('sp-trk-v', '1'); } } catch {}
+  window.spTrackConnect = w => { try { if (localStorage.getItem('sp-trk-c') === w) return; localStorage.setItem('sp-trk-c', w); } catch {} trk('connect', { wallet: w.toLowerCase() }); };
+
+  let trkDays = 7;
+  async function openTracking() {
+    $('trkModal').classList.add('show');
+    $('trkBody').innerHTML = '<div class="muted">Loading… (checking each wallet on Hyperliquid)</div>';
+    document.querySelectorAll('#trkDays button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === trkDays));
+    try {
+      await ensureSession();
+      const r = await gapi('track-stats?days=' + trkDays);
+      const rows = r.sources;
+      const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+      $('trkBody').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="trk"><tr><th>Source</th><th>Visits</th><th>Connected</th><th>Funded</th><th>Traded</th><th>Fees</th></tr>` +
+        rows.map(x => `<tr><td><b data-noi18n>${esc(x.src)}</b></td><td>${x.visitors}</td><td>${x.connected} <span class="muted">${pct(x.connected, x.visitors)}</span></td><td>${x.funded}</td><td>${x.traded}</td><td>${money(x.fees)}</td></tr>`).join('') +
+        `</table></div><div class="mnote" style="margin:6px 0 0">Visits count each person once, by where they first came from. Fees are the app fees those traders paid.</div>`
+        : '<div class="muted">No visits tracked yet. New visits start counting now.</div>';
+    } catch (e) { $('trkBody').innerHTML = `<div class="muted">${esc(authErr(e))}</div>`; }
+  }
+  $('trkX').onclick = () => $('trkModal').classList.remove('show');
+  $('trkDays').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; trkDays = Number(b.dataset.d); openTracking(); };
+  $('trkMake').onclick = async () => {
+    const n = $('trkName').value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+    if (!n) return toast('Type a word for this ad');
+    const link = `https://simpleperps.com/?src=${n}`;
+    $('trkLink').textContent = link;
+    try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch {}
+  };
+  window.spOpenTracking = openTracking;
+
   // ---- Ape Nation: every trader builds their own ape ------------------------------------------------
   const APE_STYLES = [['drip', 'Drip'], ['suit', 'The Suit'], ['glitch', 'Glitch'], ['surfer', 'Surfer'], ['moonshot', 'Moonshot'], ['chef', 'Tendies Chef'],
     ['biker', 'Biker'], ['cowboy', 'Cowboy'], ['king', 'The King'], ['dj', 'DJ'], ['degen', 'Degen'], ['skater', 'Skater']];
@@ -3795,13 +3867,15 @@
         <div class="mnote" style="margin:4px 0 8px">Only you see this.</div>
         <div class="pctrow"><button data-ev="2,24">2x · 24h</button><button data-ev="2,48">2x · weekend</button><button data-ev="3,24">3x · 24h</button></div>
         <div class="pctrow"><button id="evEnd">End event</button><button id="giftMe">Gift me 100,000 🍌</button></div>
-        <button class="big plain" id="payList" style="width:100%">💵 USDC payouts to send</button><div id="payBox"></div>` : '');
+        <button class="big plain" id="payList" style="width:100%">💵 USDC payouts to send</button><div id="payBox"></div>
+        <button class="big plain" id="trkOpen" style="width:100%;margin-top:8px">📊 Where traders come from</button>` : '');
       $('coBan').onclick = () => cashout('bananas'); $('coUsd').onclick = () => cashout('usdc');
       if (S.admin) {
         $('storeBody').querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => { const [m, h] = b.dataset.ev.split(',').map(Number);
           try { useShop(await sapi('event', { mult: m, hours: h, name: m === 2 ? 'Double Bananas' : 'Triple Bananas' })); drawStore(); toast('Event started 🎉'); } catch (e) { toast(e.message); } });
         $('evEnd').onclick = async () => { try { useShop(await sapi('event-end', {})); drawStore(); toast('Event ended'); } catch (e) { toast(e.message); } };
         $('giftMe').onclick = async () => { try { useShop(await sapi('grant', { amount: 100000 })); drawStore(); toast('🍌 Gift added'); } catch (e) { toast(e.message); } };
+        $('trkOpen').onclick = () => { $('storeModal').classList.remove('show'); openTracking(); };
         $('payList').onclick = async () => { try { const j = await sapi('payouts');
           $('payBox').innerHTML = j.payouts.length ? j.payouts.map(p => `<div class="alrow"><span>${esc(p.wallet.slice(0, 6) + '…' + p.wallet.slice(-4))}</span><b>$${Number(p.usd).toFixed(2)}</b></div>`).join('') : '<div class="muted">No payout requests yet.</div>'; } catch (e) { toast(e.message); } };
       }
