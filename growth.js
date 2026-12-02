@@ -82,6 +82,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
         wallet TEXT PRIMARY KEY, style TEXT NOT NULL, color TEXT NOT NULL, emoji TEXT NOT NULL, name TEXT NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
       CREATE UNIQUE INDEX IF NOT EXISTS apes_name ON apes (lower(name));
+      CREATE TABLE IF NOT EXISTS trade_watch (wallet TEXT PRIMARY KEY, last_time BIGINT NOT NULL, liq_warned_at BIGINT NOT NULL DEFAULT 0, off BOOLEAN NOT NULL DEFAULT false);
       CREATE TABLE IF NOT EXISTS attribution (
         vid TEXT PRIMARY KEY, src TEXT NOT NULL, detail TEXT, landed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         wallet TEXT, connected_at TIMESTAMPTZ);
@@ -218,6 +219,64 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return [200, v];
   }
 
+  // ---- Trade alerts: a phone alert when your trade closes (take-profit, stop-loss, liquidation) or gets close
+  // to liquidation. Goes to every wallet that turned on phone alerts, unless they switch trade alerts off.
+  const pushWallets = async () => (await q(`SELECT DISTINCT p.wallet FROM push_subs p LEFT JOIN trade_watch w ON w.wallet = p.wallet
+                                           WHERE w.off IS NOT TRUE LIMIT 300`)).map(r => r.wallet);
+  const usd = n => (n < 0 ? '-$' : '+$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const closeTitle = f => {
+    const coin = nameOf(f.coin), side = /Short/.test(f.dir) ? 'short' : 'long', pnl = Number(f.closedPnl) || 0;
+    if (/Liquidat/.test(f.dir)) return `💀 Your ${coin} ${side} was liquidated`;
+    return pnl >= 0 ? `🎯 ${coin} ${side} closed in profit` : `🛑 ${coin} ${side} closed`;
+  };
+  let watching = false;
+  async function checkTrades() {
+    if (watching) return;
+    watching = true;
+    try {
+      for (const wallet of await pushWallets()) {
+        const [row] = await q(`SELECT * FROM trade_watch WHERE wallet = $1`, [wallet]);
+        const since = Number(row?.last_time) || Date.now();
+        if (!row) { await q(`INSERT INTO trade_watch (wallet, last_time) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [wallet, since]); continue; }
+        const f = (await fills(wallet, since + 1)).filter(x => Number(x.time) > since);
+        // one alert per closing order, summing its fills
+        const closes = new Map();
+        for (const x of f) if (/Close|Liquidat|>/.test(x.dir)) {
+          const c = closes.get(x.oid) || { ...x, closedPnl: 0, fee: 0, sz: 0 };
+          c.closedPnl += Number(x.closedPnl) || 0; c.fee += (Number(x.fee) || 0) + (Number(x.builderFee) || 0); c.sz += Number(x.sz) || 0; c.px = x.px;
+          closes.set(x.oid, c);
+        }
+        for (const c of closes.values()) {
+          await community.alertWallets([wallet], { title: closeTitle(c), body: `${usd(c.closedPnl - c.fee)} after fees, at ${fmt(c.px)}. Tap to share it.`,
+            tag: `close-${c.oid}`, url: '/?history=1' }).catch(() => {});
+        }
+        const until = f.length ? Math.max(...f.map(x => Number(x.time))) : since;
+        // close to liquidation? warn at most every 6 hours
+        let warned = Number(row.liq_warned_at) || 0;
+        if (Date.now() - warned > 6 * 36e5) {
+          const st = await hl.info({ type: 'clearinghouseState', user: wallet }, 'background').catch(() => null);
+          const mids = st && st.assetPositions?.length ? await hl.mids('background').catch(() => ({})) : {};
+          for (const { position: p } of st?.assetPositions || []) {
+            const liq = Number(p.liquidationPx), mid = mids[p.coin];
+            if (!liq || !mid || Math.abs(mid - liq) / mid > 0.05) continue;
+            await community.alertWallets([wallet], { title: `⚠️ ${nameOf(p.coin)} is close to liquidation`,
+              body: `Now ${fmt(mid)}, liquidation at ${fmt(liq)}. Add margin, set a stop or close part of it.`, tag: `liq-${p.coin}`, url: `/?m=${encodeURIComponent(p.coin)}` }).catch(() => {});
+            warned = Date.now();
+            break;
+          }
+        }
+        await q(`UPDATE trade_watch SET last_time = $2, liq_warned_at = $3 WHERE wallet = $1`, [wallet, until, warned]);
+      }
+    } catch (e) { if (!e.busy) log('trade alert check failed', e.message); }
+    finally { watching = false; }
+  }
+  async function tradeAlerts(wallet, b) {
+    if (b && typeof b.on === 'boolean') await q(`INSERT INTO trade_watch (wallet, last_time, off) VALUES ($1, $2, $3)
+      ON CONFLICT (wallet) DO UPDATE SET off = $3`, [wallet, Date.now(), !b.on]);
+    const [row] = await q(`SELECT off FROM trade_watch WHERE wallet = $1`, [wallet]);
+    return [200, { on: !(row && row.off) }];
+  }
+
   // ---- Ad tracking: where visitors come from, and which sources turn into connected, funded, trading wallets ----
   // The browser tags each visitor (a random id) with its first source (?src=, utm tags, Instagram, X…) and
   // reports the wallet when it connects. Funded / traded / fees are read from Hyperliquid for those wallets.
@@ -302,8 +361,9 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   }
 
   let timer = null;
-  function start() { timer = setInterval(checkAlerts, 20000); }
-  function stop() { clearInterval(timer); }
+  let tradeTimer = null;
+  function start() { timer = setInterval(checkAlerts, 20000); tradeTimer = setInterval(checkTrades, 60000); }
+  function stop() { clearInterval(timer); clearInterval(tradeTimer); }
 
   async function route(req, res, url, { send, readJson }) {
     if (!url.pathname.startsWith('/api/growth/')) return false;
@@ -317,6 +377,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
         else if (p === 'ref') reply(await refStats(String(url.searchParams.get('wallet') || '').toLowerCase()));
         else if (p === 'apes') reply(await allApes());
         else if (p === 'ape') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await getApe(viewer)); }
+        else if (p === 'trade-alerts') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await tradeAlerts(viewer)); }
         else if (p === 'alerts') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await listAlerts(viewer)); }
         else send(res, 404, { error: 'Not found' });
         return true;
@@ -327,6 +388,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       else if (p === 'track') reply(await track(b));
       else if (!viewer) send(res, 401, { error: 'Sign in first' });
       else if (p === 'alert') reply(await addAlert(viewer, b));
+      else if (p === 'trade-alerts') reply(await tradeAlerts(viewer, b));
       else if (p === 'ape') reply(await saveApe(viewer, b));
       else if (p === 'alert-delete') reply(await deleteAlert(viewer, b.id));
       else send(res, 404, { error: 'Not found' });
@@ -337,7 +399,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, bustApes: () => { apesCache.at = 0; } };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, checkTrades, tradeAlerts, bustApes: () => { apesCache.at = 0; } };
 }
 
 module.exports = { RARE_APES, createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };

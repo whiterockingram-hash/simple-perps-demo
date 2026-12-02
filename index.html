@@ -999,6 +999,7 @@
       <div class="pctrow" id="alQuick"><button data-q="-10">-10%</button><button data-q="-5">-5%</button><button data-q="5">+5%</button><button data-q="10">+10%</button></div>
       <input id="alPx" type="number" inputmode="decimal" step="any" placeholder="Alert price in USD">
       <button class="big blue" id="alSave" style="width:100%">Set alert</button>
+      <label class="check" style="display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px"><input type="checkbox" id="tradeAlerts" checked> <span>📲 Also alert me when my trades close (take-profit, stop-loss) or get close to liquidation</span></label>
       <div class="manlbl" style="margin-top:14px">Your alerts</div>
       <div id="alList"></div>
     </div>
@@ -1209,8 +1210,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=4')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=4')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=5')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=5')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -1850,6 +1851,7 @@
       await loadWalletTools();
       [user] = await ethereum.request({ method: 'eth_requestAccounts' }); acctMode = null;
       window.spTrackConnect && spTrackConnect(user);
+      if (new URLSearchParams(location.search).get('history') === '1' && !window.spHistOpened) { window.spHistOpened = true; setTimeout(() => openHistory(), 1500); }
       try { residence = localStorage.getItem('residence:' + user) || ''; } catch { residence = ''; }
       if (!residence) await askResidence();
       const wallet = viem.createWalletClient({ account: user, transport: viem.custom(ethereum) });
@@ -2530,11 +2532,12 @@
     const D = sz => `400 ${sz}px "Dela Gothic One", system-ui, sans-serif`;
     const B = (w, sz) => `${w} ${sz}px "Bricolage Grotesque", system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
     // candles: pick a timeframe that shows the whole trade (or the last day when we don't know when it opened)
-    const now = Date.now(), opened = t.openedAt ? new Date(t.openedAt).getTime() : 0;
+    const closed = t.closedAt ? new Date(t.closedAt).getTime() : 0;
+    const now = closed ? Math.min(Date.now(), closed + 3 * 36e5) : Date.now(), opened = t.openedAt ? new Date(t.openedAt).getTime() : 0;
     const span = Math.max(4 * 36e5, opened ? (now - opened) * 1.3 : 24 * 36e5);
     const IV = [['5m', 3e5], ['15m', 9e5], ['1h', 36e5], ['4h', 144e5], ['1d', 864e5]];
     const [iv] = IV.find(([, ms]) => span / ms <= 110) || IV[4];
-    const rows = await post({ type: 'candleSnapshot', req: { coin: t.coin, interval: iv, startTime: now - span, endTime: now } });
+    const rows = await post({ type: 'candleSnapshot', req: { coin: t.coin, interval: iv, startTime: Math.floor(now - span), endTime: Math.floor(now) } });
     const cs = (Array.isArray(rows) ? rows : []).map(r => ({ t: r.t, o: +r.o, h: +r.h, l: +r.l, c: +r.c }));
     if (cs.length < 3) throw new Error('No chart data for this market yet');
     const nowPx = Number(t.markPx || t.exitPx || cs[cs.length - 1].c);
@@ -2589,10 +2592,10 @@
       g.lineWidth = 4; g.strokeStyle = '#000'; g.stroke();
     }
     // labelled lines: Entry, Sell at, Stop, Liq, Now. Labels nudge apart so they never overlap.
-    const tags = [...lines, ['Now', nowPx, '#F7F4FF']].map(([n, px, col]) => ({ n, px, col, yy: y(px) })).sort((a, b) => a.yy - b.yy);
+    const tags = [...lines, [t.closedAt ? 'Exit' : 'Now', nowPx, '#F7F4FF']].map(([n, px, col]) => ({ n, px, col, yy: y(px) })).sort((a, b) => a.yy - b.yy);
     for (let k = 1; k < tags.length; k++) if (tags[k].yy - tags[k - 1].yy < 62) tags[k].yy = tags[k - 1].yy + 62;
     for (const tg of tags) {
-      g.strokeStyle = tg.col; g.lineWidth = tg.n === 'Now' ? 3 : 4; g.setLineDash(tg.n === 'Now' || tg.n === 'Liq' ? [14, 10] : []);
+      g.strokeStyle = tg.col; g.lineWidth = tg.n === 'Now' || tg.n === 'Exit' ? 3 : 4; g.setLineDash(tg.n === 'Now' || tg.n === 'Exit' || tg.n === 'Liq' ? [14, 10] : []);
       g.beginPath(); g.moveTo(X0, y(tg.px)); g.lineTo(X1 + 10, y(tg.px)); g.stroke(); g.setLineDash([]);
       g.font = B(800, 30); const txt = `${tg.n} ${pxMoney(tg.px)}`, tw = Math.min(g.measureText(txt).width + 28, 250);
       g.fillStyle = tg.col; g.beginPath(); g.roundRect(W - 60 - tw - 10, tg.yy - 24, tw, 48, 12); g.fill();
@@ -3646,6 +3649,7 @@
         byOrder.set(f.oid, g);
       }
       const list = [...byOrder.values()].sort((a, b) => b.time - a.time);
+      histList = list;
       if (!list.length) { $('histBody').innerHTML = '<div class="muted">No trades yet. Your trades will show up here.</div>'; return; }
       const closes = list.filter(t => /Close|Liquidat|>/.test(t.dir));
       const net = list.reduce((a, t) => a + t.pnl - t.fee, 0), fees = list.reduce((a, t) => a + t.fee, 0);
@@ -3656,14 +3660,28 @@
           <div>Wins<b>${closes.length ? `${wins} of ${closes.length}` : '-'}</b></div>
           <div>Fees paid<b>${money(fees)}</b></div></div>
         <div class="mnote" style="margin:0 0 4px">Your last ${Math.min(list.length, 2000)} orders, newest first.</div>` +
-        list.slice(0, 200).map(t => {
+        list.slice(0, 200).map((t, i) => {
           const closing = /Close|Liquidat|>/.test(t.dir);
           return `<div class="hrow"><div><b>${DIR_TXT(t.dir)}</b> ${esc(label(t.coin))}
             <div class="hsub">${when(t.time)} · ${Number(t.sz.toPrecision(6))} at ${pxMoney(t.ntl / t.sz)} · fee ${money(t.fee)}</div></div>
-            ${closing ? `<b class="${t.pnl >= 0 ? 'pos' : 'neg'}">${t.pnl >= 0 ? '+' : ''}${money(t.pnl)}</b>` : `<span class="muted">${money(t.ntl)}</span>`}</div>`;
+            ${closing ? `<span style="text-align:right"><b class="${t.pnl >= 0 ? 'pos' : 'neg'}">${t.pnl >= 0 ? '+' : ''}${money(t.pnl)}</b><br><button class="mini" data-hshare="${i}" style="margin-top:4px">📸 Share</button></span>` : `<span class="muted">${money(t.ntl)}</span>`}</div>`;
         }).join('');
     } catch (e) { $('histBody').innerHTML = `<div class="muted">Couldn't load your history: ${esc(e.message)}</div>`; }
   }
+  // Share a closed trade from history: rebuild entry and exit from the fills, then use the usual chart / card share
+  let histList = [];
+  async function shareClosed(c) {
+    const long = /Close Long|Long > Short|Liquidated.*Long/.test(c.dir); // the side of the trade that closed
+    const exit = c.ntl / c.sz, entry = long ? exit - c.pnl / c.sz : exit + c.pnl / c.sz;
+    const opened = histList.find(o => o.coin === c.coin && o.time < c.time && /Open/.test(o.dir));
+    let lev = 1;
+    try { const a = await post({ type: 'activeAssetData', user, coin: c.coin }); lev = Number(a?.leverage?.value) || 1; } catch {}
+    const roe = entry ? (long ? exit - entry : entry - exit) / entry * 100 * lev : 0;
+    shareTrade({ coin: c.coin, side: long ? 'long' : 'short', lev, entryPx: entry, exitPx: exit, markPx: exit, roe,
+      closedAt: new Date(c.time).toISOString(), openedAt: opened ? new Date(opened.time).toISOString() : null,
+      nickname: (mine && mine.nickname) || (myApe && myApe.name) || '' });
+  }
+  $('histBody').onclick = e => { const b = e.target.closest('[data-hshare]'); if (!b) return; const c = histList[Number(b.dataset.hshare)]; if (c) shareClosed(c); };
   $('histBtn').onclick = openHistory;
   $('histX').onclick = () => $('histModal').classList.remove('show');
 
@@ -3925,10 +3943,15 @@
     $('alCoin').textContent = M().name; $('alNow').textContent = pxMoney(lastMid); $('alPx').value = '';
     $('alertModal').classList.add('show');
     $('alList').innerHTML = '<div class="muted" style="padding:8px 0">Loading…</div>';
-    try { await ensureSession(); drawAlertList((await gapi('alerts')).alerts); }
+    try { await ensureSession(); drawAlertList((await gapi('alerts')).alerts); $('tradeAlerts').checked = (await gapi('trade-alerts')).on; }
     catch (e) { $('alList').innerHTML = `<div class="muted" style="padding:8px 0">${esc(authErr(e))}</div>`; }
   }
   $('mAlert').onclick = openAlerts;
+  $('tradeAlerts').onchange = async () => {
+    const on = $('tradeAlerts').checked;
+    try { if (on) await enableAlerts(); await gapi('trade-alerts', { on }); toast(on ? '📲 Trade alerts on' : 'Trade alerts off'); }
+    catch (e) { $('tradeAlerts').checked = !on; toast(authErr(e)); }
+  };
   $('alertX').onclick = () => $('alertModal').classList.remove('show');
   $('alQuick').onclick = e => { const b = e.target.closest('button'); if (!b || !lastMid) return;
     $('alPx').value = fmtPx(lastMid * (1 + Number(b.dataset.q) / 100)); };

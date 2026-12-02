@@ -206,6 +206,21 @@ console.log('growth unit checks passed');
   assert.strictEqual(r.sources.find(x => x.src === 'instagram').connected, 0);
   assert(!r.sources.some(x => x.src === 'other'));
 
+  // ---- Trade alerts: a closed trade sends one phone alert; switching off stops them ----
+  pushed.length = 0;
+  await social.query(`DELETE FROM trade_watch`);
+  await social.growth.checkTrades(); // first run just starts watching A (A has a phone subscription)
+  fillsOf[a].push({ time: Date.now() + 5000, coin: 'BTC', dir: 'Close Long', oid: 77, px: '65000', sz: '0.01', closedPnl: '12.5', fee: '0.2' });
+  await social.query(`UPDATE trade_watch SET last_time = $1`, [Date.now()]);
+  await social.growth.checkTrades(); await social.growth.checkTrades();
+  assert.strictEqual(pushed.filter(x => /closed in profit/.test(x.title)).length, 1, JSON.stringify(pushed));
+  assert(/\+\$12\.30 after fees/.test(pushed[0].body), pushed[0].body);
+  r = await call('POST', 'growth/trade-alerts', { on: false }, tA); assert.strictEqual(r.on, false);
+  pushed.length = 0;
+  fillsOf[a].push({ time: Date.now() + 9000, coin: 'BTC', dir: 'Close Long', oid: 78, px: '65000', sz: '0.01', closedPnl: '1', fee: '0' });
+  await social.growth.checkTrades();
+  assert.strictEqual(pushed.length, 0, 'off means off');
+
   await social.end();
   console.log('growth database checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
