@@ -167,7 +167,7 @@ function createSocial(opts) {
   }
   const admins = (opts.admins ?? (process.env.ADMIN_WALLETS || builder || '').split(',')).map(x => x.trim()).filter(Boolean);
   const community = enabled ? createCommunity({ q, hl, log, push, admins }) : null;
-  const growth = enabled ? createGrowth({ q, hl, community, log }) : null;
+  const growth = enabled ? createGrowth({ q, hl, community, log, admins }) : null;
 
   async function init() {
     if (!enabled) return;

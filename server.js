@@ -226,7 +226,7 @@ const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_US
 
 const igBot = createIgBot();
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
 const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'qr.png', 'privacy.html', 'lab.html', 'i18n.js']);
@@ -238,8 +238,9 @@ function serveFile(req, res) {
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   // and the trading-desk beats in audio/ (Pro page vibes)
   const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);
+  const isApe = /^apes\/[a-z]+\.webp$/.test(name); // Ape Nation avatars
   const isVendor = /^vendor\/[a-z0-9.-]+\.js$/.test(name) || /^vendor\/lab\/appkit-[A-Za-z0-9-]+\.js$/.test(name); // pinned third-party code (versioned file names)
-  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio && !isVendor) name = 'index.html';
+  if (!PUBLIC.has(name) && !/^ig\/[a-z0-9-]+\.jpg$/.test(name) && !isAudio && !isVendor && !isApe) name = 'index.html';
   fs.readFile(path.join(ROOT, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     if (isAudio) {

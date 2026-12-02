@@ -553,6 +553,22 @@
   .reflink button{white-space:nowrap}
   details.rules{font-size:13px;color:#99a;margin-top:8px}
   details.rules summary{cursor:pointer;font-weight:700}
+  .apeav{--c:#8CFF4A;--s:34px;position:relative;display:inline-block;width:var(--s);height:var(--s);border-radius:50%;border:3px solid var(--c);background:#1A1524;flex:0 0 auto;vertical-align:middle;margin-right:8px;box-shadow:2px 2px 0 #000}
+  .apeav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .apeav i{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:calc(var(--s) * .45);line-height:1;filter:drop-shadow(1px 1px 0 #000)}
+  .apegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+  .apegrid button{padding:0;border:3px solid transparent;border-radius:16px;background:#1A1524;cursor:pointer;overflow:hidden;aspect-ratio:1}
+  .apegrid button img{width:100%;height:100%;object-fit:cover;display:block}
+  .apegrid button.on{border-color:var(--c,#8CFF4A);transform:scale(1.04)}
+  .swatches,.emojis{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .swatches button{width:34px;height:34px;border-radius:50%;border:3px solid #000;cursor:pointer}
+  .swatches button.on{outline:3px solid #F7F4FF;outline-offset:2px}
+  .emojis button{width:42px;height:42px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;font-size:22px;cursor:pointer}
+  .emojis button.on{border-color:#8CFF4A;background:rgba(140,255,74,.12)}
+  .apehero{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+  .apehero .apeav{--s:84px;margin:0}
+  .apestrip{display:flex;gap:6px;overflow:hidden;margin:8px 0 4px}
+  .apestrip img{width:44px;height:44px;border-radius:50%;border:2px solid #000;flex:0 0 auto}
   .langlist{display:grid;gap:8px} .langlist button{padding:14px;border-radius:14px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
   .langlist button.on{border-color:#8CFF4A;color:#8CFF4A}
   html[lang^="zh"]{--display:'Dela Gothic One','Bricolage Grotesque',"PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
@@ -669,6 +685,10 @@
   </div>
 
   <div id="boardView" style="display:none">
+    <div class="card" id="apeCard">
+      <div class="poshead"><h2>🦍 Ape Nation</h2></div>
+      <div id="apeBox"></div>
+    </div>
     <div class="card" id="aotwCard">
       <div class="poshead"><h2>🦍 Ape of the Week</h2><span class="addfunds" id="aotwEnds"></span></div>
       <div id="aotwBox"><div class="muted">Loading…</div></div>
@@ -879,6 +899,23 @@
       <div class="sharerow"><button class="big plain" id="shSave">⬇ Save image</button><button class="big plain" id="shCopy">📋 Copy image</button></div>
       <div class="sgrid" id="shLinks"></div>
       <div class="shint">Tip: copy the image, open a post, then paste it in.</div>
+    </div>
+  </div>
+
+  <div class="modal" id="apeModal">
+    <div class="box tall">
+      <button class="x" id="apeX" aria-label="Close">✕</button>
+      <h2>🦍 Build your ape</h2>
+      <div class="apehero"><span class="apeav" id="apePrev"><img alt=""><i></i></span>
+        <div style="flex:1"><div class="manlbl">Name</div><input id="apeName" maxlength="20" placeholder="Your ape's name" data-noi18n></div></div>
+      <div class="manlbl">Pick your ape</div>
+      <div class="apegrid" id="apeStyles"></div>
+      <div class="manlbl">Signature colour</div>
+      <div class="swatches" id="apeColors"></div>
+      <div class="manlbl">Your emoji (it flies when you trade)</div>
+      <div class="emojis" id="apeEmojis" data-noi18n></div>
+      <button class="big blue" id="apeSave" style="width:100%">Save my ape</button>
+      <div class="mnote" style="margin-top:8px">Your ape shows on the leaderboard, in the Trollbox and on your share cards.</div>
     </div>
   </div>
 
@@ -1118,8 +1155,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=2')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=2')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=3')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=3')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -2118,7 +2155,7 @@
     $('chatView').style.display = v === 'chat' ? '' : 'none';
     if (v === 'chat') startChat(); else if (!$('sheet').classList.contains('docked')) stopChat(); // Pro desktop keeps the Trollbox panel live
     document.querySelector('.actionbar').style.display = v === 'trade' ? '' : 'none';
-    if (v === 'board') { loadBoard(); loadMe(); window.spLoadGrowth && spLoadGrowth(); }
+    if (v === 'board') { loadBoard(); loadMe(); window.spLoadGrowth && spLoadGrowth(); window.spLoadApes && spLoadApes(); }
     window.scrollTo(0, 0);
   }
   $('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return;
@@ -2169,7 +2206,7 @@
       const lvls = [`Entry ${pxMoney(t.entryPx)}`, t.markPx ? `Now ${pxMoney(t.markPx)}` : '', t.sl ? `Stop ${pxMoney(t.sl)}` : '', t.tp ? `Sell at ${pxMoney(t.tp)}` : ''].filter(Boolean).join(' · ');
       const rx = RX.map(([k, e]) => `<button data-rx="${k}" data-t="${i}" class="${(t.mine || []).includes(k) ? 'on' : ''}">${e}${t.reactions?.[k] ? `<b>${t.reactions[k]}</b>` : ''}</button>`).join('');
       return `<div class="trow">
-        <div class="who"><span><span class="rank">#${i + 1}</span><b class="nick" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
+        <div class="who"><span><span class="rank">#${i + 1}</span>${apeHtml(APES[t.leaderId], 28)}<b class="nick" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
         <div class="what"><span class="m">${esc(label(t.coin))}<span class="sidepill ${t.side}">${t.side === 'long' ? 'LONG' : 'SHORT'} ${Math.round(t.lev)}x</span>${flairHtml(t.flairs)}</span>
           <span class="roe ${t.roe >= 0 ? 'pos' : 'neg'}">${pctTxt(t.roe)}</span></div>
         <div class="lv"><span>${lvls}</span>${t.leaderId === myId ? '' : `<button class="mini blue" data-copy="${i}">Copy</button>`}</div>
@@ -2271,7 +2308,7 @@
   let chatTimer = null, chatLastId = 0, chatBusy = false;
   const chatTime = d => new Date(d).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
   function chatRow(m, isAdmin) {
-    return `<div class="cmsg${m.mine ? ' me' : ''}" data-id="${m.id}"><span class="who${m.authorLeaderId ? ' nick' : ''}" ${m.authorLeaderId ? `data-prof="${m.authorLeaderId}"` : ''}>${esc(m.nickname)}</span>${esc(m.body)}<time>${chatTime(m.createdAt)}</time>`
+    return `<div class="cmsg${m.mine ? ' me' : ''}" data-id="${m.id}">${apeHtml(m.ape, 24)}<span class="who${m.authorLeaderId ? ' nick' : ''}" ${m.authorLeaderId ? `data-prof="${m.authorLeaderId}"` : ''}>${esc(m.nickname)}</span>${esc(m.body)}<time>${chatTime(m.createdAt)}</time>`
       + `${m.mine || isAdmin ? `<span class="act" data-del="${m.id}">delete</span>` : ''}${!m.mine ? `<span class="act" data-rep="${m.id}">report</span>` : ''}</div>`;
   }
   async function loadChat(fresh) {
@@ -2335,7 +2372,7 @@
       const st = p.stats, pc = n => n == null ? '–' : pctTxt(n);
       const followingIds = new Set(mine.follows.filter(f => f.status !== 'stopped').map(f => f.leader_id));
       const isMe = mine.leader?.id === p.id;
-      $('profBody').innerHTML = `<h2 style="margin:0 0 4px">${esc(p.nickname)}</h2>
+      $('profBody').innerHTML = `<h2 style="margin:0 0 4px;display:flex;align-items:center">${apeHtml(APES[p.id], 52)}${esc(p.nickname)}</h2>
         <div>${flairHtml(p.flairs).replace('margin-left:6px', '') || '<span class="muted" style="font-size:12px">No flairs yet</span>'}</div>
         <div class="stats">
           <div><small>Win rate</small><b>${st.winRate == null ? '–' : Math.round(st.winRate) + '%'}</b></div>
@@ -2420,7 +2457,7 @@
     if (fl) { g.fillStyle = '#ECE2FF'; g.font = B(700, 38); g.fillText(fl, 90, 852); }
     g.fillStyle = '#F7F4FF'; g.font = D(46); g.fillText(`@${t.nickname || 'anon ape'}`, 90, 950);
     g.fillStyle = '#A79FB8'; g.font = B(600, 30); g.fillText('simpleperps.com · not financial advice', 90, 1000);
-    const m = await loadImg('mascot.png');
+    const m = await loadImg(apeSrc(t && t.leaderId ? APES[t.leaderId] : myApe) || 'mascot.png');
     if (m) {
       g.save(); g.translate(905, 175); g.rotate(.12);
       g.fillStyle = '#000'; g.beginPath(); g.arc(8, 8, 104, 0, Math.PI * 2); g.fill();
@@ -2462,7 +2499,7 @@
     g.fillStyle = t.side === 'long' ? '#0E0B15' : '#fff'; g.fillText(side, 116, 402);
     g.fillStyle = up ? '#8CFF4A' : '#FF3B5C'; g.font = D(170);
     g.fillText(`${up ? '+' : ''}${Number(t.roe ?? 0).toFixed(1)}%`, 76, 610);
-    const m = await loadImg('mascot.png');
+    const m = await loadImg(apeSrc(t && t.leaderId ? APES[t.leaderId] : myApe) || 'mascot.png');
     if (m) {
       g.save(); g.translate(905, 190); g.rotate(.12);
       g.fillStyle = '#000'; g.beginPath(); g.arc(8, 8, 104, 0, Math.PI * 2); g.fill();
@@ -2645,7 +2682,7 @@
     const when = sn.at.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     g.fillText(`Live from Hyperliquid · ${when}${addr ? ` · ${user.slice(0, 6)}…${user.slice(-4)}` : ''}`, 90, H - 104);
     g.fillText('simpleperps.com · not financial advice', 90, H - 64);
-    const m = await loadImg('mascot.png');
+    const m = await loadImg(apeSrc(t && t.leaderId ? APES[t.leaderId] : myApe) || 'mascot.png');
     if (m) {
       g.save(); g.translate(905, 175); g.rotate(.12);
       g.fillStyle = '#000'; g.beginPath(); g.arc(8, 8, 104, 0, Math.PI * 2); g.fill();
@@ -3456,6 +3493,12 @@
     function fx(kind, preview) {
       if (SOUNDS[kind]) SOUNDS[kind]();
       if ((V.fx || preview) && EFFECTS[kind]) EFFECTS[kind]();
+      // Ape Nation: your own emoji joins the party on every trade
+      const e = window.spMyApe && spMyApe.emoji;
+      if ((V.fx || preview) && e && !reduce() && ['rocket', 'short', 'tendies', 'diamonds', 'closed'].includes(kind)) {
+        const W = innerWidth, H = innerHeight;
+        for (let i = 0; i < 9; i++) particle(e, [R(W * .1, W * .9), H + 50, R(-30, 30), .8], [[R(W * .1, W * .9), R(H * .15, H * .55), R(-60, 60), 1.3], [R(0, W), -80, R(-90, 90), 1]], R(1300, 1900), 40, 150 + i * 70);
+      }
     }
     window.spFx = fx;
 
@@ -3564,6 +3607,73 @@
   $('histBtn').onclick = openHistory;
   $('histX').onclick = () => $('histModal').classList.remove('show');
 
+
+  // ---- Ape Nation: every trader builds their own ape ------------------------------------------------
+  const APE_STYLES = [['drip', 'Drip'], ['suit', 'The Suit'], ['glitch', 'Glitch'], ['surfer', 'Surfer'], ['moonshot', 'Moonshot'], ['chef', 'Tendies Chef'],
+    ['biker', 'Biker'], ['cowboy', 'Cowboy'], ['king', 'The King'], ['dj', 'DJ'], ['degen', 'Degen'], ['skater', 'Skater']];
+  const APE_COLORS = ['#8CFF4A', '#FFD23F', '#FF3B5C', '#3BD5FF', '#B26BFF', '#FF8A00', '#FF5FD2', '#F7F4FF'];
+  const APE_EMOJI = ['🚀', '💎', '🙌', '🍗', '🔥', '🌙', '🐂', '🐻', '💀', '🎯', '👑', '⚡', '🍌', '🦍', '💰', '🧠'];
+  let APES = {}, myApe = null, canMr = false, apeDraft = null;
+  const apeSrc = a => a ? (a.style === 'mr' ? '/mascot.png' : `/apes/${a.style}.webp`) : '';
+  function apeHtml(a, size = 34) {
+    if (!a || !a.style) return '';
+    return `<span class="apeav" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy"><i>${esc(a.emoji || '')}</i></span>`;
+  }
+  const apeKey = () => 'sp-ape:' + (user || '');
+  function setMyApe(a) { myApe = a; window.spMyApe = a; try { a ? localStorage.setItem(apeKey(), JSON.stringify(a)) : localStorage.removeItem(apeKey()); } catch {} }
+  async function loadApes() {
+    try { APES = (await fetch('/api/growth/apes', { cache: 'no-store' }).then(r => r.json())).leaders || {}; } catch {}
+    if (user && !myApe) { try { setMyApe(JSON.parse(localStorage.getItem(apeKey()) || 'null')); } catch {} }
+    if (user && session) { try { const r = await gapi('ape'); canMr = !!r.canMr; setMyApe(r.ape); } catch {} }
+    drawApeCard();
+  }
+  function drawApeCard() {
+    const strip = `<div class="apestrip">${APE_STYLES.map(([k]) => `<img src="/apes/${k}.webp" alt="">`).join('')}</div>`;
+    $('apeBox').innerHTML = myApe
+      ? `<div class="apehero">${apeHtml(myApe, 84)}<div><b style="font-size:20px">${esc(myApe.name)}</b><div class="mnote" style="margin:2px 0 8px">Your ape. It shows on the leaderboard, in the Trollbox and on your share cards.</div>
+          <button class="mini blue" id="apeEdit">Edit my ape</button></div></div>`
+      : `<div class="mnote" style="margin:0">Pick an ape, give it a name, a colour and an emoji. Every trader gets their own.</div>${strip}
+         <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>`;
+    $('apeEdit').onclick = openApeMaker;
+  }
+  function drawApeMaker() {
+    const d = apeDraft, styles = (canMr ? [['mr', 'Mr Ape']] : []).concat(APE_STYLES);
+    $('apePrev').style.setProperty('--c', d.color);
+    $('apePrev').querySelector('img').src = apeSrc(d);
+    $('apePrev').querySelector('i').textContent = d.emoji;
+    $('apeStyles').style.setProperty('--c', d.color);
+    $('apeStyles').innerHTML = styles.map(([k, n]) => `<button data-s="${k}" class="${d.style === k ? 'on' : ''}" title="${n}" aria-label="${n}"><img src="${apeSrc({ style: k })}" alt=""></button>`).join('');
+    $('apeColors').innerHTML = APE_COLORS.map(c => `<button data-c="${c}" class="${d.color === c ? 'on' : ''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+    $('apeEmojis').innerHTML = APE_EMOJI.map(e => `<button data-e="${e}" class="${d.emoji === e ? 'on' : ''}">${e}</button>`).join('');
+  }
+  async function openApeMaker() {
+    if (!user) return toast('Connect your wallet first');
+    apeDraft = myApe ? { ...myApe } : { style: APE_STYLES[Math.floor(Math.random() * APE_STYLES.length)][0], color: APE_COLORS[0], emoji: '🚀', name: (mine && mine.nickname) || '' };
+    $('apeName').value = apeDraft.name || '';
+    drawApeMaker();
+    $('apeModal').classList.add('show');
+  }
+  $('apeStyles').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; apeDraft.style = b.dataset.s; drawApeMaker(); };
+  $('apeColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; apeDraft.color = b.dataset.c; drawApeMaker(); };
+  $('apeEmojis').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; apeDraft.emoji = b.dataset.e; drawApeMaker(); window.spFx && spFx('rocket', true); };
+  $('apeX').onclick = () => $('apeModal').classList.remove('show');
+  $('apeSave').onclick = async () => {
+    apeDraft.name = $('apeName').value.trim();
+    if (apeDraft.name.length < 2) return toast('Give your ape a name');
+    $('apeSave').disabled = true;
+    try {
+      await ensureSession();
+      const r = await gapi('ape', apeDraft);
+      canMr = !!r.canMr; setMyApe(r.ape);
+      $('apeModal').classList.remove('show');
+      toast(`${r.ape.emoji} ${r.ape.name} has joined Ape Nation`);
+      window.spFx && spFx('tendies', true);
+      loadApes(); if (view === 'board') { loadBoard(); }
+    } catch (e) { toast(authErr(e)); }
+    $('apeSave').disabled = false;
+  };
+  window.spLoadApes = loadApes;
+
   // ---- Growth: price alerts, referrals, Ape of the Week ------------------------------------------
   const gapi = async (path, body, retried) => {
     const headers = { ...(session ? { 'x-session': session } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
@@ -3625,7 +3735,7 @@
       const left = w.endsAt - Date.now(), d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5);
       $('aotwEnds').textContent = `Ends in ${d ? d + 'd ' : ''}${h}h`;
       const row = (s, me) => `<div class="rank${me ? ' me' : ''}"><span class="rn">${s.rank === 1 ? '👑' : s.rank}</span>
-        <span><b>${esc(s.nickname)}</b><div class="hsub" style="font-size:12px;color:#99a">${s.days} day${s.days === 1 ? '' : 's'} · ${money(s.volume).replace('.00', '')} traded</div></span>
+        ${apeHtml(APES[s.leaderId], 30)}<span><b>${esc(s.nickname)}</b><div class="hsub" style="font-size:12px;color:#99a">${s.days} day${s.days === 1 ? '' : 's'} · ${money(s.volume).replace('.00', '')} traded</div></span>
         <span class="rp">${s.points} pts</span></div>`;
       const mine = w.me && !w.standings.some(s => s.rank === w.me.rank) ? row(w.me, true) : '';
       $('aotwBox').innerHTML = (w.prize ? `<div class="mnote" style="margin:0 0 6px">🏆 Prize: ${esc(w.prize)}</div>` : '') +

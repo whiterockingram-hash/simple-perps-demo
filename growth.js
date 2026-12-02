@@ -12,6 +12,11 @@
 //   plus 1 point per $10 lost (max 10 a day) so a bad week still counts. Daily caps stop wash trading.
 
 const REF_SHARE = 0.2;
+// Ape Nation: every trader builds their own ape. 'mr' (Mr Ape, the original mascot) is reserved for the app's admins.
+const APE_STYLES = ['drip', 'suit', 'glitch', 'surfer', 'moonshot', 'chef', 'biker', 'cowboy', 'king', 'dj', 'degen', 'skater'];
+const APE_COLORS = ['#8CFF4A', '#FFD23F', '#FF3B5C', '#3BD5FF', '#B26BFF', '#FF8A00', '#FF5FD2', '#F7F4FF'];
+const APE_EMOJI = ['🚀', '💎', '🙌', '🍗', '🔥', '🌙', '🐂', '🐻', '💀', '🎯', '👑', '⚡', '🍌', '🦍', '💰', '🧠'];
+const RESERVED = /mr\.?\s*ape|simple\s*perps|admin|moderator/i;
 const ALERT_MAX = 10;
 const DAY = 864e5;
 const RULES = { dayPts: 10, minDayUsd: 10, volPer: 100, volCapDay: 15, lossPer: 10, lossCapDay: 10 };
@@ -56,7 +61,8 @@ function refEarnings(fillsByWallet, share = REF_SHARE) {
   return { volume, fees, earned: fees * share, active };
 }
 
-function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AOTW_PRIZE || '' }) {
+function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AOTW_PRIZE || '', admins = [] }) {
+  const adminSet = new Set(admins.map(a => String(a).toLowerCase()));
   const fills = (user, startTime, kind = 'background') => hl.info({ type: 'userFillsByTime', user, startTime, aggregateByTime: true }, kind);
 
   async function init() {
@@ -69,6 +75,10 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       CREATE TABLE IF NOT EXISTS referrals (
         wallet TEXT PRIMARY KEY, referrer TEXT NOT NULL, code TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
       CREATE INDEX IF NOT EXISTS referrals_by ON referrals(referrer);
+      CREATE TABLE IF NOT EXISTS apes (
+        wallet TEXT PRIMARY KEY, style TEXT NOT NULL, color TEXT NOT NULL, emoji TEXT NOT NULL, name TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+      CREATE UNIQUE INDEX IF NOT EXISTS apes_name ON apes (lower(name));
       CREATE TABLE IF NOT EXISTS aotw_winners (
         week_start BIGINT PRIMARY KEY, leader_id INT NOT NULL, nickname TEXT NOT NULL, points INT NOT NULL);
     `);
@@ -163,6 +173,39 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return [200, { ok: true }];
   }
 
+  // ---- Ape Nation: build your ape ----
+  const apeOut = r => r && { style: r.style, color: r.color, emoji: r.emoji, name: r.name };
+  async function getApe(wallet) {
+    const [r] = await q(`SELECT * FROM apes WHERE wallet = $1`, [wallet]);
+    return [200, { ape: apeOut(r) || null, canMr: adminSet.has(wallet) }];
+  }
+  async function saveApe(wallet, b) {
+    const style = String(b.style || ''), color = String(b.color || '').toUpperCase(), emoji = String(b.emoji || '');
+    const name = String(b.name || '').replace(/\s+/g, ' ').trim();
+    const mr = style === 'mr';
+    if (!APE_STYLES.includes(style) && !(mr && adminSet.has(wallet))) return [400, mr ? 'Mr Ape is taken. Pick your own ape!' : 'Pick an ape'];
+    if (!APE_COLORS.includes(color)) return [400, 'Pick a colour'];
+    if (!APE_EMOJI.includes(emoji)) return [400, 'Pick an emoji'];
+    if (!/^[\p{L}\p{N} ._'-]{2,20}$/u.test(name)) return [400, 'Name must be 2 to 20 letters or numbers'];
+    if (RESERVED.test(name) && !adminSet.has(wallet)) return [400, 'That name is reserved. Pick another one.'];
+    const [taken] = await q(`SELECT wallet FROM apes WHERE lower(name) = lower($1) AND wallet <> $2
+                             UNION SELECT wallet FROM leaders WHERE lower(nickname) = lower($1) AND wallet <> $2 LIMIT 1`, [name, wallet]);
+    if (taken) return [400, 'Another ape already has that name'];
+    await q(`INSERT INTO apes (wallet, style, color, emoji, name) VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (wallet) DO UPDATE SET style = $2, color = $3, emoji = $4, name = $5, updated_at = now()`, [wallet, style, color, emoji, name]);
+    apesCache.at = 0;
+    return getApe(wallet);
+  }
+  // Every leaderboard trader's ape, by leader id (the leaderboard, Ape of the Week and profiles show these)
+  const apesCache = { at: 0, v: null };
+  async function allApes() {
+    if (apesCache.v && Date.now() - apesCache.at < 30e3) return [200, apesCache.v];
+    const rows = await q(`SELECT l.id, a.* FROM apes a JOIN leaders l ON l.wallet = a.wallet`);
+    const v = { leaders: Object.fromEntries(rows.map(r => [r.id, apeOut(r)])) };
+    apesCache.at = Date.now(); apesCache.v = v;
+    return [200, v];
+  }
+
   // ---- Ape of the Week ----
   let weekCache = { at: 0, v: null }, computing = null;
   async function standingsFor(start, end) {
@@ -216,6 +259,8 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       if (req.method === 'GET') {
         if (p === 'week') reply(await week(url.searchParams.get('wallet')));
         else if (p === 'ref') reply(await refStats(String(url.searchParams.get('wallet') || '').toLowerCase()));
+        else if (p === 'apes') reply(await allApes());
+        else if (p === 'ape') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await getApe(viewer)); }
         else if (p === 'alerts') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await listAlerts(viewer)); }
         else send(res, 404, { error: 'Not found' });
         return true;
@@ -225,6 +270,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       if (p === 'ref-claim') reply(await claimRef(b));
       else if (!viewer) send(res, 401, { error: 'Sign in first' });
       else if (p === 'alert') reply(await addAlert(viewer, b));
+      else if (p === 'ape') reply(await saveApe(viewer, b));
       else if (p === 'alert-delete') reply(await deleteAlert(viewer, b.id));
       else send(res, 404, { error: 'Not found' });
     } catch (e) {
@@ -234,7 +280,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes };
 }
 
-module.exports = { createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE };
+module.exports = { createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };

@@ -132,6 +132,20 @@ console.log('growth unit checks passed');
   assert(r.me && r.me.nickname === 'Ape B');
   assert(!JSON.stringify(r).includes('0x'), 'no wallet addresses in the standings');
 
+  // Ape Nation: build an ape; names are unique, Mr Ape is reserved, bad picks are refused
+  r = await call('POST', 'growth/ape', { style: 'king', color: '#B26BFF', emoji: '👑', name: 'Royal Banana' }, tA);
+  assert.strictEqual(r.code, 200, JSON.stringify(r)); assert.strictEqual(r.ape.name, 'Royal Banana');
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'mr', color: '#8CFF4A', emoji: '🚀', name: 'Copycat' }, tB)).code, 400, 'only admins get Mr Ape');
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#8CFF4A', emoji: '🚀', name: 'mr ape' }, tB)).code, 400, 'Mr Ape name reserved');
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#8CFF4A', emoji: '🚀', name: 'royal banana' }, tB)).code, 400, 'names are unique');
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#123456', emoji: '🚀', name: 'Colour Hacker' }, tB)).code, 400);
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#8CFF4A', emoji: '<b>', name: 'Emoji Hacker' }, tB)).code, 400);
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#8CFF4A', emoji: '🚀', name: '<script>' }, tB)).code, 400);
+  assert.strictEqual((await call('POST', 'growth/ape', { style: 'drip', color: '#8CFF4A', emoji: '🚀', name: 'Drip Lord' })).code, 401);
+  r = await call('GET', 'growth/apes');
+  assert(Object.values(r.leaders).some(x => x.name === 'Royal Banana'), 'leaderboard apes listed');
+  assert(!JSON.stringify(r).includes('0x'), 'no wallets in the ape list');
+
   await social.end();
   console.log('growth database checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
