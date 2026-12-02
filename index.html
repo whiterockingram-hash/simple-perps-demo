@@ -960,7 +960,19 @@
   let NET = 'testnet', serverUp = false, maxOrderUsd = 0;
   // App fee ("builder fee"): paid to this wallet on every trade placed through Simple Perps.
   // Hyperliquid counts it in tenths of a basis point, so 30 = 0.03%.
-  const BUILDER = '0x96405E5Cf188526D6F0D2e8A7a403Aa1e6d11B00'.toLowerCase();
+  // Fees go to the dedicated fee wallet once it holds the 100 USDC Hyperliquid requires of a fee receiver
+  // (a "builder"); until then they keep going to the old wallet so trades never fail.
+  const FEE_WALLET = '0x60778F359Ee9fB73384Dca85e3138CF7ee781aAc'.toLowerCase();
+  const OLD_FEE_WALLET = '0x96405E5Cf188526D6F0D2e8A7a403Aa1e6d11B00'.toLowerCase();
+  let BUILDER = OLD_FEE_WALLET, builderChecked = null;
+  const pickBuilder = () => builderChecked || (builderChecked = (async () => {
+    try {
+      const [perp, spot] = await Promise.all([post({ type: 'clearinghouseState', user: FEE_WALLET }), post({ type: 'spotClearinghouseState', user: FEE_WALLET })]);
+      const usd = Math.max(Number(perp?.marginSummary?.accountValue) || 0, Number((spot?.balances || []).find(b => b.coin === 'USDC')?.total) || 0);
+      if (usd >= 100) BUILDER = FEE_WALLET;
+    } catch { builderChecked = null; }
+    return BUILDER;
+  })());
   // App fee, in Hyperliquid's units (tenths of a basis point: 50 = 0.05%). Big traders pay less, based on their
   // last 14 days of volume on Hyperliquid (the same window Hyperliquid uses for its own fee tiers).
   const FEE_TIERS = [{ min: 5e6, f: 20 }, { min: 5e5, f: 30 }, { min: 0, f: 50 }];
@@ -1509,6 +1521,7 @@
   // wallet has deposited, so a brand-new wallet connects now and finishes step 2 after its first deposit.
   let settingUp = null;
   async function setupTrading() {
+    await pickBuilder();
     if (trader) return true;
     if (settingUp) return settingUp;
     settingUp = (async () => {
