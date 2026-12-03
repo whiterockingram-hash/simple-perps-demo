@@ -32,7 +32,11 @@ const CORE_MARKETS = ['BTC', 'ETH', 'SOL', 'xyz:TSLA', 'xyz:NVDA', 'xyz:AAPL', '
 const markets = createMarkets({ hlApi: HL_API });
 markets.ready();
 const MARKETS = () => { const l = markets.ids(); return l.length ? l : CORE_MARKETS; };
-const BUILDER = '0x96405e5cf188526d6f0d2e8a7a403aa1e6d11b00', BUILDER_FEE = 30; // 0.03% app fee
+const OLD_BUILDER = '0x96405e5cf188526d6f0d2e8a7a403aa1e6d11b00', BUILDER_FEE = 30; // 0.03% app fee
+// App fees move to the dedicated fee wallet once it holds the 100 USDC Hyperliquid asks of a fee receiver,
+// the same rule the app uses, so copy trades and hand trades always pay the same wallet.
+const FEE_WALLET = String(process.env.FEE_WALLET || '0x60778f359ee9fb73384dca85e3138cf7ee781aac').toLowerCase();
+let BUILDER = OLD_BUILDER;
 
 // ---- Who can't open trades -------------------------------------------------
 // Matches Hyperliquid's Terms of Use: the United States, Ontario, and sanctioned territories.
@@ -222,7 +226,17 @@ async function handleExchange(req, res) {
 const readJson = req => readBody(req).then(t => { try { return JSON.parse(t || '{}'); } catch { return {}; } });
 
 const social = createSocial({ network: NETWORK, hlApi: HL_API, cap: MAX_ORDER_USD, markets: MARKETS, copyable: () => markets.copyable(),
-  builder: BUILDER, builderFee: BUILDER_FEE, checkLocation, isBlockedPlace });
+  builder: () => BUILDER, builderFee: BUILDER_FEE, checkLocation, isBlockedPlace });
+async function checkFeeWallet() {
+  if (BUILDER === FEE_WALLET) return;
+  try {
+    const ask = body => fetch(HL_API + '/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+    const [perp, spot] = await Promise.all([ask({ type: 'clearinghouseState', user: FEE_WALLET }), ask({ type: 'spotClearinghouseState', user: FEE_WALLET })]);
+    const usd = Math.max(Number(perp?.marginSummary?.accountValue) || 0, Number((spot?.balances || []).find(x => x.coin === 'USDC')?.total) || 0);
+    if (usd >= 100) { BUILDER = FEE_WALLET; console.log('App fees now go to the fee wallet', FEE_WALLET); }
+  } catch {}
+}
+if (NETWORK === 'mainnet' && !process.env.NO_FEE_SWITCH) { checkFeeWallet(); setInterval(checkFeeWallet, 5 * 60e3).unref(); }
 
 const igBot = createIgBot();
 

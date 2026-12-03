@@ -166,7 +166,8 @@ function createSocial(opts) {
     push = require('web-push');
     push.setVapidDetails('https://simpleperps.com', vapidPublic, process.env.VAPID_PRIVATE_KEY);
   }
-  const admins = (opts.admins ?? (process.env.ADMIN_WALLETS || builder || '').split(',')).map(x => x.trim()).filter(Boolean);
+  const builderNow = () => (typeof builder === 'function' ? builder() : builder);
+  const admins = (opts.admins ?? (process.env.ADMIN_WALLETS || builderNow() || '').split(',')).map(x => x.trim()).filter(Boolean);
   const community = enabled ? createCommunity({ q, hl, log, push, admins }) : null;
   const growth = enabled ? createGrowth({ q, hl, community, log, admins }) : null;
   const store = enabled ? createStore({ q, hl, community, admins, log, refStats: w => growth.refStats(w), onGear: () => growth.bustApes() }) : null;
@@ -388,7 +389,7 @@ function createSocial(opts) {
     }
     if (!approved) return [403, 'Hyperliquid has not confirmed the trading key yet. Try again in a moment.'];
 
-    const builderOk = await hl.builderOk(follower, builder, builderFee).catch(() => false);
+    const builderOk = await hl.builderOk(follower, builderNow(), builderFee).catch(() => false);
 
     await q(`INSERT INTO copy_keys (follower, agent_address, key_enc) VALUES ($1, $2, $3)
              ON CONFLICT (follower) DO UPDATE SET agent_address = EXCLUDED.agent_address, key_enc = EXCLUDED.key_enc, updated_at = now()`,
@@ -507,8 +508,9 @@ function createSocial(opts) {
       if (a.stopPx) orders.push({ a: m.asset, b: !a.isBuy, p: fmtPx(a.stopPx * (a.isBuy ? 0.9 : 1.1), m.szDecimals), s: String(a.sz), r: true,
         t: { trigger: { isMarket: true, triggerPx: fmtPx(a.stopPx, m.szDecimals), tpsl: 'sl' } } });
       const req = { orders, grouping: orders.length > 1 ? 'normalTpsl' : 'na' };
-      if (follow.builder_ok) req.builder = { b: builder, f: builderFee };
-      const r = await client.order(req);
+      if (follow.builder_ok) req.builder = { b: builderNow(), f: builderFee };
+      const r = await client.order(req).catch(e => { // the fee wallet changed since they approved: trade without the fee rather than fail
+        if (!req.builder || !/builder/i.test(e.message)) throw e; delete req.builder; return client.order(req); });
       const filled = r?.response?.data?.statuses?.[0]?.filled;
       if (!filled) throw new Error('Order did not fill');
       await q(`INSERT INTO copies (follow_id, coin, side, leader_sz, follower_sz, entry_px) VALUES ($1,$2,$3,$4,$5,$6)`,
@@ -516,8 +518,8 @@ function createSocial(opts) {
       log(`copy opened #${follow.id} ${a.side} ${filled.totalSz} ${a.coin}`);
     } else if (a.kind === 'close' || a.kind === 'reduce') {
       const req = { orders: [{ a: m.asset, b: a.isBuy, p: fmtPx(mid * (a.isBuy ? 1.01 : 0.99), m.szDecimals), s: String(a.sz), r: true, t: { limit: { tif: 'Ioc' } } }], grouping: 'na' };
-      if (follow.builder_ok) req.builder = { b: builder, f: builderFee };
-      await client.order(req);
+      if (follow.builder_ok) req.builder = { b: builderNow(), f: builderFee };
+      await client.order(req).catch(e => { if (!req.builder || !/builder/i.test(e.message)) throw e; delete req.builder; return client.order(req); });
       if (a.kind === 'close') {
         await q(`UPDATE copies SET status = 'closed', closed_at = now() WHERE id = $1`, [a.copyId]);
         const trig = (await hl.triggers(follow.follower, 'copy', [dexOfCoin(a.coin)])).filter(o => o.coin === a.coin);

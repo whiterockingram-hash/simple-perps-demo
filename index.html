@@ -525,26 +525,24 @@
   #gameHud,#sidekick,#gameWorld{display:none}
   /* Game worlds: a pixel scene behind everything, plus a few slow critters */
   body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld,body.game[data-world="apex"] #gameWorld,body.game[data-world="furious"] #gameWorld,body.game[data-world="gt"] #gameWorld,body.game[data-world="arcade"] #gameWorld,body.game[data-world="beach"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
-  body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/jungle.webp?v=2)}
-  body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/ocean.webp?v=2)}
-  body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apex.webp?v=2)}
-  body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furious.webp?v=2)}
-  body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gt.webp?v=2)}
-  body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcade.webp?v=2)}
-  body.game[data-world="beach"] #gameWorld{background-image:linear-gradient(rgba(20,8,18,.4),rgba(20,8,18,.7)),url(/game/beach.webp?v=2)}
+  body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/jungle.webp?v=3)}
+  body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/ocean.webp?v=3)}
+  body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apex.webp?v=3)}
+  body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furious.webp?v=3)}
+  body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gt.webp?v=3)}
+  body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcade.webp?v=3)}
+  body.game[data-world="beach"] #gameWorld{background-image:linear-gradient(rgba(20,8,18,.4),rgba(20,8,18,.7)),url(/game/beach.webp?v=3)}
   @media (min-aspect-ratio:1/1){
-    body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apexwide.webp?v=2)}
-    body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furiouswide.webp?v=2)}
-    body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gtwide.webp?v=2)}
-    body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcadewide.webp?v=2)}
-    body.game[data-world="beach"] #gameWorld{background-image:linear-gradient(rgba(20,8,18,.4),rgba(20,8,18,.7)),url(/game/beachwide.webp?v=2)}
-    body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/junglewide.webp?v=2)}
-    body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/oceanwide.webp?v=2)}}
+    body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apexwide.webp?v=3)}
+    body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furiouswide.webp?v=3)}
+    body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gtwide.webp?v=3)}
+    body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcadewide.webp?v=3)}
+    body.game[data-world="beach"] #gameWorld{background-image:linear-gradient(rgba(20,8,18,.4),rgba(20,8,18,.7)),url(/game/beachwide.webp?v=3)}
+    body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/junglewide.webp?v=3)}
+    body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/oceanwide.webp?v=3)}}
   body.game[data-world="jungle"],body.game[data-world="ocean"],body.game[data-world="apex"],body.game[data-world="furious"],body.game[data-world="gt"],body.game[data-world="arcade"],body.game[data-world="beach"]{background:#05070c}
   #gameWorld i.up{animation-name:rise}
   @keyframes rise{from{transform:translateY(110vh) rotate(-45deg)}to{transform:translateY(-15vh) rotate(-45deg)}}
-  .vworld{flex-wrap:wrap}
-  .vworld button{flex:1 1 30%}
   #gameWorld i{position:absolute;font-style:normal;opacity:.55;animation:swim linear infinite;will-change:transform}
   #gameWorld i.r{animation-name:swimr}
   @keyframes swim{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
@@ -556,7 +554,7 @@
     body.game[data-world] .card{background:rgba(14,10,36,.58);backdrop-filter:blur(1.5px)}
     body.game[data-world] #gameHud{margin-top:64px;background:rgba(18,13,46,.78)}}
   .vworld{display:none;gap:6px;margin:6px 0 2px}
-  body.game .vworld{display:flex}
+  body.game .vworld{display:grid;grid-template-columns:repeat(3,1fr)}
   .vworld button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;cursor:pointer}
   .vworld button.on{border-color:var(--tendie,#FFD23F);background:rgba(255,210,63,.12)}
   @media (prefers-reduced-motion: reduce){#gameWorld i{display:none}}
@@ -584,6 +582,12 @@
   #sidekick .bub{pointer-events:auto;max-width:200px;background:#fff;color:#111;font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.6;padding:8px 10px;border:3px solid #000;box-shadow:3px 3px 0 #000;margin-bottom:34px;position:relative;transition:opacity .3s}
   #sidekick .bub::after{content:'';position:absolute;left:-9px;bottom:8px;border:6px solid transparent;border-right-color:#000}
   #sidekick .bub.hide{opacity:0;pointer-events:none}
+  body.game.skbig #sidekick{left:24px;bottom:120px}
+  body.game.skbig #sidekick .bub{font-size:11px;max-width:260px;margin-bottom:90px;padding:10px 12px}
+  .djape{width:46px;height:46px;border-radius:50%;border:2px solid var(--tendie,#FFD23F);vertical-align:middle;margin-right:8px;object-fit:cover}
+  body.vplaying .djape{animation:djbob .45s ease-in-out infinite alternate}
+  @keyframes djbob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-4px) rotate(4deg)}}
+  @media (prefers-reduced-motion: reduce){body.vplaying .djape{animation:none}}
   @keyframes skbob{50%{transform:translateY(-3px)}}
   @media (prefers-reduced-motion: reduce){#sidekick .sk,#gameHud.low .bar{animation:none}}
   html[lang^="zh"] body.game h2,html[lang^="zh"] body.game h1,html[lang^="zh"] body.game button.big,html[lang^="zh"] #gameHud,html[lang^="zh"] #sidekick .bub{font-family:var(--display)}
@@ -723,7 +727,7 @@
 <body>
 <div class="vibepop" id="vibePop" role="dialog" aria-label="Vibes">
   <div id="vMusic">
-    <h4>🎧 Trading desk tunes</h4>
+    <h4><img class="djape" src="/apes/dj.webp" alt="DJ ape">Trading desk tunes</h4>
     <div class="vst" id="vSt">
       <button data-st="off"><span>🔇</span>Off</button>
       <button data-st="chill"><span>😌</span>Chill</button>
@@ -1468,8 +1472,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=12')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=12')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=13')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=13')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -4448,9 +4452,17 @@
         return `<i class="${cls}" style="${pos}font-size:${big}px;animation-duration:${(w === 'furious' ? 6 : 28) + (i * 37) % (w === 'furious' ? 9 : 40)}s;animation-delay:-${(i * 53) % 40}s">${e}</i>`;
       }).join('');
     }
+    // bigger on a laptop in Simple, where there's room beside the panel; small on Pro and on phones
+    const skSize = () => (innerWidth >= 1000 && !document.body.classList.contains('pro') ? 128 : 64);
+    let skDrawn = '';
     function ape() {
-      $('skApe').innerHTML = window.spMyApe ? apeHtml(spMyApe, 64) : '<img src="mascot-lg.jpg" alt="" width="64" height="64" style="border-radius:8px;image-rendering:pixelated">';
+      const n = skSize(), key = n + JSON.stringify(window.spMyApe || null);
+      if (key === skDrawn) return; skDrawn = key;
+      document.body.classList.toggle('skbig', n > 64);
+      $('skApe').innerHTML = window.spMyApe ? apeHtml(spMyApe, n) : `<img src="mascot-lg.jpg" alt="" width="${n}" height="${n}" style="border-radius:8px;image-rendering:pixelated">`;
     }
+    addEventListener('resize', () => { if (on()) ape(); });
+    new MutationObserver(() => { if (on()) ape(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     function hud() {
       const hp = Math.round(G.hp), c = hp < 30 ? '#ff4d6d' : hp < 60 ? '#ffd23f' : '#2bd96b';
       $('hpBar').style.width = hp + '%'; $('hpBar').style.setProperty('--hpc', c); $('hpNum').textContent = hp;
