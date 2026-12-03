@@ -48,6 +48,16 @@
   .mnote{font-size:12px;color:#8b93a7;margin-top:8px;line-height:1.4}
   #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden;position:relative}
   #chart.loading > *{visibility:hidden}
+  .lineAdd{position:absolute;left:8px;top:8px;z-index:5;display:flex;gap:6px}
+  .lineAdd[hidden],.lineEdit[hidden],.linehint[hidden]{display:none}
+  .lineAdd button{font:inherit;font-size:11px;font-weight:700;padding:4px 9px;border-radius:9px;border:1.5px solid rgba(255,255,255,.18);background:rgba(14,11,21,.82);color:#F7F4FF;cursor:pointer}
+  .lineAdd button[data-k="sl"]{color:#FF8099}.lineAdd button[data-k="tp"]{color:#8CFF4A}
+  .lineEdit{position:absolute;left:8px;right:56px;bottom:8px;z-index:6;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;background:rgba(14,11,21,.92);border:2px solid #000;box-shadow:3px 3px 0 #000;font-size:12px}
+  .lineEdit span{flex:1;min-width:0}
+  .lineEdit button{font:inherit;font-size:12px;font-weight:800;padding:6px 10px;border-radius:9px;border:2px solid #000;background:#2C2442;color:#F7F4FF;cursor:pointer}
+  .lineEdit button.ok{background:#FFD23F;color:#111}
+  .linehint{font-size:11px;color:#A79FB8;text-align:center;margin-top:4px}
+  #chart.dragging{cursor:ns-resize;touch-action:none}
   #chart.loading::after{content:attr(data-msg);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A79FB8;font-size:13px}
   .tf{display:flex;gap:4px;margin-top:10px}
   .tf button{flex:1;padding:6px 0;border:none;border-radius:8px;background:transparent;color:#778;font-weight:600;font-size:13px;cursor:pointer}
@@ -802,7 +812,9 @@
     <div class="price" id="price">-</div>
     <span class="chg" id="chg"></span>
     <div class="mnote" id="mNote" style="display:none"></div>
-    <div id="chart" data-msg="Loading chart…"></div>
+    <div id="chart" data-msg="Loading chart…"><div class="lineAdd" id="lineAdd" hidden><button data-k="sl">+ Stop</button><button data-k="tp">+ Take profit</button></div>
+      <div class="lineEdit" id="lineEditBar" hidden><span id="lineEditTxt"></span><button class="ok" id="lineEditOk">Save</button><button id="lineEditNo">Cancel</button></div></div>
+    <div class="linehint" id="lineHint" hidden>Drag the <b style="color:#FF3B5C">Stop</b> or <b style="color:#8CFF4A">Take profit</b> line to move it</div>
     <div class="tf" id="tf"></div>
   </div>
 
@@ -1472,8 +1484,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=14')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=14')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=15')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=15')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -1626,8 +1638,10 @@
     tp:    { color: '#8CFF4A', title: 'Sell at', lineStyle: 0, lineWidth: 2 },
   };
   const lines = {}, lineAt = {};
-  function setLine(key, price) {
+  let lineEdit = null; // { key, price, from } while a stop/take-profit is being dragged or waiting to be saved
+  function setLine(key, price, force) {
     if (!series) return;
+    if (!force && lineEdit && (key === 'sl' || key === 'tp')) return; // don't snap back mid-drag
     price = Number(price) || 0;
     // a liquidation price far from today's price would squash the chart, so only show it when it's close
     if (key === 'liq' && lastMid && Math.abs(price - lastMid) / lastMid > 0.3) price = 0;
@@ -1636,7 +1650,66 @@
     if (lines[key]) lines[key].applyOptions({ price });
     else lines[key] = series.createPriceLine({ price, axisLabelVisible: true, ...LINE_STYLE[key] });
   }
-  const clearPositionLines = () => ['entry', 'sl', 'tp', 'liq'].forEach(k => setLine(k, 0));
+  const clearPositionLines = () => { lineEdit = null; drawLineTools(); ['entry', 'sl', 'tp', 'liq'].forEach(k => setLine(k, 0, true)); };
+
+  // ---- Drag your stop-loss / take-profit line on the chart, then confirm ----
+  const LINE_NAME = { sl: 'stop-loss', tp: 'take-profit' };
+  function drawLineTools() {
+    const pos = curPos && curPos.coin === coin ? curPos : null;
+    $('lineAdd').hidden = !pos || !!lineEdit || (!!pos.sl && !!pos.tp);
+    if (pos) { $('lineAdd').querySelector('[data-k="sl"]').hidden = !!pos.sl; $('lineAdd').querySelector('[data-k="tp"]').hidden = !!pos.tp; }
+    $('lineHint').hidden = !pos || !(pos.sl || pos.tp) || !!lineEdit;
+    $('lineEditBar').hidden = !lineEdit || lineEdit.dragging;
+    if (lineEdit && !lineEdit.dragging) {
+      const pct = lastMid ? (lineEdit.price - lastMid) / lastMid * 100 : 0;
+      $('lineEditTxt').innerHTML = `${lineEdit.from ? 'Move' : 'Set'} ${LINE_NAME[lineEdit.key]} to <b>${pxMoney(lineEdit.price)}</b> <span class="muted">(${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>?`;
+    }
+  }
+  function lineY(price) { const y = series && series.priceToCoordinate(price); return y == null ? null : y; }
+  function editStart(key, price, from) { lineEdit = { key, price, from, dragging: true }; $('chart').classList.add('dragging');
+    chart.applyOptions({ handleScroll: false, handleScale: false }); setLine(key, price, true); drawLineTools(); }
+  function editMove(y) { if (!lineEdit) return; const pr = series.coordinateToPrice(y); if (pr == null || !(pr > 0)) return;
+    lineEdit.price = Number(fmtPx(pr)); setLine(lineEdit.key, lineEdit.price, true);
+    if (lines[lineEdit.key]) lines[lineEdit.key].applyOptions({ title: (lineEdit.key === 'sl' ? 'Stop ' : 'Sell at ') + pxMoney(lineEdit.price) }); }
+  function editEnd() { if (!lineEdit) return; lineEdit.dragging = false; $('chart').classList.remove('dragging');
+    chart.applyOptions({ handleScroll: true, handleScale: true });
+    if (lines[lineEdit.key]) lines[lineEdit.key].applyOptions({ title: LINE_STYLE[lineEdit.key].title });
+    if (lineEdit.from && Math.abs(lineEdit.price - lineEdit.from) / lineEdit.from < 0.0002) { lineEdit = null; drawLineTools(); return; } // just a tap
+    drawLineTools(); }
+  function editCancel() { const k = lineEdit?.key; lineEdit = null; if (k) setLine(k, curPos?.[k] || 0, true); drawLineTools(); }
+  if (chart) {
+    const box = $('chart');
+    const yOf = e => { const t = e.touches ? e.touches[0] : e; return t.clientY - box.getBoundingClientRect().top; };
+    const grab = e => {
+      if (!curPos || curPos.coin !== coin || e.target.closest('.lineAdd,.lineEdit')) return;
+      const y = yOf(e), near = e.pointerType === 'mouse' || e.type === 'mousedown' ? 9 : 22;
+      let best = null;
+      for (const k of ['sl', 'tp']) { const px = lineEdit?.key === k ? lineEdit.price : curPos[k]; const ly = px && lineY(px);
+        if (ly != null && Math.abs(ly - y) <= near && (!best || Math.abs(ly - y) < best.d)) best = { k, px, d: Math.abs(ly - y) }; }
+      if (!best) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (!lineEdit || lineEdit.dragging === false && lineEdit.key !== best.k) editStart(best.k, best.px, curPos[best.k] || 0);
+      else { lineEdit.dragging = true; $('chart').classList.add('dragging'); chart.applyOptions({ handleScroll: false, handleScale: false }); drawLineTools(); }
+    };
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart']) box.addEventListener(ev, e => { if (lineEdit?.dragging) { e.stopPropagation(); e.stopImmediatePropagation(); if (ev !== 'touchstart') e.preventDefault(); return; } grab(e); }, { capture: true, passive: false });
+    const move = e => { if (!lineEdit?.dragging) return; e.preventDefault(); editMove(yOf(e)); };
+    window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('touchmove', move, { passive: false });
+    for (const ev of ['pointerup', 'pointercancel', 'touchend', 'mouseup']) window.addEventListener(ev, () => { if (lineEdit?.dragging) editEnd(); });
+    $('lineAdd').onclick = e => { const b = e.target.closest('button'); if (!b || !curPos) return;
+      const k = b.dataset.k, long = curPos.side === 'long', m = lastMid || curPos.entryPx, up = (k === 'tp') === long;
+      editStart(k, Number(fmtPx(m * (up ? 1.02 : 0.98))), 0); editEnd(); toast('Drag the line where you want it, then tap Save'); };
+    $('lineEditNo').onclick = editCancel;
+    $('lineEditOk').onclick = async () => {
+      if (!lineEdit || !curPos) return; const ok = $('lineEditOk'); ok.disabled = true;
+      try {
+        if (!(await readyToTrade())) throw new Error('');
+        const tp = lineEdit.key === 'tp' ? lineEdit.price : curPos.tp, sl = lineEdit.key === 'sl' ? lineEdit.price : curPos.sl;
+        await saveStops(tp || 0, sl || 0);
+        curPos[lineEdit.key] = lineEdit.price; lineEdit = null; drawLineTools(); acctAt = 0; refresh();
+      } catch (e) { if (e.message) toast(e?.code === 4001 ? 'Cancelled' : e.message); }
+      ok.disabled = false;
+    };
+  }
 
   let candleFails = 0, candleStep = '', candleWatch = 0;
   const diag = (what, info) => { try { fetch('/api/growth/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
@@ -1821,6 +1894,7 @@
     if (!p && livePos && livePos.coin === coin && Date.now() - closedAt > 8000) window.spFx && spFx(lastPnl > 0 ? 'tendies' : 'stopped');
     if (!p) { lastPnl = null; livePos = null; clearPositionLines(); $('posBox').innerHTML = `<div class="stat"><span>Open position</span><b>None on ${label}</b></div>`; return; }
     setLine('entry', p.entryPx); setLine('sl', slO && slO.triggerPx); setLine('tp', tpO && tpO.triggerPx); setLine('liq', p.liquidationPx);
+    drawLineTools();
     // how far the live price still has to travel to reach each line
     const away = x => { if (!x || !lastMid) return ''; const d = (Number(x) - lastMid) / lastMid * 100;
       return ` <span class="away">${Math.abs(d) < 0.005 ? 'at line' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(2) + '% away'}</span>`; };
@@ -2424,6 +2498,20 @@
     manMode = b.dataset.m; manPct = 50; drawMan(); $('manModal').classList.add('show');
   };
   $('manX').onclick = () => $('manModal').classList.remove('show');
+  // replace the trade's take-profit and stop-loss (0 = none). Used by Manage → Stops and by dragging lines on the chart.
+  async function saveStops(tp, sl, got) {
+    const { p, trig } = got || await posNow();
+    if (!p) throw new Error('No open trade on ' + M().name);
+    const long = Number(p.szi) > 0, size = Math.abs(Number(p.szi)), asset = live().asset, mid = await midNow();
+    if (sl && (long ? sl >= mid : sl <= mid)) throw new Error(`Stop-loss must be ${long ? 'below' : 'above'} ${pxMoney(mid)}`);
+    if (tp && (long ? tp <= mid : tp >= mid)) throw new Error(`Take-profit must be ${long ? 'above' : 'below'} ${pxMoney(mid)}`);
+    if (trig.length) await trader.cancel({ cancels: trig.map(o => ({ a: asset, o: o.oid })) });
+    const orders = [];
+    for (const [kind, px] of [['tp', tp], ['sl', sl]]) if (px) orders.push({ a: asset, b: !long, p: fmtPx(px * (long ? 0.9 : 1.1)), s: String(size), r: true,
+      t: { trigger: { isMarket: true, triggerPx: fmtPx(px), tpsl: kind } } });
+    if (orders.length) await trader.order({ orders, grouping: 'positionTpsl' });
+    toast(orders.length ? 'Stops updated' : 'Stops removed');
+  }
   $('manGo').onclick = async () => {
     if (!(await readyToTrade())) return;
     const go = $('manGo'); go.disabled = true;
@@ -2438,15 +2526,7 @@
         await send(!long, sz, true);
         toast(`Closed ${manPct}% of your ${M().short} trade`); window.spFx && spFx('tendies');
       } else if (manMode === 'stops') {
-        const tp = Number($('manTp').value) || 0, sl = Number($('manSl').value) || 0, mid = await midNow();
-        if (sl && (long ? sl >= mid : sl <= mid)) throw new Error(`Stop-loss must be ${long ? 'below' : 'above'} ${pxMoney(mid)}`);
-        if (tp && (long ? tp <= mid : tp >= mid)) throw new Error(`Take-profit must be ${long ? 'above' : 'below'} ${pxMoney(mid)}`);
-        if (trig.length) await trader.cancel({ cancels: trig.map(o => ({ a: asset, o: o.oid })) });
-        const orders = [];
-        for (const [kind, px] of [['tp', tp], ['sl', sl]]) if (px) orders.push({ a: asset, b: !long, p: fmtPx(px * (long ? 0.9 : 1.1)), s: String(size), r: true,
-          t: { trigger: { isMarket: true, triggerPx: fmtPx(px), tpsl: kind } } });
-        if (orders.length) await trader.order({ orders, grouping: 'positionTpsl' });
-        toast(orders.length ? 'Stops updated' : 'Stops removed');
+        await saveStops(Number($('manTp').value) || 0, Number($('manSl').value) || 0, { p, trig });
       } else if (manMode === 'margin') {
         const amt = Number($('manAmt').value) || 0, add = $('mgSide').querySelector('.on').dataset.s === 'add';
         if (!(amt > 0)) throw new Error('Enter an amount');
