@@ -1198,6 +1198,13 @@
   <div class="toast" id="toast"></div>
 
 <script type="module">
+  // First thing: report any crash on this phone, so problems we can't reproduce still reach us
+  (() => { let n = 0; const rep = (what, msg, src) => { if (n++ > 3) return; try { fetch('/api/growth/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ what, msg: String(msg || '').slice(0, 300), src: String(src || '').slice(-60), ua: navigator.userAgent.slice(0, 200), v: 'c2' }) }); } catch {} };
+    window.addEventListener('error', e => rep('error', e.message, (e.filename || '') + ':' + e.lineno + ':' + e.colno));
+    window.addEventListener('unhandledrejection', e => rep('promise', e.reason && (e.reason.stack || e.reason.message) || e.reason));
+    setTimeout(() => { if (!window.spBooted) rep('not-booted', 'app script stopped before the end', location.href); }, 12000);
+    window.spBoot = rep; })();
   // Prices load with plain requests, so the page works on phones straight away.
   // The heavier wallet tools only download when someone taps Connect.
   // Every trade goes through our server (/api/exchange), which checks location before passing it on.
@@ -4490,6 +4497,7 @@
   setInterval(() => { if (!document.hidden) loadCandles(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadCandles(); } });
   setInterval(() => loadServer().catch(() => {}), 120000); // re-check location every couple of minutes
+  window.spBooted = true;
 
   // ---- 🕹️ Game mode sidekick -------------------------------------------------------------------
   // Your ape cheers you on and reminds you about risk. It never says what to buy or sell.
