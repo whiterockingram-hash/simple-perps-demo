@@ -518,19 +518,21 @@
   /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
   #gameHud,#sidekick,#gameWorld{display:none}
   /* Game worlds: a pixel scene behind everything, plus a few slow critters */
-  body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld,body.game[data-world="apex"] #gameWorld,body.game[data-world="furious"] #gameWorld,body.game[data-world="gt"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
+  body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld,body.game[data-world="apex"] #gameWorld,body.game[data-world="furious"] #gameWorld,body.game[data-world="gt"] #gameWorld,body.game[data-world="arcade"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
   body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/jungle.webp)}
   body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/ocean.webp)}
   body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apex.webp)}
   body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furious.webp)}
   body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gt.webp)}
+  body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcade.webp)}
   @media (min-aspect-ratio:1/1){
     body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apexwide.webp)}
     body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furiouswide.webp)}
     body.game[data-world="gt"] #gameWorld{background-image:linear-gradient(rgba(16,6,14,.42),rgba(16,6,14,.72)),url(/game/gtwide.webp)}
+    body.game[data-world="arcade"] #gameWorld{background-image:linear-gradient(rgba(10,4,24,.42),rgba(10,4,24,.72)),url(/game/arcadewide.webp)}
     body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/junglewide.webp)}
     body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/oceanwide.webp)}}
-  body.game[data-world="jungle"],body.game[data-world="ocean"],body.game[data-world="apex"],body.game[data-world="furious"],body.game[data-world="gt"]{background:#05070c}
+  body.game[data-world="jungle"],body.game[data-world="ocean"],body.game[data-world="apex"],body.game[data-world="furious"],body.game[data-world="gt"],body.game[data-world="arcade"]{background:#05070c}
   #gameWorld i.up{animation-name:rise}
   @keyframes rise{from{transform:translateY(110vh) rotate(-45deg)}to{transform:translateY(-15vh) rotate(-45deg)}}
   .vworld{flex-wrap:wrap}
@@ -543,8 +545,8 @@
   body.game[data-world] .card{background:rgba(18,13,46,.82);backdrop-filter:blur(3px)}
   /* phones: cards fill the screen, so let the world show through them and give it a strip of sky up top */
   @media (max-width:700px){
-    body.game[data-world]:not([data-world="arcade"]) .card{background:rgba(14,10,36,.58);backdrop-filter:blur(1.5px)}
-    body.game[data-world]:not([data-world="arcade"]) #gameHud{margin-top:64px;background:rgba(18,13,46,.78)}}
+    body.game[data-world] .card{background:rgba(14,10,36,.58);backdrop-filter:blur(1.5px)}
+    body.game[data-world] #gameHud{margin-top:64px;background:rgba(18,13,46,.78)}}
   .vworld{display:none;gap:6px;margin:6px 0 2px}
   body.game .vworld{display:flex}
   .vworld button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;cursor:pointer}
@@ -1458,8 +1460,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=10')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=10')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=11')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=11')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -4417,10 +4419,12 @@
       gt: { start: ['Welcome to the city, ape 🌆', 'New mission: set a stop first 📟'],
         idle: ['Wanted level rising? Set a stop 🛑', 'Every heist needs a getaway plan 🚗', 'Don\'t bet the whole bankroll 🌴', 'Sunset, palm trees, small size 🌅', 'Mission tip: know your exit 🗺️'],
         low: ['Wasted soon! Close to liquidation ⚠️', 'Busted margin, ape! Check it now 🚨'], world: ['Welcome to GT Ape 🌆'] },
-      arcade: { world: ['Back to the arcade 👾'] },
+      arcade: { start: ['Insert banana to play 🍌', 'High score tip: set a stop 🕹️'],
+        idle: ['No continues on liquidation. Set a stop 🛑', 'Save your lives: smaller size ❤️', 'Pros plan the exit before level 1 🗺️', 'Button mashing isn\'t a strategy 🎮'],
+        low: ['1 HP left! Close to liquidation ⚠️', 'Game over is close! Check your margin 💀'], world: ['Back to the arcade 👾'] },
     };
     const CRITTERS = { jungle: ['🦋', '🦜', '🐒', '🦋', '✨'], ocean: ['🐠', '🐟', '🐡', '🐋', '🦈', '🪼', '🐢', '🐬'],
-      apex: ['🚀', '🛰️', '☄️', '🛸', '⭐', '🚀'], furious: ['🏎️', '🚗', '🏍️', '🏎️', '💨', '🚙'], gt: ['🚁', '🚗', '🛥️', '🏍️', '🚁', '🚙'] };
+      apex: ['🚀', '🛰️', '☄️', '🛸', '⭐', '🚀'], furious: ['🏎️', '🚗', '🏍️', '🏎️', '💨', '🚙'], gt: ['🚁', '🚗', '🛥️', '🏍️', '🚁', '🚙'], arcade: ['👾', '🍌', '⭐', '🕹️', '👾', '💥'] };
     let critterWorld = '';
     function critters() {
       const w = on() ? world() : '', el = $('gameWorld');
