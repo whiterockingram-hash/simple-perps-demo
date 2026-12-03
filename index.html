@@ -514,13 +514,21 @@
   /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
   #gameHud,#sidekick,#gameWorld{display:none}
   /* Game worlds: a pixel scene behind everything, plus a few slow critters */
-  body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
+  body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld,body.game[data-world="apex"] #gameWorld,body.game[data-world="furious"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
   body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/jungle.webp)}
   body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/ocean.webp)}
+  body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apex.webp)}
+  body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furious.webp)}
   @media (min-aspect-ratio:1/1){
+    body.game[data-world="apex"] #gameWorld{background-image:linear-gradient(rgba(4,4,14,.4),rgba(4,4,14,.72)),url(/game/apexwide.webp)}
+    body.game[data-world="furious"] #gameWorld{background-image:linear-gradient(rgba(10,3,16,.45),rgba(10,3,16,.72)),url(/game/furiouswide.webp)}
     body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/junglewide.webp)}
     body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/oceanwide.webp)}}
-  body.game[data-world="jungle"],body.game[data-world="ocean"]{background:#05070c}
+  body.game[data-world="jungle"],body.game[data-world="ocean"],body.game[data-world="apex"],body.game[data-world="furious"]{background:#05070c}
+  #gameWorld i.up{animation-name:rise}
+  @keyframes rise{from{transform:translateY(110vh) rotate(-45deg)}to{transform:translateY(-15vh) rotate(-45deg)}}
+  .vworld{flex-wrap:wrap}
+  .vworld button{flex:1 1 30%}
   #gameWorld i{position:absolute;font-style:normal;opacity:.55;animation:swim linear infinite;will-change:transform}
   #gameWorld i.r{animation-name:swimr}
   @keyframes swim{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
@@ -709,7 +717,7 @@
   <label class="vchk"><input type="checkbox" id="vMatch"> Match the look to the vibe</label>
   <div class="vsw" id="vSw" aria-label="Accent colour"></div>
   <label class="vchk"><input type="checkbox" id="vGame"> 🕹️ Game mode: HP bar, bananas, ape sidekick</label>
-  <div class="vworld" id="vWorld" role="group" aria-label="Game world"><button data-w="arcade">👾 Arcade</button><button data-w="jungle">🌴 Jungle</button><button data-w="ocean">🐋 Deep sea</button></div>
+  <div class="vworld" id="vWorld" role="group" aria-label="Game world"><button data-w="arcade">👾 Arcade</button><button data-w="jungle">🌴 Jungle</button><button data-w="ocean">🐋 Deep sea</button><button data-w="apex">🚀 Apex</button><button data-w="furious">🏎️ Furious Ape</button></div>
   <h4>🦍 Fun</h4>
   <label class="vchk"><input type="checkbox" id="vFx"> Effects: rockets, tendies, diamonds</label>
   <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
@@ -1440,8 +1448,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=8')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=8')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=9')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=9')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -4385,9 +4393,16 @@
       ocean: { start: ['Dive in, ape 🌊', 'Whale waters ahead 🐋 Set a stop first'],
         idle: ['Whale spotted 🐋 Don\'t chase it', 'Sharks circle trades with no stop 🦈', 'Big fish eat small fish. Size small 🐟', 'Stay above water: set a stop 🤿', 'Tides turn. Plan your exit 🌊'],
         low: ['Running out of air! Close to liquidation 🫧', 'Deep water, ape! Check your margin ⚠️'], world: ['Splash! Welcome to the deep sea 🐋'] },
+      apex: { start: ['T-minus 10, ape 🚀', 'Mission control here. Stops armed? 🛰️'],
+        idle: ['Every launch has an abort plan. Set a stop 🛑', 'Check your fuel before liftoff ⛽', 'Orbit is a long game 🌍', 'Small payload, safer flight 🛰️', 'Plan your exit before liftoff 🎧'],
+        low: ['Hull breach! Close to liquidation ⚠️', 'Losing altitude, ape! Check your margin 🧯'], world: ['Liftoff! Welcome to Apex 🚀'] },
+      furious: { start: ['Engines hot, ape 🏁', 'Buckle up. Brakes before speed 🏎️'],
+        idle: ['Stops are your brakes 🛑', 'Too much leverage = no grip 🛞', 'Fast is fine. Reckless crashes 💥', 'Know your exit before the turn ↪️', 'Crew first, ape. Size small 🍗'],
+        low: ['Spinning out! Close to liquidation ⚠️', 'Engine smoking! Check your margin 🔥'], world: ['Ride or die, ape 🏎️ Set your brakes'] },
       arcade: { world: ['Back to the arcade 👾'] },
     };
-    const CRITTERS = { jungle: ['🦋', '🦜', '🐒', '🦋', '✨'], ocean: ['🐠', '🐟', '🐡', '🐋', '🦈', '🪼', '🐢', '🐬'] };
+    const CRITTERS = { jungle: ['🦋', '🦜', '🐒', '🦋', '✨'], ocean: ['🐠', '🐟', '🐡', '🐋', '🦈', '🪼', '🐢', '🐬'],
+      apex: ['🚀', '🛰️', '☄️', '🛸', '⭐', '🚀'], furious: ['🏎️', '🚗', '🏍️', '🏎️', '💨', '🚙'] };
     let critterWorld = '';
     function critters() {
       const w = on() ? world() : '', el = $('gameWorld');
@@ -4395,7 +4410,9 @@
       if (!CRITTERS[w]) return;
       el.innerHTML = Array.from({ length: w === 'ocean' ? 9 : 6 }, (_, i) => {
         const e = CRITTERS[w][i % CRITTERS[w].length], big = e === '🐋' ? 64 : e === '🦈' || e === '🐬' ? 38 : 26;
-        return `<i class="${i % 2 ? 'r' : ''}" style="top:${8 + (i * 83) % 84}%;font-size:${big}px;animation-duration:${28 + (i * 37) % 40}s;animation-delay:-${(i * 53) % 40}s">${e}</i>`;
+        const cls = w === 'apex' && e === '🚀' ? 'up' : w === 'furious' ? 'r' : i % 2 ? 'r' : '';
+        const pos = cls === 'up' ? `left:${10 + i * 13}%;top:0;` : `top:${w === 'furious' ? 72 + (i * 7) % 22 : 8 + (i * 83) % 84}%;`;
+        return `<i class="${cls}" style="${pos}font-size:${big}px;animation-duration:${(w === 'furious' ? 6 : 28) + (i * 37) % (w === 'furious' ? 9 : 40)}s;animation-delay:-${(i * 53) % 40}s">${e}</i>`;
       }).join('');
     }
     function ape() {
