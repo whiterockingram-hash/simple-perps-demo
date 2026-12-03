@@ -14,7 +14,8 @@
 const REF_SHARE = 0.2;
 // Ape Nation: every trader builds their own ape. 'mr' (Mr Ape, the original mascot) is reserved for the app's admins.
 const RARE_APES = ['gold', 'diamond', 'laser']; // bought in the Gear store with Bananas
-const APE_STYLES = ['drip', 'suit', 'glitch', 'surfer', 'moonshot', 'chef', 'biker', 'cowboy', 'king', 'dj', 'degen', 'skater'];
+const APE_STYLES = ['drip', 'suit', 'glitch', 'surfer', 'moonshot', 'chef', 'biker', 'cowboy', 'king', 'dj', 'degen', 'skater',
+  'explorer', 'diver', 'commander', 'racer', 'boss']; // the last five match the Game mode worlds
 const APE_COLORS = ['#8CFF4A', '#FFD23F', '#FF3B5C', '#3BD5FF', '#B26BFF', '#FF8A00', '#FF5FD2', '#F7F4FF'];
 const APE_EMOJI = ['🚀', '💎', '🙌', '🍗', '🔥', '🌙', '🐂', '🐻', '💀', '🎯', '👑', '⚡', '🍌', '🦍', '💰', '🧠'];
 const RESERVED = /mr\.?\s*ape|simple\s*perps|admin|moderator/i;
