@@ -415,6 +415,12 @@
     body.pro .toast{bottom:30px}
   }
   @media (max-width:1099px){ .panel > .ph .wbtn,.rz{display:none} .layoutbar .wide{display:none} }
+  /* Simple on a laptop or desktop: there's room, so make it bigger (Pro keeps its dense layout) */
+  @media (min-width:1000px) and (min-height:700px){
+    body:not(.pro){max-width:620px}
+    body:not(.pro) .actionbar .inner{max-width:588px}
+    body:not(.pro) .sheet,body:not(.pro) .modal .box{max-width:620px}
+  }
   @media (prefers-reduced-motion: reduce){ .tape .row.new{animation:none} }
   /* Pro: cards for the markets you follow */
   .watch{display:flex;gap:10px;align-items:stretch;margin:-6px 0 14px;flex-wrap:wrap;position:relative}
