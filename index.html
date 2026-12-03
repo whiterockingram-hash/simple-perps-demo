@@ -46,7 +46,7 @@
   .price{font-size:40px;font-weight:800;margin:4px 0}
   .chg{font-weight:700;font-size:14px}.pos{color:#22c55e}.neg{color:#ef4444}
   .mnote{font-size:12px;color:#8b93a7;margin-top:8px;line-height:1.4}
-  #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden;position:relative}
+  #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden;position:relative;touch-action:none;overscroll-behavior:contain} /* fingers on the chart move the chart, not the page */
   #chart.loading > *{visibility:hidden}
   .lineAdd{position:absolute;left:8px;top:8px;z-index:5;display:flex;gap:6px}
   .lineAdd[hidden],.lineEdit[hidden],.linehint[hidden]{display:none}
@@ -1613,7 +1613,9 @@
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
     crosshair: { mode: 0 },
-    handleScroll: true, handleScale: true,
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+    // drag the price scale up/down (or the time scale sideways) to stretch or squash the chart; pinch to zoom
+    handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: true },
   });
   const series = chart && chart.addCandlestickSeries({
     upColor: '#8CFF4A', downColor: '#FF3B5C', wickUpColor: '#8CFF4A', wickDownColor: '#FF3B5C', borderVisible: false,
@@ -1672,7 +1674,7 @@
     lineEdit.price = Number(fmtPx(pr)); setLine(lineEdit.key, lineEdit.price, true);
     if (lines[lineEdit.key]) lines[lineEdit.key].applyOptions({ title: (lineEdit.key === 'sl' ? 'Stop ' : 'Sell at ') + pxMoney(lineEdit.price) }); }
   function editEnd() { if (!lineEdit) return; lineEdit.dragging = false; $('chart').classList.remove('dragging');
-    chart.applyOptions({ handleScroll: true, handleScale: true });
+    chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }, handleScale: { axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true }, mouseWheel: true, pinch: true } });
     if (lines[lineEdit.key]) lines[lineEdit.key].applyOptions({ title: LINE_STYLE[lineEdit.key].title });
     if (lineEdit.from && Math.abs(lineEdit.price - lineEdit.from) / lineEdit.from < 0.0002) { lineEdit = null; drawLineTools(); return; } // just a tap
     drawLineTools(); }
