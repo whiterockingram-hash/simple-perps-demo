@@ -512,7 +512,26 @@
   button.pracgo{background:linear-gradient(90deg,#B69CFF,#4FE3FF);color:#111}
   body.practice #netBadge{background:#B69CFF;color:#111}
   /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
-  #gameHud,#sidekick{display:none}
+  #gameHud,#sidekick,#gameWorld{display:none}
+  /* Game worlds: a pixel scene behind everything, plus a few slow critters */
+  body.game[data-world="jungle"] #gameWorld,body.game[data-world="ocean"] #gameWorld{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-size:cover;background-position:center bottom}
+  body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/jungle.webp)}
+  body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/ocean.webp)}
+  @media (min-aspect-ratio:1/1){
+    body.game[data-world="jungle"] #gameWorld{background-image:linear-gradient(rgba(5,12,8,.45),rgba(5,12,8,.72)),url(/game/junglewide.webp)}
+    body.game[data-world="ocean"] #gameWorld{background-image:linear-gradient(rgba(3,8,24,.4),rgba(3,8,24,.7)),url(/game/oceanwide.webp)}}
+  body.game[data-world="jungle"],body.game[data-world="ocean"]{background:#05070c}
+  #gameWorld i{position:absolute;font-style:normal;opacity:.55;animation:swim linear infinite;will-change:transform}
+  #gameWorld i.r{animation-name:swimr}
+  @keyframes swim{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
+  @keyframes swimr{from{transform:translateX(112vw) scaleX(-1)}to{transform:translateX(-12vw) scaleX(-1)}}
+  @keyframes bob{50%{margin-top:-14px}}
+  body.game[data-world] .card{background:rgba(18,13,46,.82);backdrop-filter:blur(3px)}
+  .vworld{display:none;gap:6px;margin:6px 0 2px}
+  body.game .vworld{display:flex}
+  .vworld button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;cursor:pointer}
+  .vworld button.on{border-color:var(--tendie,#FFD23F);background:rgba(255,210,63,.12)}
+  @media (prefers-reduced-motion: reduce){#gameWorld i{display:none}}
   body.game{--display:'Press Start 2P',var(--display);background:#0b0820;background-image:linear-gradient(rgba(124,92,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,92,255,.07) 1px,transparent 1px);background-size:24px 24px}
   body.game .card{border-radius:4px;border:3px solid #2a2350;box-shadow:4px 4px 0 #000,inset 0 0 0 2px rgba(255,255,255,.03);image-rendering:pixelated}
   body.game h2,body.game h1{font-family:'Press Start 2P',monospace;font-size:13px;letter-spacing:.5px;line-height:1.5}
@@ -690,11 +709,13 @@
   <label class="vchk"><input type="checkbox" id="vMatch"> Match the look to the vibe</label>
   <div class="vsw" id="vSw" aria-label="Accent colour"></div>
   <label class="vchk"><input type="checkbox" id="vGame"> 🕹️ Game mode: HP bar, bananas, ape sidekick</label>
+  <div class="vworld" id="vWorld" role="group" aria-label="Game world"><button data-w="arcade">👾 Arcade</button><button data-w="jungle">🌴 Jungle</button><button data-w="ocean">🐋 Deep sea</button></div>
   <h4>🦍 Fun</h4>
   <label class="vchk"><input type="checkbox" id="vFx"> Effects: rockets, tendies, diamonds</label>
   <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
   <div class="vrow" style="margin-top:6px"><button class="mini" id="vTest">Preview the effects</button></div>
 </div>
+<div id="gameWorld" aria-hidden="true"></div>
 <div id="sidekick" aria-live="polite"><span class="sk" id="skApe" title="Tap for a tip"></span><span class="bub" id="skBub"></span></div>
 <div class="msheet" id="mSheet" hidden role="dialog" aria-modal="true" aria-label="All markets">
   <div class="mbox">
@@ -1419,8 +1440,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=7')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=7')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=8')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=8')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -3697,7 +3718,7 @@
 
   // ---- Vibes: trading desk tunes (Pro), looks, trade sounds and fun effects ----------------------
   (() => {
-    const V = Object.assign({ st: 'off', vol: 0.5, match: true, accent: '', fx: true, sfx: true, game: false }, store.get('sp-vibe', {}));
+    const V = Object.assign({ st: 'off', vol: 0.5, match: true, accent: '', fx: true, sfx: true, game: false, world: 'jungle' }, store.get('sp-vibe', {}));
     const save = () => store.set('sp-vibe', V);
     const audio = $('vAudio'), pop = $('vibePop'), btn = $('vibeBtn');
     const NAMES = { off: 'Vibes', chill: 'Chill', hype: 'Hype', tendies: 'Tendies' };
@@ -3710,13 +3731,14 @@
       const st = V.match && V.st !== 'off' ? V.st : '';
       if (st) document.body.dataset.vibe = st; else delete document.body.dataset.vibe;
       if (V.accent) document.body.style.setProperty('--tendie', V.accent); else document.body.style.removeProperty('--tendie');
-      document.body.classList.toggle('game', !!V.game); window.spGame && spGame.refresh();
+      document.body.classList.toggle('game', !!V.game); document.body.dataset.world = V.world || 'arcade'; window.spGame && spGame.refresh();
       const grid = { chill: 'rgba(182,156,255,.10)', hype: 'rgba(198,255,74,.09)', tendies: 'rgba(255,182,39,.09)' }[st] || 'rgba(167,159,184,.07)';
       if (chart) chart.applyOptions({ grid: { vertLines: { color: grid }, horzLines: { color: grid } } });
     }
     function draw() {
       document.querySelectorAll('#vSt button').forEach(b => b.classList.toggle('on', b.dataset.st === V.st));
       $('vVol').value = V.vol; $('vMatch').checked = V.match; $('vFx').checked = V.fx; $('vSfx').checked = V.sfx; $('vGame').checked = !!V.game;
+      document.querySelectorAll('#vWorld button').forEach(b => b.classList.toggle('on', b.dataset.w === (V.world || 'arcade')));
       $('vSw').innerHTML = SWATCH.map(c => `<button data-c="${c}" class="${c === V.accent ? 'on' : ''}" style="background:${c || 'linear-gradient(135deg,#FFD23F 50%,#B69CFF 50%)'}" title="${c ? c : 'Default (follows the vibe)'}" aria-label="${c ? 'Accent ' + c : 'Default accent'}"></button>`).join('')
         + `<input type="color" id="vColor" value="${V.accent || '#FFD23F'}" title="Pick any colour" aria-label="Pick any accent colour">`;
       $('vColor').oninput = e => { V.accent = e.target.value; save(); applyLook(); document.querySelectorAll('#vSw button').forEach(b => b.classList.remove('on')); };
@@ -3756,6 +3778,7 @@
     $('vVol').oninput = e => { V.vol = Number(e.target.value); audio.volume = V.vol; save(); };
     $('vMatch').onchange = e => { V.match = e.target.checked; save(); applyLook(); };
     $('vFx').onchange = e => { V.fx = e.target.checked; save(); };
+    $('vWorld').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.world = b.dataset.w; save(); applyLook(); draw(); window.spGame && spGame.say('world'); };
     $('vGame').onchange = e => { V.game = e.target.checked; save(); applyLook(); if (V.game) window.spGame && spGame.say('start'); };
     $('vSfx').onchange = e => { V.sfx = e.target.checked; save(); };
     $('vSw').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.accent = b.dataset.c; save(); applyLook(); draw(); };
@@ -4354,6 +4377,27 @@
       stopped: ['Stop-loss saved you! That\'s the armour working 🛡️', 'Stopped out, still alive. Respawn 🔄'],
       diamonds: ['Diamond hands! 💎🙌'],
     };
+    const world = () => document.body.dataset.world || 'arcade';
+    const WORLD = {
+      jungle: { start: ['Welcome to the jungle, ape 🌴', 'Deep in the jungle. Set a stop before you swing 🌿'],
+        idle: ['Watch for snakes 🐍 Set a stop', 'Swing smart, not far 🌴', 'Bananas grow slow. Patience, ape 🍌', 'Vines snap. Keep your size small 🪢'],
+        low: ['Quicksand! Close to liquidation ⚠️', 'You\'re sinking, ape! Check your margin 🫠'], world: ['Into the jungle 🌴'] },
+      ocean: { start: ['Dive in, ape 🌊', 'Whale waters ahead 🐋 Set a stop first'],
+        idle: ['Whale spotted 🐋 Don\'t chase it', 'Sharks circle trades with no stop 🦈', 'Big fish eat small fish. Size small 🐟', 'Stay above water: set a stop 🤿', 'Tides turn. Plan your exit 🌊'],
+        low: ['Running out of air! Close to liquidation 🫧', 'Deep water, ape! Check your margin ⚠️'], world: ['Splash! Welcome to the deep sea 🐋'] },
+      arcade: { world: ['Back to the arcade 👾'] },
+    };
+    const CRITTERS = { jungle: ['🦋', '🦜', '🐒', '🦋', '✨'], ocean: ['🐠', '🐟', '🐡', '🐋', '🦈', '🪼', '🐢', '🐬'] };
+    let critterWorld = '';
+    function critters() {
+      const w = on() ? world() : '', el = $('gameWorld');
+      if (w === critterWorld) return; critterWorld = w; el.innerHTML = '';
+      if (!CRITTERS[w]) return;
+      el.innerHTML = Array.from({ length: w === 'ocean' ? 9 : 6 }, (_, i) => {
+        const e = CRITTERS[w][i % CRITTERS[w].length], big = e === '🐋' ? 64 : e === '🦈' || e === '🐬' ? 38 : 26;
+        return `<i class="${i % 2 ? 'r' : ''}" style="top:${8 + (i * 83) % 84}%;font-size:${big}px;animation-duration:${28 + (i * 37) % 40}s;animation-delay:-${(i * 53) % 40}s">${e}</i>`;
+      }).join('');
+    }
     function ape() {
       $('skApe').innerHTML = window.spMyApe ? apeHtml(spMyApe, 64) : '<img src="mascot-lg.jpg" alt="" width="64" height="64" style="border-radius:8px;image-rendering:pixelated">';
     }
@@ -4375,8 +4419,9 @@
     }
     function say(kind) {
       if (!on()) return;
-      const k = kind && LINES[kind] ? kind : context();
-      let line = pick(LINES[k]); if (line === G.last && LINES[k].length > 1) line = pick(LINES[k]);
+      const k = kind && (LINES[kind] || WORLD[world()]?.[kind]) ? kind : context();
+      const set = (WORLD[world()]?.[k] && (Math.random() < 0.7 || !LINES[k])) ? WORLD[world()][k] : LINES[k];
+      let line = pick(set); if (line === G.last && set.length > 1) line = pick(set);
       G.last = line;
       const b = $('skBub'); b.textContent = line; b.classList.remove('hide');
       clearTimeout(G.timer); G.timer = setTimeout(() => b.classList.add('hide'), 7000);
@@ -4389,7 +4434,7 @@
       const c = context(); // speak up when the situation changes (e.g. HP drops into the danger zone)
       if (c !== lastCtx) { lastCtx = c; if (['low', 'mid', 'nostop', 'tp'].includes(c)) say(c); }
     }
-    function refresh() { if (!on()) return; ape(); hud(); }
+    function refresh() { critters(); if (!on()) return; ape(); hud(); }
     $('skApe').onclick = () => say();
     $('hudCoins').onclick = () => typeof openStore === 'function' && openStore();
     setInterval(() => { if (on() && !document.hidden && $('skBub').classList.contains('hide')) say(); }, 45000);
