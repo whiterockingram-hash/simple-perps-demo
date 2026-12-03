@@ -87,6 +87,8 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
         vid TEXT PRIMARY KEY, src TEXT NOT NULL, detail TEXT, landed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         wallet TEXT, connected_at TIMESTAMPTZ);
       CREATE INDEX IF NOT EXISTS attribution_src ON attribution(src, landed_at);
+      CREATE TABLE IF NOT EXISTS daily_active (day DATE NOT NULL, vid TEXT NOT NULL, wallet TEXT, mode TEXT,
+        PRIMARY KEY (day, vid));
       CREATE TABLE IF NOT EXISTS aotw_winners (
         week_start BIGINT PRIMARY KEY, leader_id INT NOT NULL, nickname TEXT NOT NULL, points INT NOT NULL);
     `);
@@ -292,6 +294,107 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     } else return [400, 'Bad event'];
     return [200, {}];
   }
+  // ---- Who's here: a light heartbeat from open pages (no IPs kept, just the random device id) ----
+  const TZ = 'America/Vancouver', TODAY = `(now() AT TIME ZONE '${TZ}')::date`; // Dan's day, not UTC
+  const online = new Map(); // vid -> { at, wallet, mode }
+  const wroteToday = new Set();
+  async function ping(b) {
+    const vid = String(b.vid || ''), mode = b.mode === 'pro' ? 'pro' : 'simple';
+    const wallet = isAddr(String(b.wallet || '').toLowerCase()) ? String(b.wallet).toLowerCase() : null;
+    if (!/^[a-z0-9]{12,32}$/.test(vid)) return [400, 'Bad request'];
+    if (online.size > 50000) online.clear();
+    online.set(vid, { at: Date.now(), wallet, mode });
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: TZ }), key = day + vid + (wallet || '');
+    if (!wroteToday.has(key)) {
+      if (wroteToday.size > 100000) wroteToday.clear();
+      wroteToday.add(key);
+      await q(`INSERT INTO daily_active (day, vid, wallet, mode) VALUES ($1, $2, $3, $4)
+               ON CONFLICT (day, vid) DO UPDATE SET wallet = COALESCE(EXCLUDED.wallet, daily_active.wallet), mode = EXCLUDED.mode`, [day, vid, wallet, mode]);
+    }
+    return [200, {}];
+  }
+
+  // ---- Owner dashboard: everything in one place ----
+  const statsToken = process.env.ADMIN_STATS_TOKEN || '';
+  const tokenOk = req => {
+    const t = String(req.headers['x-admin-token'] || '');
+    if (!statsToken || t.length !== statsToken.length) return false;
+    return require('crypto').timingSafeEqual(Buffer.from(t), Buffer.from(statsToken));
+  };
+  let dashCache = { at: 0, v: null };
+  async function dashboard() {
+    if (dashCache.v && Date.now() - dashCache.at < 30000) return [200, dashCache.v];
+    const now = Date.now();
+    const live = [...online.values()].filter(o => now - o.at < 150000);
+    const one = async (sql, args = []) => (await q(sql, args).catch(() => [{}]))[0] || {};
+    const n = async (sql, args) => Number((await one(sql, args)).n || 0);
+    const series = await q(`WITH d AS (SELECT generate_series(${TODAY} - 29, ${TODAY}, '1 day')::date AS day)
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+        (SELECT count(*) FROM daily_active a WHERE a.day = d.day)::int AS active,
+        (SELECT count(*) FROM daily_active a WHERE a.day = d.day AND a.wallet IS NOT NULL)::int AS active_wallets,
+        (SELECT count(*) FROM attribution t WHERE (t.landed_at AT TIME ZONE '${TZ}')::date = d.day)::int AS new_visitors,
+        (SELECT count(*) FROM attribution t WHERE (t.connected_at AT TIME ZONE '${TZ}')::date = d.day)::int AS connects,
+        (SELECT count(*) FROM apes x WHERE (x.updated_at AT TIME ZONE '${TZ}')::date = d.day)::int AS apes,
+        (SELECT count(*) FROM posts x WHERE (x.created_at AT TIME ZONE '${TZ}')::date = d.day)::int AS messages
+      FROM d ORDER BY d.day`).catch(() => []);
+    const sources = await q(`SELECT src, count(*)::int AS visitors, count(wallet)::int AS connected FROM attribution
+      GROUP BY src ORDER BY visitors DESC LIMIT 10`).catch(() => []);
+    // funded / traded / fees for wallets that connected (cached per wallet for 10 minutes; capped to stay inside Hyperliquid limits)
+    const ws = await q(`SELECT wallet, min(connected_at) AS at FROM attribution WHERE wallet IS NOT NULL GROUP BY wallet ORDER BY min(connected_at) DESC LIMIT 40`).catch(() => []);
+    let funded = 0, traded = 0, volume = 0;
+    for (const w of ws) {
+      const r = await walletResult(w.wallet, new Date(w.at).getTime() - 86400e3).catch(() => null);
+      if (r) { funded += r.funded ? 1 : 0; traded += r.traded ? 1 : 0; volume += r.volume; }
+    }
+    const builders = [...new Set([...(adminSet.size ? [...adminSet] : []), ...([String(process.env.FEE_WALLET || '0x60778f359ee9fb73384dca85e3138cf7ee781aac').toLowerCase()])])].filter(isAddr);
+    let feesEarned = 0, feesUnclaimed = 0;
+    for (const b of builders) {
+      const r = await hl.info({ type: 'referral', user: b }, 'background').catch(() => null);
+      if (r) { feesEarned += Number(r.builderRewards || 0); feesUnclaimed += Number(r.unclaimedRewards || 0); }
+    }
+    const v = {
+      at: new Date().toISOString(),
+      online: { now: live.length, withWallet: live.filter(o => o.wallet).length, pro: live.filter(o => o.mode === 'pro').length },
+      active: {
+        today: await n(`SELECT count(*)::int AS n FROM daily_active WHERE day = ${TODAY}`),
+        week: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE day > ${TODAY} - 7`),
+        month: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE day > ${TODAY} - 30`),
+        walletsWeek: await n(`SELECT count(DISTINCT wallet)::int AS n FROM daily_active WHERE wallet IS NOT NULL AND day > ${TODAY} - 7`),
+      },
+      funnel: {
+        visitors: await n(`SELECT count(*)::int AS n FROM attribution`),
+        connected: await n(`SELECT count(DISTINCT wallet)::int AS n FROM attribution WHERE wallet IS NOT NULL`),
+        funded, traded, checked: ws.length, volume: Math.round(volume),
+      },
+      fees: { earned: Math.round(feesEarned * 100) / 100, unclaimed: Math.round(feesUnclaimed * 100) / 100, wallets: builders.length },
+      community: {
+        apes: await n(`SELECT count(*)::int AS n FROM apes`),
+        leaders: await n(`SELECT count(*)::int AS n FROM leaders WHERE active`),
+        follows: await n(`SELECT count(*)::int AS n FROM follows WHERE status = 'active'`),
+        copies: await n(`SELECT count(*)::int AS n FROM copies`),
+        chat: await n(`SELECT count(*)::int AS n FROM posts WHERE kind = 'chat'`),
+        comments: await n(`SELECT count(*)::int AS n FROM posts WHERE kind <> 'chat'`),
+        reactions: await n(`SELECT count(*)::int AS n FROM reactions`),
+        tradesShared: await n(`SELECT count(*)::int AS n FROM trades`),
+      },
+      engagement: {
+        push: await n(`SELECT count(DISTINCT wallet)::int AS n FROM push_subs`),
+        priceAlerts: await n(`SELECT count(*)::int AS n FROM price_alerts WHERE fired_at IS NULL`),
+        refCodes: await n(`SELECT count(*)::int AS n FROM ref_codes`),
+        referrals: await n(`SELECT count(*)::int AS n FROM referrals`),
+      },
+      store: {
+        bananasIssued: await n(`SELECT coalesce(sum(delta), 0)::bigint AS n FROM banana_ledger WHERE delta > 0`),
+        bananasSpent: await n(`SELECT coalesce(-sum(delta), 0)::bigint AS n FROM banana_ledger WHERE delta < 0`),
+        purchases: await n(`SELECT count(*)::int AS n FROM store_owned`),
+        topItems: await q(`SELECT item, count(*)::int AS n FROM store_owned GROUP BY item ORDER BY n DESC LIMIT 5`).catch(() => []),
+      },
+      series, sources,
+    };
+    dashCache = { at: Date.now(), v };
+    return [200, v];
+  }
+
   const walletCache = new Map();
   async function walletResult(wallet, since) {
     const hit = walletCache.get(wallet);
@@ -373,6 +476,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       const viewer = await community.sessionWallet(req);
       if (req.method === 'GET') {
         if (p === 'week') reply(await week(url.searchParams.get('wallet')));
+        else if (p === 'dashboard') { if (!(viewer && adminSet.has(viewer)) && !tokenOk(req)) send(res, 403, { error: 'Admins only' }); else reply(await dashboard()); }
         else if (p === 'track-stats') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await trackStats(viewer, url.searchParams.get('days'))); }
         else if (p === 'ref') reply(await refStats(String(url.searchParams.get('wallet') || '').toLowerCase()));
         else if (p === 'apes') reply(await allApes());
@@ -386,6 +490,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       const b = await readJson(req);
       if (p === 'ref-claim') reply(await claimRef(b));
       else if (p === 'track') reply(await track(b));
+      else if (p === 'ping') reply(await ping(b));
       else if (!viewer) send(res, 401, { error: 'Sign in first' });
       else if (p === 'alert') reply(await addAlert(viewer, b));
       else if (p === 'trade-alerts') reply(await tradeAlerts(viewer, b));
@@ -399,7 +504,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, checkTrades, tradeAlerts, bustApes: () => { apesCache.at = 0; } };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, ping, dashboard, online, checkTrades, tradeAlerts, bustApes: () => { apesCache.at = 0; } };
 }
 
 module.exports = { RARE_APES, createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };

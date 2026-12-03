@@ -221,6 +221,17 @@ console.log('growth unit checks passed');
   await social.growth.checkTrades();
   assert.strictEqual(pushed.length, 0, 'off means off');
 
+  // ---- Owner dashboard: heartbeat counts who's here; only admins can read it ----
+  r = await call('POST', 'growth/ping', { vid: 'abcdefabcdef99', wallet: a, mode: 'pro' }); assert.strictEqual(r.code, 200);
+  r = await call('POST', 'growth/ping', { vid: 'bad' }); assert.strictEqual(r.code, 400);
+  r = await call('GET', 'growth/dashboard', null, tA); assert.strictEqual(r.code, 403, 'not for regular users');
+  r = await call('GET', 'growth/dashboard', null, tAdmin);
+  assert.strictEqual(r.code, 200, JSON.stringify(r));
+  assert(r.online.now >= 1 && r.online.withWallet >= 1 && r.online.pro >= 1, JSON.stringify(r.online));
+  assert(r.active.today >= 1); assert.strictEqual(r.series.length, 30);
+  assert(r.funnel.visitors >= 2 && r.funnel.connected >= 1);
+  assert(!JSON.stringify(r).includes(a), 'no wallet addresses in the dashboard');
+
   await social.end();
   console.log('growth database checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

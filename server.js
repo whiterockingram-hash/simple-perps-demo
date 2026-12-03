@@ -162,7 +162,7 @@ const cspFor = file => [
   "worker-src 'self'", "manifest-src 'self'",
   "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
 ].join('; ');
-const CSP = { 'index.html': cspFor('index.html'), 'privacy.html': cspFor('privacy.html') };
+const CSP = { 'index.html': cspFor('index.html'), 'privacy.html': cspFor('privacy.html'), 'admin.html': cspFor('admin.html') };
 // lab.html: test page for Reown email / social login (embedded wallets talk to Reown's servers and secure iframe)
 const REOWN = 'https://*.walletconnect.org https://*.walletconnect.com wss://*.walletconnect.org wss://*.walletconnect.com https://*.reown.com https://*.web3modal.org';
 CSP['lab.html'] = [
@@ -229,12 +229,13 @@ const igBot = createIgBot();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const ROOT = __dirname;
-const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'qr.png', 'privacy.html', 'lab.html', 'i18n.js']);
+const PUBLIC = new Set(['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'mascot.png', 'mascot-lg.jpg', 'og.png', 'qr.png', 'privacy.html', 'lab.html', 'admin.html', 'i18n.js']);
 
 function serveFile(req, res) {
   let name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
   if (name === 'privacy') name = 'privacy.html';
   if (name === 'lab') name = 'lab.html';
+  if (name === 'admin' || name === 'hq') name = 'admin.html';
   // only the app's own files are served, plus marketing images in ig/ (used for Instagram posts)
   // and the trading-desk beats in audio/ (Pro page vibes)
   const isAudio = /^audio\/[a-z0-9-]+\.mp3$/.test(name);

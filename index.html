@@ -3821,6 +3821,10 @@
   const trk = (event, extra = {}) => fetch('/api/growth/track', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...TRK, event, ...extra }), keepalive: true }).catch(() => {});
   try { if (!localStorage.getItem('sp-trk-v')) { trk('visit'); localStorage.setItem('sp-trk-v', '1'); } } catch {}
+  // heartbeat while the page is open, so the owner dashboard can show who's here right now (random device id only)
+  const beat = () => { if (document.hidden) return; fetch('/api/growth/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vid: TRK.vid, wallet: user || undefined, mode: proOn ? 'pro' : 'simple' }), keepalive: true }).catch(() => {}); };
+  setTimeout(beat, 4000); setInterval(beat, 60000); document.addEventListener('visibilitychange', beat);
   window.spTrackConnect = w => { try { if (localStorage.getItem('sp-trk-c') === w) return; localStorage.setItem('sp-trk-c', w); } catch {} trk('connect', { wallet: w.toLowerCase() }); };
 
   let trkDays = 7;
@@ -3993,7 +3997,8 @@
         <div class="pctrow"><button data-ev="2,24">2x · 24h</button><button data-ev="2,48">2x · weekend</button><button data-ev="3,24">3x · 24h</button></div>
         <div class="pctrow"><button id="evEnd">End event</button><button id="giftMe">Gift me 100,000 🍌</button></div>
         <button class="big plain" id="payList" style="width:100%">💵 USDC payouts to send</button><div id="payBox"></div>
-        <button class="big plain" id="trkOpen" style="width:100%;margin-top:8px">📊 Where traders come from</button>` : '');
+        <button class="big plain" id="trkOpen" style="width:100%;margin-top:8px">📊 Where traders come from</button>
+        <a class="big plain" href="/hq" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:14px">🦍 HQ dashboard</a>` : '');
       $('coBan').onclick = () => cashout('bananas'); $('coUsd').onclick = () => cashout('usdc');
       if (S.admin) {
         $('storeBody').querySelectorAll('[data-ev]').forEach(b => b.onclick = async () => { const [m, h] = b.dataset.ev.split(',').map(Number);

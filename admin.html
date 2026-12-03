@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard · Simple Perps</title>
+<link rel="icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0E0B15;--dusk:#18132A;--line:#2C2442;--sticker:#F7F4FF;--mute:#A79FB8;--lime:#8CFF4A;--gold:#FFD23F;--pink:#FF5FD2;--sky:#4FE3FF;--red:#FF5C6C}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#241a46 0%,var(--ink) 58%) fixed,var(--ink);color:var(--sticker);font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 14px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:46px;height:46px;border-radius:50%;border:2px solid #000;box-shadow:3px 3px 0 #000}
+h1{font-family:'Dela Gothic One',system-ui;font-weight:400;font-size:24px;margin:0;line-height:1.1}
+header .sub{color:var(--mute);font-size:13px}
+header .sp{flex:1}
+button{font:inherit;font-weight:700;background:var(--gold);color:#111;border:2px solid #000;border-radius:12px;padding:8px 14px;box-shadow:3px 3px 0 #000;cursor:pointer}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+h2{font-family:'Dela Gothic One',system-ui;font-weight:400;font-size:15px;margin:26px 0 10px;letter-spacing:.3px;color:var(--mute)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.tile{background:var(--dusk);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:4px 4px 0 #000;min-height:96px}
+.tile small{display:block;color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-size:12px}
+.tile.hero{background:linear-gradient(135deg,#1f3a12,#18132A 70%);border-color:#3c6b1f}
+.tile.hero b{color:var(--lime);font-size:40px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lime);margin-right:6px;box-shadow:0 0 10px var(--lime);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}
+.card{background:var(--dusk);border:2px solid var(--line);border-radius:18px;padding:16px;box-shadow:4px 4px 0 #000}
+.two{display:grid;gap:10px;grid-template-columns:1.6fr 1fr}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto}
+.funnel .row{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.funnel .bar{height:22px;border-radius:7px;background:rgba(255,255,255,.06);overflow:hidden}
+.funnel .bar u{display:block;height:100%;border-radius:7px;text-decoration:none;min-width:3px}
+.funnel .row b{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+#gate{max-width:460px;margin:60px auto;text-align:center}
+#gate p{color:var(--mute)}
+#tip{position:fixed;pointer-events:none;background:#000;color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;display:none;z-index:9;white-space:nowrap}
+</style></head><body><main>
+<header><img src="/mascot-lg.jpg" alt=""><div><h1>Simple Perps HQ</h1><div class="sub" id="upd">Loading…</div></div><span class="sp"></span><button id="ref">Refresh</button></header>
+<div id="gate" hidden><h1>🦍 Admins only</h1><p>Open <a href="/" style="color:var(--lime)">simpleperps.com</a> in this browser, connect your admin wallet and sign in (react to a trade or open the store), then come back here.</p></div>
+<div id="dash" hidden>
+  <div class="grid">
+    <div class="tile hero"><small><span class="dot"></span>Online now</small><b id="onNow">0</b><span id="onSub"></span></div>
+    <div class="tile"><small>Visitors today</small><b id="actToday">0</b><span id="actSub"></span></div>
+    <div class="tile"><small>Visitors · 7 days</small><b id="actWeek">0</b><span id="actWeekSub"></span></div>
+    <div class="tile"><small>Visitors · 30 days</small><b id="actMonth">0</b><span>unique devices</span></div>
+    <div class="tile"><small>App fees earned</small><b id="fees">$0</b><span id="feesSub"></span></div>
+  </div>
+
+  <h2>Last 30 days</h2>
+  <div class="two">
+    <div class="card"><div class="legend"><span><i style="background:var(--sky)"></i>Daily visitors</span><span><i style="background:var(--lime)"></i>With a wallet</span><span><i style="background:var(--gold)"></i>New visitors</span></div><div id="chart1"></div></div>
+    <div class="card"><div class="legend"><span><i style="background:var(--pink)"></i>Wallet connects</span><span><i style="background:var(--gold)"></i>Apes made</span><span><i style="background:var(--sky)"></i>Messages</span></div><div id="chart2"></div></div>
+  </div>
+
+  <h2>Funnel</h2>
+  <div class="two">
+    <div class="card funnel" id="funnel"></div>
+    <div class="card"><table><thead><tr><th>Where they came from</th><th class="n">Visitors</th><th class="n">Wallets</th></tr></thead><tbody id="src"></tbody></table></div>
+  </div>
+
+  <h2>Community</h2>
+  <div class="grid" id="comm"></div>
+  <h2>Engagement &amp; store</h2>
+  <div class="grid" id="eng"></div>
+  <div class="note" id="foot"></div>
+</div>
+<div id="tip"></div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const usd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tokens = () => { const t = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sess:0x')) { const v = localStorage.getItem(k); if (v) t.push(v); } } } catch {} return t; };
+
+  async function load() {
+    for (const tok of tokens()) {
+      const r = await fetch('/api/growth/dashboard', { cache: 'no-store', headers: { 'x-session': tok } }).catch(() => null);
+      if (r && r.ok) return r.json();
+    }
+    return null;
+  }
+
+  // simple multi-line chart with hover
+  function lines(el, days, sets) {
+    const W = Math.max(280, el.clientWidth || 640), H = W < 420 ? 180 : 220, L = 30, R = 8, T = 10, B = 24;
+    const max = Math.max(1, ...sets.flatMap(s => s.v));
+    const step = (W - L - R) / Math.max(1, days.length - 1);
+    const X = i => L + i * step, Y = v => T + (H - T - B) * (1 - v / max);
+    const ticks = [0, Math.ceil(max / 2), max];
+    let g = ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#2C2442"/><text x="${L - 6}" y="${Y(t) + 4}" fill="#A79FB8" font-size="10" text-anchor="end">${t}</text>`).join('');
+    [0, 7, 14, 21, 29].forEach(i => { if (days[i]) g += `<text x="${X(i)}" y="${H - 6}" fill="#A79FB8" font-size="10" text-anchor="${i === 29 ? 'end' : i ? 'middle' : 'start'}">${days[i].slice(5).replace('-', '/')}</text>`; });
+    for (const s of sets) {
+      const d = s.v.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+      if (s.fill) g += `<path d="${d}L${X(s.v.length - 1)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="${s.c}" opacity=".13"/>`;
+      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    g += `<line id="hl" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#F7F4FF" stroke-opacity=".3" visibility="hidden"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hl = svg.querySelector('#hl'), tip = $('tip');
+    svg.onmousemove = e => {
+      const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width;
+      const i = Math.max(0, Math.min(days.length - 1, Math.round((x - L) / step)));
+      hl.setAttribute('x1', X(i)); hl.setAttribute('x2', X(i)); hl.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b>${esc(days[i])}</b><br>` + sets.map(s => `${esc(s.n)}: ${s.v[i]}`).join('<br>');
+      tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 170, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
+    };
+    svg.onmouseleave = () => { hl.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+  }
+
+  const tile = (label, value, sub = '') => `<div class="tile"><small>${label}</small><b>${value}</b><span>${sub}</span></div>`;
+
+  function draw(d) {
+    $('upd').textContent = 'Updated ' + new Date(d.at).toLocaleTimeString() + ' · refreshes every minute';
+    $('onNow').textContent = fmt(d.online.now);
+    $('onSub').textContent = `${fmt(d.online.withWallet)} with a wallet · ${fmt(d.online.pro)} on Pro`;
+    $('actToday').textContent = fmt(d.active.today);
+    const today = d.series[d.series.length - 1] || {};
+    $('actSub').textContent = `${fmt(today.new_visitors)} new · ${fmt(today.active_wallets)} with a wallet`;
+    $('actWeek').textContent = fmt(d.active.week);
+    $('actWeekSub').textContent = `${fmt(d.active.walletsWeek)} wallets`;
+    $('fees').textContent = usd(d.fees.earned);
+    $('feesSub').textContent = `${usd(d.fees.unclaimed)} ready to claim on Hyperliquid`;
+    const days = d.series.map(r => r.day), col = k => d.series.map(r => r[k] || 0);
+    lines($('chart1'), days, [{ n: 'Daily visitors', c: '#4FE3FF', v: col('active'), fill: true }, { n: 'With a wallet', c: '#8CFF4A', v: col('active_wallets') }, { n: 'New visitors', c: '#FFD23F', v: col('new_visitors') }]);
+    lines($('chart2'), days, [{ n: 'Wallet connects', c: '#FF5FD2', v: col('connects'), fill: true }, { n: 'Apes made', c: '#FFD23F', v: col('apes') }, { n: 'Messages', c: '#4FE3FF', v: col('messages') }]);
+    const f = d.funnel, top = Math.max(1, f.visitors);
+    const steps = [['Visitors', f.visitors, '#4FE3FF'], ['Connected', f.connected, '#B69CFF'], ['Funded', f.funded, '#FFD23F'], ['Traded', f.traded, '#8CFF4A']];
+    $('funnel').innerHTML = steps.map(([n, v, c], i) => `<div class="row"><span>${n}</span><span class="bar"><u style="width:${Math.max(1, v / top * 100)}%;background:${c}"></u></span><b>${fmt(v)}</b></div>`).join('')
+      + `<div class="note">Visitors counted since tracking started. Funded and traded are checked on Hyperliquid for the latest ${f.checked} connected wallets · volume ${usd(f.volume)}.</div>`;
+    $('src').innerHTML = d.sources.length ? d.sources.map(s => `<tr><td>${esc(s.src)}</td><td class="n">${fmt(s.visitors)}</td><td class="n">${fmt(s.connected)}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--mute)">No visits yet</td></tr>';
+    const c = d.community;
+    $('comm').innerHTML = tile('Apes made', fmt(c.apes)) + tile('On leaderboard', fmt(c.leaders)) + tile('Active copiers', fmt(c.follows))
+      + tile('Copy trades', fmt(c.copies)) + tile('Trades shared', fmt(c.tradesShared)) + tile('Chat messages', fmt(c.chat))
+      + tile('Comments', fmt(c.comments)) + tile('Reactions', fmt(c.reactions));
+    const e = d.engagement, s = d.store;
+    $('eng').innerHTML = tile('Phone alerts on', fmt(e.push), 'wallets') + tile('Price alerts', fmt(e.priceAlerts), 'waiting')
+      + tile('Referral links', fmt(e.refCodes)) + tile('Referred', fmt(e.referrals), 'wallets')
+      + tile('Bananas given', fmt(s.bananasIssued), '🍌') + tile('Bananas spent', fmt(s.bananasSpent), '🍌')
+      + tile('Store items', fmt(s.purchases), s.topItems.map(t => esc(t.item) + ' ×' + t.n).slice(0, 2).join(' · '));
+    $('foot').textContent = 'Visitors are counted by a random device ID: one person on two devices counts twice. Online now = a page open in the last 2–3 minutes.';
+  }
+
+  let last = null;
+  async function run() {
+    const d = await load();
+    if (!d) { $('gate').hidden = false; $('dash').hidden = true; $('upd').textContent = ''; return; }
+    $('gate').hidden = true; $('dash').hidden = false; last = d; draw(d); // shown first, so the charts can measure their width
+  }
+  $('ref').onclick = run;
+  addEventListener('resize', () => { if (last) draw(last); });
+  run(); setInterval(() => { if (!document.hidden) run(); }, 60000);
+})();
+</script>
+</body></html>
