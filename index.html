@@ -541,6 +541,10 @@
   @keyframes swimr{from{transform:translateX(112vw) scaleX(-1)}to{transform:translateX(-12vw) scaleX(-1)}}
   @keyframes bob{50%{margin-top:-14px}}
   body.game[data-world] .card{background:rgba(18,13,46,.82);backdrop-filter:blur(3px)}
+  /* phones: cards fill the screen, so let the world show through them and give it a strip of sky up top */
+  @media (max-width:700px){
+    body.game[data-world]:not([data-world="arcade"]) .card{background:rgba(14,10,36,.58);backdrop-filter:blur(1.5px)}
+    body.game[data-world]:not([data-world="arcade"]) #gameHud{margin-top:64px;background:rgba(18,13,46,.78)}}
   .vworld{display:none;gap:6px;margin:6px 0 2px}
   body.game .vworld{display:flex}
   .vworld button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;cursor:pointer}
