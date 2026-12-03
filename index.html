@@ -125,6 +125,10 @@
   /* Trade / Leaderboard switch */
   .nav{margin-bottom:14px}
   /* Leaderboard */
+  .profhero{text-align:center;margin:4px 0 10px}
+  .profhero .profape{display:flex;justify-content:center;margin-bottom:8px}
+  .profhero .profape>*{margin:0!important;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+  .profhero h2{margin:0;display:flex;justify-content:center;align-items:center;gap:6px;font-size:22px}
   .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .tcard{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
   .tcard .th{display:flex;align-items:center;gap:8px;min-width:0}
@@ -2554,7 +2558,7 @@
         : `<button class="mini blue bigcopy" data-follow="${t.id}">Copy</button>`;
       const roi = s.roi === null ? '—' : (s.roi >= 0 ? '+' : '') + s.roi.toFixed(1) + '%';
       return `<div class="tcard">
-        <div class="th"><span class="rank">#${i + 1}</span>${apeHtml(APES[t.id] || { style: 'degen' }, 40)}<b class="nick${nmClass(APES[t.id])}" data-prof="${t.id}">${esc(t.nickname)}</b>${badgeHtml(APES[t.id])}</div>
+        <div class="th"><span class="rank">#${i + 1}</span>${apeHtml(APES[t.id] || { style: 'degen' }, 56)}<b class="nick${nmClass(APES[t.id])}" data-prof="${t.id}">${esc(t.nickname)}</b>${badgeHtml(APES[t.id])}</div>
         <div class="row2"><div class="roi ${(s.roi ?? s.pnl) >= 0 ? 'pos' : 'neg'}">${roi}<small>30-day ROI</small></div>${sparkSvg(s.spark)}</div>
         <div class="kv"><span>P&amp;L<b class="${s.pnl >= 0 ? 'pos' : 'neg'}">${s.pnl >= 0 ? '+' : '−'}${money(Math.abs(s.pnl))}</b></span>
           <span>Win rate<b>${s.winRate === null ? '—' : s.winRate + '%'}</b></span><span>Trades<b>${s.trades}</b></span></div>
@@ -2750,8 +2754,11 @@
       const st = p.stats, pc = n => n == null ? '–' : pctTxt(n);
       const followingIds = new Set(mine.follows.filter(f => f.status !== 'stopped').map(f => f.leader_id));
       const isMe = mine.leader?.id === p.id;
-      $('profBody').innerHTML = `<h2 style="margin:0 0 4px;display:flex;align-items:center">${apeHtml(APES[p.id], 52)}${esc(p.nickname)}</h2>
-        <div>${flairHtml(p.flairs).replace('margin-left:6px', '') || '<span class="muted" style="font-size:12px">No flairs yet</span>'}</div>
+      const ape = APES[p.id] || { style: 'degen' };
+      $('profBody').innerHTML = `<div class="profhero"><div class="profape">${apeHtml(ape, 150)}</div>
+        <h2 class="nick${nmClass(APES[p.id])}">${esc(p.nickname)}${badgeHtml(APES[p.id])}</h2>
+        ${APES[p.id]?.name && APES[p.id].name !== p.nickname ? `<div class="muted" style="font-size:13px">🦍 ${esc(APES[p.id].name)}</div>` : ''}
+        <div style="margin-top:6px">${flairHtml(p.flairs).replace('margin-left:6px', '') || '<span class="muted" style="font-size:12px">No flairs yet</span>'}</div></div>
         <div class="stats">
           <div><small>Win rate</small><b>${st.winRate == null ? '–' : Math.round(st.winRate) + '%'}</b></div>
           <div><small>Trades</small><b>${st.trades}</b></div>
@@ -4095,6 +4102,7 @@
   function setMyApe(a) { myApe = a; window.spMyApe = a; try { a ? localStorage.setItem(apeKey(), JSON.stringify(a)) : localStorage.removeItem(apeKey()); } catch {} }
   async function loadApes() {
     try { APES = (await fetch('/api/growth/apes', { cache: 'no-store' }).then(r => r.json())).leaders || {}; } catch {}
+    if (typeof drawCards === 'function' && board) { drawCards(); drawBoard(); } // show everyone's apes once they arrive
     if (user && !myApe) { try { setMyApe(JSON.parse(localStorage.getItem(apeKey()) || 'null')); } catch {} }
     if (user && session) { try { const r = await gapi('ape'); canMr = !!r.canMr; setMyApe(r.ape); } catch {} try { useShop(await sapi('me')); } catch {} }
     drawApeCard();
