@@ -283,14 +283,19 @@ const TF_SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d':
 const candleCache = new Map();
 async function candles(coin, interval) {
   const key = coin + '|' + interval, hit = candleCache.get(key);
-  if (hit && Date.now() - hit.at < 15000) return hit.rows;
+  if (hit?.rows && Date.now() - hit.at < 15000) return hit.rows;
   if (hit?.pending) return hit.pending;
   const end = Date.now();
-  const pending = hlPost(`${HL_API}/info`, { type: 'candleSnapshot', req: { coin, interval, startTime: end - TF_SEC[interval] * 1000 * 120, endTime: end } })
+  const pending = hlPost(`${HL_API}/info`, { type: 'candleSnapshot', req: { coin, interval, startTime: end - TF_SEC[interval] * 1000 * 120, endTime: end } }, 'chart')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(rows => { if (!Array.isArray(rows)) throw new Error('bad reply'); candleCache.set(key, { at: Date.now(), rows }); if (candleCache.size > 500) candleCache.delete(candleCache.keys().next().value); return rows; })
-    .finally(() => { const h = candleCache.get(key); if (h && h.pending) candleCache.delete(key); });
-  candleCache.set(key, { ...(hit || {}), pending, at: hit?.at || 0 });
+    .catch(e => { // Hyperliquid busy: show the last chart we had (a little old beats a blank chart)
+      const old = candleCache.get(key);
+      candleCache.set(key, { at: old?.at || 0, rows: old?.rows });
+      if (old?.rows && Date.now() - old.at < 30 * 60e3) return old.rows;
+      throw e;
+    });
+  candleCache.set(key, { ...(hit || {}), pending });
   return pending;
 }
 

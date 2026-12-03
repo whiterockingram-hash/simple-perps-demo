@@ -7,7 +7,7 @@
 // Weights follow Hyperliquid's docs: exchange actions 1, l2Book/allMids/clearinghouseState 2, other info 20.
 
 const CAPACITY = 1150; // a little under Hyperliquid's 1200, to leave room for estimate error
-const RESERVE = { trade: 0, copy: 150, background: 500 };
+const RESERVE = { trade: 0, copy: 150, chart: 250, background: 500 }; // chart = candles someone is looking at right now
 const CHEAP_INFO = new Set(['l2Book', 'allMids', 'clearinghouseState', 'orderStatus', 'spotClearinghouseState', 'exchangeStatus']);
 
 const weightOf = body => {
@@ -23,7 +23,7 @@ function createBudget({ capacity = CAPACITY, now = () => Date.now() } = {}) {
     // Ask for room: returns true (and spends it) if this kind of work may go ahead now
     take(weight, kind = 'background') {
       refill();
-      if (kind !== 'trade' && now() < throttledUntil) return false;
+      if (kind !== 'trade' && now() < throttledUntil - (kind === 'chart' ? 25000 : 0)) return false; // charts wait 5s after a 429, background 30s
       if (tokens - weight < (RESERVE[kind] ?? RESERVE.background)) return false;
       tokens -= weight; return true;
     },

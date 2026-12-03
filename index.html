@@ -48,7 +48,7 @@
   .mnote{font-size:12px;color:#8b93a7;margin-top:8px;line-height:1.4}
   #chart{height:230px;margin-top:10px;border-radius:12px;overflow:hidden;position:relative}
   #chart.loading > *{visibility:hidden}
-  #chart.loading::after{content:'Loading chart…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A79FB8;font-size:13px}
+  #chart.loading::after{content:attr(data-msg);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A79FB8;font-size:13px}
   .tf{display:flex;gap:4px;margin-top:10px}
   .tf button{flex:1;padding:6px 0;border:none;border-radius:8px;background:transparent;color:#778;font-weight:600;font-size:13px;cursor:pointer}
   .tf button.on{background:#222837;color:#fff}
@@ -802,7 +802,7 @@
     <div class="price" id="price">-</div>
     <span class="chg" id="chg"></span>
     <div class="mnote" id="mNote" style="display:none"></div>
-    <div id="chart"></div>
+    <div id="chart" data-msg="Loading chart…"></div>
     <div class="tf" id="tf"></div>
   </div>
 
@@ -1472,8 +1472,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=13')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=13')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=14')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=14')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -1641,7 +1641,7 @@
   async function loadCandles() {
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
-    if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 3000; series.setData([]); $('chart').classList.add('loading'); }
+    if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 2000; series.setData([]); $('chart').classList.add('loading'); $('chart').dataset.msg = tr('Loading chart…'); }
     clearTimeout(candleRetry);
     try {
       // our server first (shared cache, so a busy home network can't hit Hyperliquid's rate limit), then Hyperliquid directly
@@ -1653,7 +1653,8 @@
       series.setData(candles); candlesKey = want; candleWait = 3000; $('chart').classList.remove('loading');
       chart.timeScale().fitContent();
     } catch (e) { // retry soon, backing off if Hyperliquid says we're asking too often
-      if (want === coin + tf) { candleRetry = setTimeout(loadCandles, candleWait); candleWait = Math.min(candleWait * 2, 20000); } }
+      if (want === coin + tf) { candleRetry = setTimeout(loadCandles, candleWait); candleWait = Math.min(candleWait * 1.6, 10000);
+        if (candleWait > 4000) $('chart').dataset.msg = tr('Hyperliquid is busy. Retrying the chart…'); } }
   }
 
   function tickCandle(px) {
