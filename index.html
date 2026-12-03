@@ -320,6 +320,11 @@
   .stat b.flash-up{text-shadow:0 0 12px rgba(140,255,74,.7)} .stat b.flash-down{text-shadow:0 0 12px rgba(255,59,92,.7)}
   .stat b{transition:text-shadow .6s ease}
   .stat.upnl span{font-weight:700;color:var(--sticker)} .stat.upnl b{font-size:1.25em;font-variant-numeric:tabular-nums}
+  /* bigger numbers on your open trade (Simple) */
+  body:not(.pro) #posBox .stat{font-size:17px;margin:8px 0}
+  body:not(.pro) #posBox .stat b{font-size:18px;font-variant-numeric:tabular-nums}
+  body:not(.pro) #posBox .stat.upnl b{font-size:24px}
+  body:not(.pro) #posBox .stat .away{font-size:12px}
   .stat.upnl small{font-size:.7em;opacity:.85}
   @media (prefers-reduced-motion: reduce){ .price.flash-up,.price.flash-down{color:inherit} }
   /* Trollbox */
@@ -1624,7 +1629,7 @@
   const LWC = window.LightweightCharts;
   const chart = !LWC ? null : LWC.createChart($('chart'), {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#A79FB8', fontSize: 11, fontFamily: 'Bricolage Grotesque, system-ui, sans-serif' },
+    layout: { background: { color: 'transparent' }, textColor: '#C9C2D8', fontSize: 13, fontFamily: 'Bricolage Grotesque, system-ui, sans-serif' },
     grid: { vertLines: { color: 'rgba(167,159,184,.07)' }, horzLines: { color: 'rgba(167,159,184,.07)' } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
