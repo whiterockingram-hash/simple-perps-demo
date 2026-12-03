@@ -1638,21 +1638,33 @@
   }
   const clearPositionLines = () => ['entry', 'sl', 'tp', 'liq'].forEach(k => setLine(k, 0));
 
+  let candleFails = 0, candleStep = '', candleWatch = 0;
+  const diag = (what, info) => { try { fetch('/api/growth/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ what, ...info, ua: navigator.userAgent.slice(0, 160), mode: document.body.className.slice(0, 80), v: 'c1' }) }).catch(() => {}); } catch {} };
+  window.addEventListener('error', e => { if (!window.spDiagged) { window.spDiagged = 1; diag('error', { msg: String(e.message).slice(0, 200), src: String(e.filename || '').slice(-40) + ':' + e.lineno }); } });
   async function loadCandles() {
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
     if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 2000; series.setData([]); $('chart').classList.add('loading'); $('chart').dataset.msg = tr('Loading chart…'); }
     clearTimeout(candleRetry);
+    clearTimeout(candleWatch);
+    candleWatch = setTimeout(() => { if (want === coin + tf && $('chart').classList.contains('loading')) diag('chart-stuck', { coin, tf, step: candleStep, fails: candleFails }); }, 15000);
     try {
       // our server first (shared cache, so a busy home network can't hit Hyperliquid's rate limit), then Hyperliquid directly
-      let rows = (live().net || NET) === NET ? await fetch(`/api/candles?coin=${encodeURIComponent(coin)}&interval=${tf}`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+      candleStep = 'server';
+      const ac = new AbortController(), killer = setTimeout(() => ac.abort(), 8000); // never wait forever on a stalled request
+      let rows = (live().net || NET) === NET ? await fetch(`/api/candles?coin=${encodeURIComponent(coin)}&interval=${tf}`, { signal: ac.signal }).finally(() => clearTimeout(killer)).then(r => { candleStep = 'server ' + r.status; return r.ok ? r.json() : null; }).catch(e => { candleStep = 'server fail ' + e.message; return null; }) : null;
+      if (Array.isArray(rows) && rows.length) candleStep += ' ok ' + rows.length;
+      else candleStep += ' then direct';
       if (!Array.isArray(rows) || !rows.length) rows = await post({ type:'candleSnapshot', req:{ coin, interval: tf, startTime: end - step * 1000 * 120, endTime: end } }, live().net || NET);
       if (want !== coin + tf) return; // user switched while loading
       if (!Array.isArray(rows)) throw new Error('busy');
       candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
-      series.setData(candles); candlesKey = want; candleWait = 3000; $('chart').classList.remove('loading');
+      candleStep += ' setData'; series.setData(candles); candlesKey = want; candleWait = 2000; candleFails = 0; $('chart').classList.remove('loading');
       chart.timeScale().fitContent();
     } catch (e) { // retry soon, backing off if Hyperliquid says we're asking too often
+      candleFails++;
+      if (candleFails === 2 || candleFails === 6) diag('chart', { coin, tf, fails: candleFails, err: String(e && e.message || e).slice(0, 200), net: live().net || NET, NET, step: candleStep });
       if (want === coin + tf) { candleRetry = setTimeout(loadCandles, candleWait); candleWait = Math.min(candleWait * 1.6, 10000);
         if (candleWait > 4000) $('chart').dataset.msg = tr('Hyperliquid is busy. Retrying the chart…'); } }
   }

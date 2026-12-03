@@ -298,6 +298,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   // ---- Who's here: a light heartbeat from open pages (no IPs kept, just the random device id) ----
   const TZ = 'America/Vancouver', TODAY = `(now() AT TIME ZONE '${TZ}')::date`; // Dan's day, not UTC
   const online = new Map(); // vid -> { at, wallet, mode }
+  let diagAt = 0, diagCount = 0;
   const wroteToday = new Set();
   async function ping(b) {
     const vid = String(b.vid || ''), mode = ['pro', 'practice'].includes(b.mode) ? b.mode : 'simple';
@@ -495,6 +496,11 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       if (p === 'ref-claim') reply(await claimRef(b));
       else if (p === 'track') reply(await track(b));
       else if (p === 'ping') reply(await ping(b));
+      else if (p === 'diag') { // a phone telling us what went wrong (chart errors etc.), so we can fix what we can't reproduce
+        diagCount = Date.now() - diagAt > 60000 ? 0 : diagCount; diagAt = diagAt && diagCount ? diagAt : Date.now();
+        if (++diagCount <= 30) console.log('client diag', JSON.stringify(b).slice(0, 600));
+        reply([200, {}]);
+      }
       else if (!viewer) send(res, 401, { error: 'Sign in first' });
       else if (p === 'alert') reply(await addAlert(viewer, b));
       else if (p === 'trade-alerts') reply(await tradeAlerts(viewer, b));
