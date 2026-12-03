@@ -496,7 +496,9 @@
   /* ---- Vibes: desk tunes, looks and fun effects ---- */
   .hright{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:0 0 auto}
   .hrow{display:flex;gap:6px}
-  @media (max-width:560px){ .hrow .vlbl{display:none} .hrow .vibebtn{padding:4px 8px;font-size:15px} }
+  @media (max-width:999px){ .hrow .vlbl{display:none} .hrow .vibebtn{padding:3px 4px;min-width:42px;font-size:19px;justify-content:center} .hrow .vbape{width:32px;height:32px} }
+  @media (max-width:560px){ .hrow .vibebtn{padding:2px 4px;font-size:21px;min-height:44px;min-width:44px;justify-content:center} .hrow .vbape{width:34px;height:34px} .hrow{gap:4px} header .left{min-width:0;gap:6px} header h1{font-size:16px} header .logo{width:38px;height:38px} .hrow .eq{display:none} }
+  @media (max-width:400px){ header #netBadge{display:none} .hrow .vibebtn{min-width:42px;min-height:42px;font-size:20px} .hrow .vbape{width:32px;height:32px} }
   .sharepop .qr{display:block;width:150px;height:150px;margin:2px auto 6px;border-radius:14px;border:3px solid #000;box-shadow:4px 4px 0 #000}
   .sharepop .qrnote{text-align:center;font-size:12px;color:var(--mute);margin-bottom:12px}
   .sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -506,7 +508,9 @@
   .sbig{width:100%;font:inherit;font-weight:800;font-size:15px;padding:11px;border-radius:13px;border:2px solid #000;box-shadow:3px 3px 0 #000;background:var(--tendie);color:var(--ink);cursor:pointer;margin-bottom:10px}
   .scopy{display:flex;gap:6px;margin-top:10px}
   .scopy input{flex:1;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--sticker)}
-  .vibebtn{display:flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:800;padding:4px 9px;border-radius:9px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--raise);color:var(--sticker);cursor:pointer;white-space:nowrap}
+  .vbape{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid var(--tendie,#FFD23F);display:block}
+  body.vplaying .vbape{animation:djbob .45s ease-in-out infinite alternate}
+  .vibebtn{display:flex;align-items:center;gap:5px;font:inherit;font-size:14px;min-height:38px;font-weight:800;padding:4px 9px;border-radius:9px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--raise);color:var(--sticker);cursor:pointer;white-space:nowrap}
   .vibebtn.on{background:var(--tendie);color:var(--ink)}
   .vibebtn .eq{display:none;align-items:flex-end;gap:2px;height:11px}
   .vibebtn.playing .eq{display:inline-flex}
@@ -792,7 +796,7 @@
 <div id="fx" aria-hidden="true"></div>
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
-  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
+  <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects"><img class="vbape" src="/apes/dj.webp" alt=""><span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
   <div id="pracBar" hidden>🎮 <b>PRACTICE</b> · play money, real prices <button id="pracBarBtn">Use a real wallet</button></div>
   <div id="gameHud" aria-label="Game mode status"><span class="hp" title="Margin health: how far your trades are from liquidation">❤️ HP<span class="bar"><u id="hpBar" style="width:100%"></u></span><span class="hpn" id="hpNum">100</span></span><span class="coins" id="hudCoins" title="Your Bananas (store points, not money)">🍌 0</span></div>
 
