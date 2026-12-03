@@ -1255,7 +1255,9 @@
 
   const post = (body, net = NET) => {
     if (body.user === PRACTICE) return spPractice.info(body); // practice mode: the pretend account answers
-    return fetch(API_URL[net] + '/info', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json())
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000); // never hang forever on a stalled request
+    return fetch(API_URL[net] + '/info', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), signal: ac.signal }).finally(() => clearTimeout(t))
+      .then(r => { if (r.status === 429) throw new Error('Hyperliquid is busy, try again in a moment'); return r.json(); })
       .then(r => { if (body.type === 'allMids' && net === NET) spPractice.mids(r); return r; });
   };
   // ---- 🎮 Practice mode: play money, real prices -------------------------------------------------
@@ -1498,8 +1500,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=16')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=16')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=17')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=17')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -2571,16 +2573,30 @@
 
   // Closing always works, even for blocked locations, so nobody is stuck in a trade
   $('closeBtn').onclick = async () => {
-    if (!(await readyToTrade())) return;
-    const dex = dexOf(coin);
-    const s = await post({ type:'clearinghouseState', user, ...(dex ? { dex } : {}) });
-    const p = s.assetPositions.map(a => a.position).find(p => p.coin === coin);
-    if (!p) return toast('No open trade on ' + M().name);
-    busy(true);
-    const wasPnl = lastPnl;
-    try { await send(Number(p.szi) < 0, Math.abs(p.szi), true); closedAt = Date.now(); livePos = null; await cancelTpsl(); toast('Trade closed'); window.spFx && spFx(wasPnl > 0 ? 'tendies' : 'closed'); refresh(); }
-    catch (e) { toast('Close failed: ' + e.message); }
-    busy(false);
+    const btn = $('closeBtn'); if (btn.disabled) return;
+    btn.disabled = true; toast('Closing ' + M().name + '…');
+    let step = 'ready';
+    try {
+      if (!(await readyToTrade())) { step = 'not ready'; return; }
+      // fresh size from Hyperliquid (a few tries: phone networks get "too many requests"), else the size we're already showing
+      step = 'position'; const dex = dexOf(coin); let p = null;
+      for (let i = 0; i < 3 && !p; i++) {
+        try { const s = await post({ type:'clearinghouseState', user, ...(dex ? { dex } : {}) });
+          if (s && Array.isArray(s.assetPositions)) { p = s.assetPositions.map(a => a.position).find(x => x.coin === coin) || false; break; } } catch {}
+        await new Promise(r => setTimeout(r, 800 * (i + 1)));
+      }
+      if (!p && livePos && livePos.coin === coin) p = { szi: livePos.szi };
+      if (!p) { toast('No open trade on ' + M().name); return; }
+      busy(true); step = 'send';
+      const wasPnl = lastPnl;
+      await send(Number(p.szi) < 0, Math.abs(Number(p.szi)), true);
+      closedAt = Date.now(); livePos = null; step = 'stops';
+      await cancelTpsl().catch(() => {});
+      toast('Trade closed'); window.spFx && spFx(wasPnl > 0 ? 'tendies' : 'closed'); refresh();
+    } catch (e) {
+      toast(e?.code === 4001 ? 'Cancelled' : 'Close failed: ' + (e?.message || e));
+      window.spBoot && spBoot('close-failed', step + ': ' + (e?.message || e), coin);
+    } finally { busy(false); btn.disabled = false; }
   };
 
   // ---- Leaderboard, copy and follow ---------------------------------------------------------------
