@@ -120,11 +120,18 @@ console.log('Copy logic: all checks passed');
     state: async u => ({ positions: (pos[u] || []).map(p => ({ ...p })) }),
     triggers: async () => [], agents: async u => (u === F ? [{ name: 'copy', address: agentAddr }] : []),
     builderOk: async () => true, client: async () => fakeClient,
+    info: async b => b.type === 'userFillsByTime' ? [
+        { time: Date.now() - 5 * 86400e3, closedPnl: '0', fee: '1' },
+        { time: Date.now() - 4 * 86400e3, closedPnl: '120', fee: '1' },
+        { time: Date.now() - 2 * 86400e3, closedPnl: '-30', fee: '1' },
+        { time: Date.now() - 3600e3, closedPnl: '15', fee: '2' }]
+      : b.type === 'clearinghouseState' ? { marginSummary: { accountValue: '1000' }, assetPositions: [] }
+      : { balances: [{ coin: 'USDC', total: '100' }] },
   };
   let where = { allowed: true, country: 'CA', region: 'BC', reason: '' };
   const social = createSocial({ network: 'testnet', hlApi: 'x', cap: 100, markets: Object.keys(meta), builder: '0xb', builderFee: 30,
     checkLocation: async () => where, isBlockedPlace: (c, r) => c === 'US' || (c === 'CA' && r === 'ON'),
-    databaseUrl: dbUrl, secret: '22'.repeat(32), hl, log: () => {} });
+    databaseUrl: dbUrl, secret: '22'.repeat(32), hl, followCap: 1, log: () => {} });
   await social.init();
 
   // capture route replies
@@ -151,6 +158,16 @@ console.log('Copy logic: all checks passed');
   assert.strictEqual(board.trades.length, 1); assert.strictEqual(board.trades[0].nickname, 'Dan');
   assert(!JSON.stringify(board).includes(L), 'wallet address not exposed');
   const leaderId = board.trades[0].leaderId;
+  assert.strictEqual(board.followCap, 1, 'copy spot cap sent to the app');
+
+  // 30-day trader card stats: P&L after fees, win rate over closing fills, ROI on the starting balance
+  const st30 = await social.traderStats(L);
+  assert.strictEqual(st30.pnl, 100, 'pnl after fees');
+  assert.strictEqual(st30.trades, 3); assert.strictEqual(st30.winRate, 67);
+  assert.strictEqual(st30.roi, 10, 'ROI = 100 / (1100 - 100)');
+  assert.strictEqual(st30.spark.length, 30); assert.strictEqual(st30.spark[29], 100);
+  await social.refreshStats();
+  assert(social.stats30.size >= 1, 'stats cached per trader');
 
   // Follow: blocked location refused, then accepted
   where = { allowed: false, country: 'US', region: 'NY', reason: 'Trading is not available in your location' };
@@ -166,6 +183,10 @@ console.log('Copy logic: all checks passed');
   res = await call('POST', 'follow', { follower: F, leaderId, perTradeUsd: 50, maxTotalUsd: 120, stopPct: 5, agentKey, residence: 'CA-BC' });
   assert.strictEqual(res.code, 200, JSON.stringify(res));
   const fToken = res.token;
+  res = await call('POST', 'follow', { follower: '0x' + '8'.repeat(40), leaderId, perTradeUsd: 50, maxTotalUsd: 120, agentKey, residence: 'CA-BC' });
+  assert.strictEqual(res.code, 409, 'copy spots full');
+  res = await call('POST', 'follow', { follower: F, leaderId, perTradeUsd: 60, maxTotalUsd: 120, stopPct: 5, agentKey, residence: 'CA-BC' });
+  assert.strictEqual(res.code, 200, 'an existing follower can still change their settings when full');
   assert.match(fToken || '', /^[0-9a-f]{64}$/, 'following signs the follower in');
   // Privacy: someone else looking up this wallet sees no follow details, only a count
   let peek = await call('GET', 'me?wallet=' + F);

@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -125,6 +125,21 @@
   /* Trade / Leaderboard switch */
   .nav{margin-bottom:14px}
   /* Leaderboard */
+  .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .tcard{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .tcard .th{display:flex;align-items:center;gap:8px;min-width:0}
+  .tcard .th b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .tcard .th .rank{color:#99a;font-size:12px}
+  .tcard .roi{font-size:26px;font-weight:800;line-height:1}
+  .tcard .roi small{display:block;font-size:11px;font-weight:500;color:#99a;margin-top:3px}
+  .tcard .row2{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+  .tcard .kv{display:flex;gap:14px;font-size:12px;color:#99a}
+  .tcard .kv b{display:block;font-size:14px;color:#e8eaf0}
+  .tcard svg{display:block}
+  .tcard .spots{font-size:12px;color:#99a;display:flex;justify-content:space-between;align-items:center}
+  .tcard .spots i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:0 8px;overflow:hidden;font-style:normal}
+  .tcard .spots i u{display:block;height:100%;background:var(--tendie,#f5b13d);text-decoration:none}
+  .tcard .bigcopy{width:100%;padding:12px;border-radius:12px;font-size:16px;font-weight:800}
   .trow{border-top:1px solid rgba(255,255,255,.06);padding:12px 0}
   .trow:first-child{border-top:none}
   .trow .who{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#99a;margin-bottom:6px}
@@ -488,6 +503,35 @@
   /* looks that follow the vibe (gains stay green and losses stay red in every look) */
   body[data-vibe="chill"]{--tendie:#B69CFF;background:radial-gradient(120% 60% at 50% -10%,#1d2950 0%,var(--ink) 58%) fixed,var(--ink)}
   body[data-vibe="hype"]{--tendie:#C6FF4A;background:radial-gradient(120% 60% at 50% -10%,#16391f 0%,var(--ink) 55%) fixed,var(--ink)}
+  /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
+  #gameHud,#sidekick{display:none}
+  body.game{--display:'Press Start 2P',var(--display);background:#0b0820;background-image:linear-gradient(rgba(124,92,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,92,255,.07) 1px,transparent 1px);background-size:24px 24px}
+  body.game .card{border-radius:4px;border:3px solid #2a2350;box-shadow:4px 4px 0 #000,inset 0 0 0 2px rgba(255,255,255,.03);image-rendering:pixelated}
+  body.game h2,body.game h1{font-family:'Press Start 2P',monospace;font-size:13px;letter-spacing:.5px;line-height:1.5}
+  body.game h1{font-size:12px}
+  body.game button.big{font-family:'Press Start 2P',monospace;font-size:15px;border-radius:4px;border:4px solid #000;box-shadow:0 6px 0 #000;text-transform:uppercase;padding:20px 10px;transition:transform .06s,box-shadow .06s}
+  body.game button.big:active{transform:translateY(5px);box-shadow:0 1px 0 #000}
+  body.game button.big.up{background:#2bd96b;color:#06210f;text-shadow:0 2px 0 rgba(255,255,255,.35)}
+  body.game button.big.down{background:#ff4d6d;color:#2a0610;text-shadow:0 2px 0 rgba(255,255,255,.3)}
+  body.game button.big.up::before{content:'▲ '}
+  body.game button.big.down::before{content:'▼ '}
+  body.game #gameHud{display:flex;position:sticky;top:0;z-index:9;gap:10px;align-items:center;margin:0 0 12px;padding:8px 10px;background:#120d2e;border:3px solid #000;box-shadow:4px 4px 0 #000;border-radius:4px;font-family:'Press Start 2P',monospace;font-size:10px;color:#fff}
+  #gameHud .hp{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+  #gameHud .bar{flex:1;height:14px;background:#2a0b12;border:2px solid #000;position:relative;overflow:hidden}
+  #gameHud .bar u{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--hpc,#2bd96b) 0 8px,rgba(0,0,0,.25) 8px 10px);transition:width .6s steps(10)}
+  #gameHud .hpn{min-width:34px;text-align:right}
+  #gameHud .coins{white-space:nowrap;color:#ffd23f;cursor:pointer}
+  #gameHud.low .bar{animation:hpblink .7s steps(2) infinite}
+  @keyframes hpblink{50%{opacity:.45}}
+  body.game #sidekick{display:flex;position:fixed;left:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:11;align-items:flex-end;gap:6px;pointer-events:none}
+  body.game.pro #sidekick{bottom:16px}
+  #sidekick .sk{pointer-events:auto;cursor:pointer;animation:skbob 1.6s steps(2) infinite;filter:drop-shadow(3px 3px 0 #000)}
+  #sidekick .bub{pointer-events:auto;max-width:200px;background:#fff;color:#111;font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.6;padding:8px 10px;border:3px solid #000;box-shadow:3px 3px 0 #000;margin-bottom:34px;position:relative;transition:opacity .3s}
+  #sidekick .bub::after{content:'';position:absolute;left:-9px;bottom:8px;border:6px solid transparent;border-right-color:#000}
+  #sidekick .bub.hide{opacity:0;pointer-events:none}
+  @keyframes skbob{50%{transform:translateY(-3px)}}
+  @media (prefers-reduced-motion: reduce){#sidekick .sk,#gameHud.low .bar{animation:none}}
+  html[lang^="zh"] body.game h2,html[lang^="zh"] body.game h1,html[lang^="zh"] body.game button.big,html[lang^="zh"] #gameHud,html[lang^="zh"] #sidekick .bub{font-family:var(--display)}
   body[data-vibe="tendies"]{--tendie:#FFB627;background:radial-gradient(120% 60% at 50% -10%,#47300c 0%,var(--ink) 55%) fixed,var(--ink)}
   body.pro[data-vibe] .panel{box-shadow:0 0 0 1px color-mix(in srgb,var(--tendie) 40%,transparent),0 0 24px color-mix(in srgb,var(--tendie) 16%,transparent),5px 5px 0 #000}
   body[data-vibe="hype"] .logo{animation:vbounce .47s ease-in-out infinite alternate}
@@ -637,11 +681,13 @@
   <h4>🎨 Look</h4>
   <label class="vchk"><input type="checkbox" id="vMatch"> Match the look to the vibe</label>
   <div class="vsw" id="vSw" aria-label="Accent colour"></div>
+  <label class="vchk"><input type="checkbox" id="vGame"> 🕹️ Game mode: HP bar, bananas, ape sidekick</label>
   <h4>🦍 Fun</h4>
   <label class="vchk"><input type="checkbox" id="vFx"> Effects: rockets, tendies, diamonds</label>
   <label class="vchk"><input type="checkbox" id="vSfx"> Trade sounds</label>
   <div class="vrow" style="margin-top:6px"><button class="mini" id="vTest">Preview the effects</button></div>
 </div>
+<div id="sidekick" aria-live="polite"><span class="sk" id="skApe" title="Tap for a tip"></span><span class="bub" id="skBub"></span></div>
 <div class="msheet" id="mSheet" hidden role="dialog" aria-modal="true" aria-label="All markets">
   <div class="mbox">
     <div class="mhead"><input id="mQ" type="search" placeholder="Search coins, stocks, gold…" autocomplete="off" spellcheck="false" aria-label="Search markets"><button class="mini" id="mClose">Close</button></div>
@@ -664,6 +710,7 @@
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
   <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
+  <div id="gameHud" aria-label="Game mode status"><span class="hp" title="Margin health: how far your trades are from liquidation">❤️ HP<span class="bar"><u id="hpBar" style="width:100%"></u></span><span class="hpn" id="hpNum">100</span></span><span class="coins" id="hudCoins" title="Your Bananas (store points, not money)">🍌 0</span></div>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
     <div class="wsum" id="wSum"></div>
@@ -738,6 +785,11 @@
     <div class="card" id="fameCard" style="display:none">
       <div class="poshead"><h2>🏆 Hall of fame · this week</h2></div>
       <div class="fame" id="fame"></div>
+    </div>
+    <div class="card" id="tcardCard" style="display:none">
+      <div class="poshead"><h2>🦍 Top traders · 30 days</h2></div>
+      <div class="mnote" style="margin:0 0 8px">Past results after fees. Not advice, and past results don't predict future ones. Copying can lose money.</div>
+      <div class="tcards" id="tcards"></div>
     </div>
     <div class="card">
       <div class="poshead"><h2>Top open trades</h2><span class="addfunds" id="boardRefresh">Refresh</span></div>
@@ -1210,8 +1262,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=5')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=5')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=6')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=6')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -1518,6 +1570,18 @@
     }
     $('bal').textContent = money(acctValue);
     drawDepositPrompts();
+    if (window.spGame) { // HP = margin health across every open trade: 100 = far from liquidation, 0 = liquidated
+      const mm = Number(main.crossMaintenanceMarginUsed || 0) + Number(s?.crossMaintenanceMarginUsed || 0);
+      let hp = acctValue > 0 ? 100 * (1 - mm / acctValue) : 100, open = 0;
+      for (const st of [main, s]) for (const a of st?.assetPositions || []) {
+        const q = a.position; open++;
+        if (q.leverage?.type === 'isolated' && Number(q.liquidationPx)) {
+          const liq = Number(q.liquidationPx), ent = Number(q.entryPx), mark = Math.abs(Number(q.positionValue) / Number(q.szi)) || ent;
+          hp = Math.min(hp, 100 * Math.abs(mark - liq) / (Math.abs(ent - liq) || 1));
+        }
+      }
+      spGame.account({ hp: open ? Math.max(0, Math.min(100, hp)) : 100, open });
+    }
     const p = here.assetPositions.map(a => a.position).find(p => p.coin === coin);
     const trig = orders.filter(o => o.coin === coin && o.isTrigger);
     const slO = trig.find(o => /stop/i.test(o.orderType)), tpO = trig.find(o => /take/i.test(o.orderType));
@@ -2229,7 +2293,7 @@
       if (!session && user) { try { session = localStorage.getItem(sessKey()) || ''; } catch {} }
       board = await api('leaderboard');
       copyEnabled = !!board.copyEnabled;
-      drawFame(); drawBoard();
+      drawFame(); drawCards(); drawBoard();
     } catch (e) { $('boardList').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
   }
 
@@ -2247,6 +2311,46 @@
       <b>${esc(t.nickname)}</b>${t.coin ? `<span style="color:#99a;font-weight:500">${esc(label(t.coin))} ${t.side === 'long' ? 'long' : 'short'} · </span>` : ''}${val}</div>`).join('');
     $('fame').onclick = e => { const d = e.target.closest('[data-fame]'); if (d) openProfile(cells[Number(d.dataset.fame)][1].leaderId); };
   }
+
+  function sparkSvg(pts, w = 110, h = 36) {
+    if (!pts || pts.length < 2) return '';
+    const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = hi - lo || 1;
+    const xy = pts.map((v, i) => [(i / (pts.length - 1)) * w, h - 2 - ((v - lo) / span) * (h - 4)]);
+    const d = xy.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join('');
+    const up = pts[pts.length - 1] >= 0, c = up ? '#3ddc84' : '#ff5c6c', zero = h - 2 - ((0 - lo) / span) * (h - 4);
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 3"/>
+      <path d="${d}L${w} ${h}L0 ${h}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  }
+  function drawCards() {
+    const list = (board?.traders || []).filter(t => t.stats && t.stats.trades > 0)
+      .sort((a, b) => (b.stats.roi ?? -1e9) - (a.stats.roi ?? -1e9) || b.stats.pnl - a.stats.pnl).slice(0, 12);
+    $('tcardCard').style.display = list.length ? '' : 'none';
+    if (!list.length) return;
+    const followingIds = new Set(mine.follows.filter(f => f.status !== 'stopped').map(f => f.leader_id));
+    const myId = mine.leader?.id, cap = board.followCap || 0;
+    $('tcards').innerHTML = list.map((t, i) => {
+      const s = t.stats, full = cap && t.followers >= cap;
+      const btn = t.id === myId ? `<button class="mini bigcopy" disabled>That's you 🦍</button>`
+        : followingIds.has(t.id) ? `<button class="mini bigcopy" disabled>Copying ✓</button>`
+        : !copyEnabled ? `<button class="mini bigcopy" data-prof="${t.id}">View trader</button>`
+        : full ? `<button class="mini bigcopy" disabled>Spots full</button>`
+        : `<button class="mini blue bigcopy" data-follow="${t.id}">Copy</button>`;
+      const roi = s.roi === null ? '—' : (s.roi >= 0 ? '+' : '') + s.roi.toFixed(1) + '%';
+      return `<div class="tcard">
+        <div class="th"><span class="rank">#${i + 1}</span>${apeHtml(APES[t.id] || { style: 'degen' }, 40)}<b class="nick${nmClass(APES[t.id])}" data-prof="${t.id}">${esc(t.nickname)}</b>${badgeHtml(APES[t.id])}</div>
+        <div class="row2"><div class="roi ${(s.roi ?? s.pnl) >= 0 ? 'pos' : 'neg'}">${roi}<small>30-day ROI</small></div>${sparkSvg(s.spark)}</div>
+        <div class="kv"><span>P&amp;L<b class="${s.pnl >= 0 ? 'pos' : 'neg'}">${s.pnl >= 0 ? '+' : '−'}${money(Math.abs(s.pnl))}</b></span>
+          <span>Win rate<b>${s.winRate === null ? '—' : s.winRate + '%'}</b></span><span>Trades<b>${s.trades}</b></span></div>
+        ${cap ? `<div class="spots"><span>👥 ${t.followers || 0}</span><i><u style="width:${Math.min(100, (t.followers || 0) / cap * 100)}%"></u></i><span>${t.followers || 0} of ${cap} spots</span></div>` : ''}
+        ${btn}</div>`;
+    }).join('');
+  }
+  $('tcards').onclick = e => {
+    const el = e.target.closest('[data-follow],[data-prof]');
+    if (!el) return;
+    if (el.dataset.follow) openFollow(Number(el.dataset.follow));
+    else openProfile(Number(el.dataset.prof));
+  };
 
   function drawBoard() {
     if (!board) return;
@@ -3406,7 +3510,7 @@
 
   // ---- Vibes: trading desk tunes (Pro), looks, trade sounds and fun effects ----------------------
   (() => {
-    const V = Object.assign({ st: 'off', vol: 0.5, match: true, accent: '', fx: true, sfx: true }, store.get('sp-vibe', {}));
+    const V = Object.assign({ st: 'off', vol: 0.5, match: true, accent: '', fx: true, sfx: true, game: false }, store.get('sp-vibe', {}));
     const save = () => store.set('sp-vibe', V);
     const audio = $('vAudio'), pop = $('vibePop'), btn = $('vibeBtn');
     const NAMES = { off: 'Vibes', chill: 'Chill', hype: 'Hype', tendies: 'Tendies' };
@@ -3419,12 +3523,13 @@
       const st = V.match && V.st !== 'off' ? V.st : '';
       if (st) document.body.dataset.vibe = st; else delete document.body.dataset.vibe;
       if (V.accent) document.body.style.setProperty('--tendie', V.accent); else document.body.style.removeProperty('--tendie');
+      document.body.classList.toggle('game', !!V.game); window.spGame && spGame.refresh();
       const grid = { chill: 'rgba(182,156,255,.10)', hype: 'rgba(198,255,74,.09)', tendies: 'rgba(255,182,39,.09)' }[st] || 'rgba(167,159,184,.07)';
       if (chart) chart.applyOptions({ grid: { vertLines: { color: grid }, horzLines: { color: grid } } });
     }
     function draw() {
       document.querySelectorAll('#vSt button').forEach(b => b.classList.toggle('on', b.dataset.st === V.st));
-      $('vVol').value = V.vol; $('vMatch').checked = V.match; $('vFx').checked = V.fx; $('vSfx').checked = V.sfx;
+      $('vVol').value = V.vol; $('vMatch').checked = V.match; $('vFx').checked = V.fx; $('vSfx').checked = V.sfx; $('vGame').checked = !!V.game;
       $('vSw').innerHTML = SWATCH.map(c => `<button data-c="${c}" class="${c === V.accent ? 'on' : ''}" style="background:${c || 'linear-gradient(135deg,#FFD23F 50%,#B69CFF 50%)'}" title="${c ? c : 'Default (follows the vibe)'}" aria-label="${c ? 'Accent ' + c : 'Default accent'}"></button>`).join('')
         + `<input type="color" id="vColor" value="${V.accent || '#FFD23F'}" title="Pick any colour" aria-label="Pick any accent colour">`;
       $('vColor').oninput = e => { V.accent = e.target.value; save(); applyLook(); document.querySelectorAll('#vSw button').forEach(b => b.classList.remove('on')); };
@@ -3464,6 +3569,7 @@
     $('vVol').oninput = e => { V.vol = Number(e.target.value); audio.volume = V.vol; save(); };
     $('vMatch').onchange = e => { V.match = e.target.checked; save(); applyLook(); };
     $('vFx').onchange = e => { V.fx = e.target.checked; save(); };
+    $('vGame').onchange = e => { V.game = e.target.checked; save(); applyLook(); if (V.game) window.spGame && spGame.say('start'); };
     $('vSfx').onchange = e => { V.sfx = e.target.checked; save(); };
     $('vSw').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.accent = b.dataset.c; save(); applyLook(); draw(); };
     $('vTest').onclick = () => { const seq = ['rocket', 'tendies', 'diamonds']; seq.forEach((k, i) => setTimeout(() => fx(k, true), i * 2300)); };
@@ -3549,6 +3655,7 @@
       stopped() { banner('STOP-LOSS SAVED YOU 🛑', 'red'); },
     };
     function fx(kind, preview) {
+      if (!preview && window.spGame) spGame.say(kind);
       if (SOUNDS[kind]) SOUNDS[kind]();
       if ((V.fx || preview) && EFFECTS[kind]) EFFECTS[kind]();
       // Ape Nation: your own emoji (and any trade effect bought in the store) joins the party on every trade
@@ -4033,6 +4140,70 @@
   setInterval(() => { if (!document.hidden) loadCandles(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadCandles(); } });
   setInterval(() => loadServer().catch(() => {}), 120000); // re-check location every couple of minutes
+
+  // ---- 🕹️ Game mode sidekick -------------------------------------------------------------------
+  // Your ape cheers you on and reminds you about risk. It never says what to buy or sell.
+  window.spGame = (() => {
+    const G = { hp: 100, open: 0, last: '', timer: 0, shopTried: false };
+    const on = () => document.body.classList.contains('game');
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const LINES = {
+      start: ['Game on, ape! 🕹️', 'Player 1 ready. Set a stop, ape!'],
+      connect: ['Connect your wallet to start the level 🔌'],
+      idle: ['Set a stop, ape! 🛑', 'Only risk what you can lose 🍌', 'Small size, long game 🦍', 'Stops are armour 🛡️', 'Plan the exit before you enter 🗺️', 'Lower leverage = more HP ❤️'],
+      nostop: ['No stop set! Add one, ape 🛑', 'Naked trade! A stop keeps your HP safe 🛡️'],
+      low: ['HP low! Close to liquidation ⚠️', 'Danger zone! Check your margin 💀'],
+      mid: ['Taking hits. Is your stop where you want it? 🛑', 'HP dropping. Stay calm, ape 🧘'],
+      green: ['In the green! 🟢', 'Looking good. Remember your plan 🗺️'],
+      tp: ['Take-profit set. Tendies on autopilot 🍗'],
+      rocket: ['Trade opened! Good luck, ape 🚀'], short: ['Trade opened! Good luck, ape 🚀'],
+      tendies: ['Tendies secured! 🍗', 'Level cleared! 🏆'],
+      closed: ['Trade closed. Respawn and rethink 🔄'],
+      stopped: ['Stop-loss saved you! That\'s the armour working 🛡️', 'Stopped out, still alive. Respawn 🔄'],
+      diamonds: ['Diamond hands! 💎🙌'],
+    };
+    function ape() {
+      $('skApe').innerHTML = window.spMyApe ? apeHtml(spMyApe, 64) : '<img src="mascot-lg.jpg" alt="" width="64" height="64" style="border-radius:8px;image-rendering:pixelated">';
+    }
+    function hud() {
+      const hp = Math.round(G.hp), c = hp < 30 ? '#ff4d6d' : hp < 60 ? '#ffd23f' : '#2bd96b';
+      $('hpBar').style.width = hp + '%'; $('hpBar').style.setProperty('--hpc', c); $('hpNum').textContent = hp;
+      $('gameHud').classList.toggle('low', G.open > 0 && hp < 30);
+      $('hudCoins').textContent = '🍌 ' + Number(SHOP?.bananas || 0).toLocaleString('en-US');
+      if (!SHOP && session && !G.shopTried) { G.shopTried = true; sapi('me').then(useShop).then(hud).catch(() => {}); }
+    }
+    function context() {
+      if (!user) return 'connect';
+      if (G.open && G.hp < 30) return 'low';
+      if (G.open && G.hp < 60) return 'mid';
+      if (curPos && !curPos.sl) return 'nostop';
+      if (curPos && curPos.tp && curPos.roe > 0) return 'tp';
+      if (curPos && curPos.roe > 0) return 'green';
+      return 'idle';
+    }
+    function say(kind) {
+      if (!on()) return;
+      const k = kind && LINES[kind] ? kind : context();
+      let line = pick(LINES[k]); if (line === G.last && LINES[k].length > 1) line = pick(LINES[k]);
+      G.last = line;
+      const b = $('skBub'); b.textContent = line; b.classList.remove('hide');
+      clearTimeout(G.timer); G.timer = setTimeout(() => b.classList.add('hide'), 7000);
+    }
+    let lastCtx = '';
+    function account(st) {
+      Object.assign(G, st);
+      if (!on()) return;
+      hud();
+      const c = context(); // speak up when the situation changes (e.g. HP drops into the danger zone)
+      if (c !== lastCtx) { lastCtx = c; if (['low', 'mid', 'nostop', 'tp'].includes(c)) say(c); }
+    }
+    function refresh() { if (!on()) return; ape(); hud(); }
+    $('skApe').onclick = () => say();
+    $('hudCoins').onclick = () => typeof openStore === 'function' && openStore();
+    setInterval(() => { if (on() && !document.hidden && $('skBub').classList.contains('hide')) say(); }, 45000);
+    setTimeout(() => { refresh(); say('start'); }, 1500);
+    return { say, account, refresh };
+  })();
 </script>
 </body>
 </html>

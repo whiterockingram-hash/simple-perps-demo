@@ -227,6 +227,41 @@ function createSocial(opts) {
     return { error: '', loc };
   }
 
+  // ---- 30-day trader stats (for trader cards) ----
+  const FOLLOW_CAP = Number(opts.followCap ?? process.env.FOLLOW_CAP ?? 100);
+  const stats30 = new Map(); // leader id -> { at, roi, pnl, winRate, trades, spark }
+  async function traderStats(wallet) {
+    const now = Date.now(), start = Math.floor(now - 30 * 86400e3);
+    const [fills, st, spot] = await Promise.all([
+      hl.info({ type: 'userFillsByTime', user: wallet, startTime: start, aggregateByTime: true }, 'background'),
+      hl.info({ type: 'clearinghouseState', user: wallet }, 'background'),
+      hl.info({ type: 'spotClearinghouseState', user: wallet }, 'background').catch(() => null)]);
+    const day = 86400e3, days = new Array(30).fill(0);
+    let pnl = 0, wins = 0, closes = 0;
+    for (const f of fills || []) {
+      const net = Number(f.closedPnl || 0) - Number(f.fee || 0);
+      pnl += net;
+      const i = Math.min(29, Math.max(0, Math.floor((Number(f.time) - start) / day)));
+      days[i] += net;
+      if (Number(f.closedPnl || 0) !== 0) { closes++; if (net > 0) wins++; }
+    }
+    let run = 0; const spark = days.map(d => Math.round((run += d) * 100) / 100);
+    const usdc = Number((spot?.balances || []).find(b => b.coin === 'USDC')?.total || 0);
+    const value = Number(st?.marginSummary?.accountValue || 0) + usdc;
+    const base = value - pnl;
+    return { at: now, pnl: Math.round(pnl * 100) / 100, roi: base >= 20 ? Math.round(pnl / base * 1000) / 10 : null,
+      winRate: closes ? Math.round(wins / closes * 100) : null, trades: closes, spark };
+  }
+  let statsIdx = 0;
+  async function refreshStats() { // one trader per tick, oldest first, so we stay well inside Hyperliquid's limits
+    const leaders = await q(`SELECT id, wallet FROM leaders WHERE active ORDER BY id`);
+    if (!leaders.length) return;
+    const due = leaders.filter(L => !stats30.has(L.id) || Date.now() - stats30.get(L.id).at > 15 * 60e3);
+    const L = due[0] || leaders[statsIdx++ % leaders.length];
+    if (stats30.has(L.id) && Date.now() - stats30.get(L.id).at < 15 * 60e3) return;
+    try { stats30.set(L.id, await traderStats(L.wallet)); } catch (e) { if (!e.busy) log('stats failed', L.id, e.message); }
+  }
+
   // ---- leaderboard ----
   let boardCache = { at: 0, data: null };
   const lastGood = new Map(); // leader id -> { trades, trader } from the last successful read
@@ -258,14 +293,14 @@ function createSocial(opts) {
         }
         snapshot.push(snap);
         const trader = { id: L.id, nickname: L.nickname, followers: L.followers, openTrades: st.positions.length,
-          pnl, roe: margin ? pnl / margin * 100 : 0 };
+          pnl, roe: margin ? pnl / margin * 100 : 0, stats: stats30.get(L.id) || null };
         traders.push(trader);
         lastGood.set(L.id, { trades: trades.filter(t => t.leaderId === L.id), trader });
       } catch (e) {
         // couldn't read this trader right now (often: Hyperliquid allowance kept for trades). Show the last known
         // view and leave their trade history alone until the next good read.
         const g = lastGood.get(L.id);
-        if (g) { trades.push(...g.trades); traders.push(g.trader); }
+        if (g) { trades.push(...g.trades); traders.push({ ...g.trader, stats: stats30.get(L.id) || g.trader.stats }); }
         if (!e.busy) log('leaderboard read failed', L.id, e.message);
       }
     }
@@ -277,7 +312,7 @@ function createSocial(opts) {
     }
     trades.sort((a, b) => b.roe - a.roe);
     traders.sort((a, b) => b.roe - a.roe);
-    boardCache = { at: Date.now(), data: { trades: trades.slice(0, 50), traders, copyEnabled } };
+    boardCache = { at: Date.now(), data: { trades: trades.slice(0, 50), traders, copyEnabled, followCap: FOLLOW_CAP } };
     return boardCache.data;
   }
 
@@ -336,6 +371,8 @@ function createSocial(opts) {
     const [leader] = await q(`SELECT id, wallet, nickname FROM leaders WHERE id = $1 AND active`, [leaderId]);
     if (!leader) return [404, 'That trader is no longer on the leaderboard'];
     if (leader.wallet === follower) return [400, "You can't follow yourself"];
+    const [{ n }] = await q(`SELECT count(*)::int AS n FROM follows WHERE leader_id = $1 AND status = 'active' AND follower <> $2`, [leader.id, follower]);
+    if (FOLLOW_CAP && n >= FOLLOW_CAP) return [409, `All ${FOLLOW_CAP} copy spots for this trader are taken`];
 
     const { error, loc } = await locationOk(req, b.residence);
     if (error) return [403, error];
@@ -495,7 +532,7 @@ function createSocial(opts) {
     }
   }
 
-  let ticking = false, timer = null, boardTimer = null;
+  let ticking = false, timer = null, boardTimer = null, statsTimer = null;
   async function tick() {
     if (ticking || !copyEnabled) return;
     ticking = true;
@@ -555,6 +592,8 @@ function createSocial(opts) {
     if (copyEnabled) timer = setInterval(tick, TICK_MS);
     growth.start();
     boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 30000);
+    statsTimer = setInterval(() => refreshStats().catch(e => log('stats refresh failed', e.message)), 20000);
+    setTimeout(() => refreshStats().catch(() => {}), 3000).unref();
     log(`Leaderboard on${copyEnabled ? ', auto-follow on' : ', auto-follow off (no COPY_KEY_SECRET)'}`);
   }
 
@@ -610,7 +649,7 @@ function createSocial(opts) {
     return true;
   }
 
-  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store };
+  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); clearInterval(statsTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store, traderStats, refreshStats, stats30 };
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------
