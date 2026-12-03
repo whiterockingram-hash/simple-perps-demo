@@ -1721,7 +1721,8 @@
     if (!series) return;
     const want = coin + tf, step = TFS[tf], end = Date.now();
     if (candlesKey !== want) { candles = []; candlesKey = ''; candleWait = 2000; series.setData([]);
-      try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch {} // a stretched scale from the last coin would hide this one $('chart').classList.add('loading'); $('chart').dataset.msg = tr('Loading chart…'); }
+      try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch {} /* a stretched scale from the last coin would hide this one */
+      $('chart').classList.add('loading'); $('chart').dataset.msg = tr('Loading chart…'); }
     clearTimeout(candleRetry);
     clearTimeout(candleWatch);
     candleWatch = setTimeout(() => { if (want === coin + tf && $('chart').classList.contains('loading')) diag('chart-stuck', { coin, tf, step: candleStep, fails: candleFails }); }, 15000);
