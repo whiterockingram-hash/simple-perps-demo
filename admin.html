@@ -58,7 +58,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
   <h2>Last 30 days</h2>
   <div class="two">
-    <div class="card"><div class="legend"><span><i style="background:var(--sky)"></i>Daily visitors</span><span><i style="background:var(--lime)"></i>With a wallet</span><span><i style="background:var(--gold)"></i>New visitors</span></div><div id="chart1"></div></div>
+    <div class="card"><div class="legend"><span><i style="background:var(--sky)"></i>Daily visitors</span><span><i style="background:var(--lime)"></i>With a wallet</span><span><i style="background:var(--gold)"></i>New visitors</span><span><i style="background:#B69CFF"></i>Practising</span></div><div id="chart1"></div></div>
     <div class="card"><div class="legend"><span><i style="background:var(--pink)"></i>Wallet connects</span><span><i style="background:var(--gold)"></i>Apes made</span><span><i style="background:var(--sky)"></i>Messages</span></div><div id="chart2"></div></div>
   </div>
 
@@ -124,7 +124,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   function draw(d) {
     $('upd').textContent = 'Updated ' + new Date(d.at).toLocaleTimeString() + ' · refreshes every minute';
     $('onNow').textContent = fmt(d.online.now);
-    $('onSub').textContent = `${fmt(d.online.withWallet)} with a wallet · ${fmt(d.online.pro)} on Pro`;
+    $('onSub').textContent = `${fmt(d.online.withWallet)} with a wallet · ${fmt(d.online.practice || 0)} practising · ${fmt(d.online.pro)} on Pro`;
     $('actToday').textContent = fmt(d.active.today);
     const today = d.series[d.series.length - 1] || {};
     $('actSub').textContent = `${fmt(today.new_visitors)} new · ${fmt(today.active_wallets)} with a wallet`;
@@ -133,11 +133,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     $('fees').textContent = usd(d.fees.earned);
     $('feesSub').textContent = `${usd(d.fees.unclaimed)} ready to claim on Hyperliquid`;
     const days = d.series.map(r => r.day), col = k => d.series.map(r => r[k] || 0);
-    lines($('chart1'), days, [{ n: 'Daily visitors', c: '#4FE3FF', v: col('active'), fill: true }, { n: 'With a wallet', c: '#8CFF4A', v: col('active_wallets') }, { n: 'New visitors', c: '#FFD23F', v: col('new_visitors') }]);
+    lines($('chart1'), days, [{ n: 'Daily visitors', c: '#4FE3FF', v: col('active'), fill: true }, { n: 'With a wallet', c: '#8CFF4A', v: col('active_wallets') }, { n: 'New visitors', c: '#FFD23F', v: col('new_visitors') }, { n: 'Practising', c: '#B69CFF', v: col('practice') }]);
     lines($('chart2'), days, [{ n: 'Wallet connects', c: '#FF5FD2', v: col('connects'), fill: true }, { n: 'Apes made', c: '#FFD23F', v: col('apes') }, { n: 'Messages', c: '#4FE3FF', v: col('messages') }]);
     const f = d.funnel, top = Math.max(1, f.visitors);
-    const steps = [['Visitors', f.visitors, '#4FE3FF'], ['Connected', f.connected, '#B69CFF'], ['Funded', f.funded, '#FFD23F'], ['Traded', f.traded, '#8CFF4A']];
-    $('funnel').innerHTML = steps.map(([n, v, c], i) => `<div class="row"><span>${n}</span><span class="bar"><u style="width:${Math.max(1, v / top * 100)}%;background:${c}"></u></span><b>${fmt(v)}</b></div>`).join('')
+    const steps = [['Visitors', f.visitors, '#4FE3FF'], ['Practised', d.active.practiceMonth || 0, '#FF5FD2'], ['Connected', f.connected, '#B69CFF'], ['Funded', f.funded, '#FFD23F'], ['Traded', f.traded, '#8CFF4A']];
+    $('funnel').innerHTML = steps.map(([n, v, c], i) => `<div class="row"><span>${n}</span><span class="bar"><u style="width:${Math.max(1, Math.min(100, v / top * 100))}%;background:${c}"></u></span><b>${fmt(v)}</b></div>`).join('')
       + `<div class="note">Visitors counted since tracking started. Funded and traded are checked on Hyperliquid for the latest ${f.checked} connected wallets · volume ${usd(f.volume)}.</div>`;
     $('src').innerHTML = d.sources.length ? d.sources.map(s => `<tr><td>${esc(s.src)}</td><td class="n">${fmt(s.visitors)}</td><td class="n">${fmt(s.connected)}</td></tr>`).join('')
       : '<tr><td colspan="3" style="color:var(--mute)">No visits yet</td></tr>';

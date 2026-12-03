@@ -503,6 +503,14 @@
   /* looks that follow the vibe (gains stay green and losses stay red in every look) */
   body[data-vibe="chill"]{--tendie:#B69CFF;background:radial-gradient(120% 60% at 50% -10%,#1d2950 0%,var(--ink) 58%) fixed,var(--ink)}
   body[data-vibe="hype"]{--tendie:#C6FF4A;background:radial-gradient(120% 60% at 50% -10%,#16391f 0%,var(--ink) 55%) fixed,var(--ink)}
+  #pracBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:14px;background:linear-gradient(90deg,#3b1d6e,#1d2b5e);border:2px solid #000;box-shadow:3px 3px 0 #000;font-size:13px;color:#fff}
+  #pracBar[hidden]{display:none}
+  #pracBar b{color:#FFD23F;letter-spacing:.5px}
+  #pracBar button{margin-left:auto;background:#FFD23F;color:#111;border:2px solid #000;border-radius:10px;font:inherit;font-weight:700;padding:4px 10px;cursor:pointer}
+  .pracor{display:flex;align-items:center;gap:10px;color:#99a;font-size:12px;margin:12px 0 10px}
+  .pracor::before,.pracor::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.12)}
+  button.pracgo{background:linear-gradient(90deg,#B69CFF,#4FE3FF);color:#111}
+  body.practice #netBadge{background:#B69CFF;color:#111}
   /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
   #gameHud,#sidekick{display:none}
   body.game{--display:'Press Start 2P',var(--display);background:#0b0820;background-image:linear-gradient(rgba(124,92,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,92,255,.07) 1px,transparent 1px);background-size:24px 24px}
@@ -710,6 +718,7 @@
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
   <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects">🎧 <span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
+  <div id="pracBar" hidden>🎮 <b>PRACTICE</b> · play money, real prices <button id="pracBarBtn">Use a real wallet</button></div>
   <div id="gameHud" aria-label="Game mode status"><span class="hp" title="Margin health: how far your trades are from liquidation">❤️ HP<span class="bar"><u id="hpBar" style="width:100%"></u></span><span class="hpn" id="hpNum">100</span></span><span class="coins" id="hudCoins" title="Your Bananas (store points, not money)">🍌 0</span></div>
 
   <div class="watch" id="watch" style="display:none" aria-label="Markets you follow">
@@ -1075,6 +1084,19 @@
       <button class="big blue" id="wcGo" style="width:100%;margin-bottom:8px">🔗 Connect MetaMask app</button>
       <button class="big plain" id="mmAppGo" style="width:100%">🦊 Open in MetaMask</button>
       <div class="shint" id="mmAppHint">No MetaMask yet? Install it from your app store first.</div>
+      <div class="pracor"><span>or</span></div>
+      <button class="big pracgo" id="pracGo" style="width:100%">🎮 Practice with $10,000 play money</button>
+      <div class="shint">No wallet needed. Real prices, pretend money. Nothing to lose.</div>
+    </div>
+  </div>
+
+  <div class="modal" id="pracModal">
+    <div class="box">
+      <button class="x" id="pracX" aria-label="Close">✕</button>
+      <h2>🎮 Practice mode</h2>
+      <p>You're trading with play money at real prices. Balance: <b id="pracBal">$10,000</b>. Nothing here is real money and nothing is shared.</p>
+      <button class="big blue" id="pracReal" style="width:100%;margin-bottom:8px">🦊 Use a real wallet</button>
+      <button class="big plain" id="pracReset" style="width:100%">↺ Reset to $10,000</button>
     </div>
   </div>
 
@@ -1152,7 +1174,142 @@
   };
   let feeOn = false;
 
-  const post = (body, net = NET) => fetch(API_URL[net] + '/info', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json());
+  const post = (body, net = NET) => {
+    if (body.user === PRACTICE) return spPractice.info(body); // practice mode: the pretend account answers
+    return fetch(API_URL[net] + '/info', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json())
+      .then(r => { if (body.type === 'allMids' && net === NET) spPractice.mids(r); return r; });
+  };
+  // ---- 🎮 Practice mode: play money, real prices -------------------------------------------------
+  // A pretend Hyperliquid account kept in this browser. It answers the same questions the real one does
+  // (positions, orders, fills), so every screen works the same, but no wallet, no money and nothing leaves the phone.
+  const PRACTICE = '0x00000000000000000000000000000000000a9e00', PRACTICE_START = 10000, PRACTICE_FEE = 0.00045;
+  window.spPractice = (() => {
+    let S = null; const mids = {};
+    const load = () => { try { S = JSON.parse(localStorage.getItem('sp-practice') || 'null'); } catch {} if (!S) reset(); return S; };
+    const save = () => { try { localStorage.setItem('sp-practice', JSON.stringify(S)); } catch {} };
+    function reset() { S = { cash: PRACTICE_START, pos: {}, trig: [], fills: [], lev: {}, oid: 1 }; save(); }
+    const dexOfC = c => (c.includes(':') ? c.split(':')[0] : '');
+    const coinOf = a => Object.keys(mk).find(k => mk[k].asset === a);
+    const maxLevOf = c => mk[c]?.maxLeverage || 20;
+    const markOf = c => mids[c] || S.pos[c]?.entryPx || 0;
+    const levOf = c => S.lev[c] || { value: Math.min(10, maxLevOf(c)), cross: !mk[c]?.isolatedOnly };
+    const upnl = (c, p) => (markOf(c) - p.entryPx) * p.szi;
+    const marginOf = (c, p) => p.iso ? p.margin : Math.abs(p.szi) * markOf(c) / p.lev;
+    const maint = (c, p) => Math.abs(p.szi) * markOf(c) / (2 * maxLevOf(c));
+    function totals() {
+      let u = 0, used = 0, mm = 0, isoEq = 0;
+      for (const [c, p] of Object.entries(S.pos)) { u += upnl(c, p); used += marginOf(c, p); if (!p.iso) mm += maint(c, p); }
+      return { value: S.cash + u, used, mm };
+    }
+    function liqPx(c, p) {
+      const n = Math.abs(p.szi), mmr = 1 / (2 * maxLevOf(c)), dir = p.szi > 0 ? 1 : -1;
+      if (p.iso) return p.entryPx - dir * (p.margin - n * p.entryPx * mmr) / n / (1 - dir * mmr);
+      const t = totals(), free = t.value - t.mm; // cross: how far this trade can move before the account hits maintenance
+      const px = markOf(c) - dir * free / n;
+      return px > 0 ? px : 0;
+    }
+    function fill(c, isBuy, sz, px, why = '') {
+      const p = S.pos[c], d = isBuy ? sz : -sz, fee = sz * px * PRACTICE_FEE;
+      let closed = 0, dir;
+      if (!p) { S.pos[c] = { szi: d, entryPx: px, lev: levOf(c).value, iso: !levOf(c).cross, margin: sz * px / levOf(c).value }; dir = isBuy ? 'Open Long' : 'Open Short'; }
+      else if (Math.sign(p.szi) === Math.sign(d)) { // adding
+        const n = Math.abs(p.szi) + sz; p.entryPx = (p.entryPx * Math.abs(p.szi) + px * sz) / n; p.szi += d;
+        if (p.iso) p.margin += sz * px / p.lev; dir = isBuy ? 'Open Long' : 'Open Short';
+      } else { // reducing / closing
+        const cut = Math.min(sz, Math.abs(p.szi)); closed = (px - p.entryPx) * cut * Math.sign(p.szi);
+        dir = (why === 'liq' ? 'Liquidated ' : 'Close ') + (p.szi > 0 ? 'Long' : 'Short');
+        if (p.iso) p.margin *= 1 - cut / Math.abs(p.szi);
+        p.szi += Math.sign(d) * cut;
+        if (Math.abs(p.szi) < 1e-12) { delete S.pos[c]; S.trig = S.trig.filter(o => o.coin !== c); }
+      }
+      S.cash += closed - fee;
+      S.fills.unshift({ coin: c, px: String(px), sz: String(sz), side: isBuy ? 'B' : 'A', time: Date.now(), dir, closedPnl: String(closed),
+        fee: String(fee), builderFee: '0', oid: S.oid++, hash: 'practice' });
+      S.fills = S.fills.slice(0, 500);
+    }
+    // every price update: stops, take-profits and liquidations
+    function check() {
+      if (!S || !Object.keys(S.pos).length) return;
+      let hit = false;
+      for (const o of [...S.trig]) {
+        const m = mids[o.coin], p = S.pos[o.coin]; if (!m || !p) continue;
+        const long = p.szi > 0, fire = o.kind === 'tp' ? (long ? m >= o.px : m <= o.px) : (long ? m <= o.px : m >= o.px);
+        if (fire) { S.trig = S.trig.filter(x => x !== o); fill(o.coin, !long, Math.min(o.sz, Math.abs(p.szi)), m); hit = true; }
+      }
+      for (const [c, p] of Object.entries(S.pos)) if (p.iso && mids[c] && p.margin + upnl(c, p) <= maint(c, p)) {
+        fill(c, p.szi < 0, Math.abs(p.szi), liqPx(c, p) || mids[c], 'liq'); hit = true; } // closes at the liquidation price, like the real thing
+      const t = totals();
+      if (Object.values(S.pos).some(p => !p.iso) && t.value <= t.mm) {
+        for (const [c, p] of Object.entries(S.pos)) if (!p.iso && mids[c]) fill(c, p.szi < 0, Math.abs(p.szi), mids[c], 'liq');
+        hit = true;
+      }
+      if (hit) save();
+    }
+    function state(dex) {
+      const t = totals(), positions = Object.entries(S.pos).filter(([c]) => dexOfC(c) === (dex || ''));
+      return {
+        marginSummary: { accountValue: String(t.value), totalMarginUsed: String(t.used) },
+        crossMaintenanceMarginUsed: dex ? '0' : String(t.mm), withdrawable: String(Math.max(0, t.value - t.used)),
+        assetPositions: positions.map(([c, p]) => { const u = upnl(c, p), m = marginOf(c, p);
+          return { type: 'oneWay', position: { coin: c, szi: String(p.szi), entryPx: String(p.entryPx), positionValue: String(Math.abs(p.szi) * markOf(c)),
+            unrealizedPnl: String(u), returnOnEquity: String(m ? u / m : 0), liquidationPx: liqPx(c, p) > 0 ? String(liqPx(c, p)) : null, marginUsed: String(m),
+            leverage: { type: p.iso ? 'isolated' : 'cross', value: p.lev }, maxLeverage: maxLevOf(c), cumFunding: { allTime: '0', sinceOpen: '0' } } }; }),
+      };
+    }
+    async function info(b) {
+      load();
+      switch (b.type) {
+        case 'clearinghouseState': return state(b.dex);
+        case 'frontendOpenOrders': case 'openOrders':
+          return S.trig.filter(o => dexOfC(o.coin) === (b.dex || '')).map(o => ({ coin: o.coin, oid: o.oid, isTrigger: true, triggerPx: String(o.px),
+            orderType: o.kind === 'tp' ? 'Take Profit Market' : 'Stop Market', sz: String(o.sz), side: o.isBuy ? 'B' : 'A', reduceOnly: true, timestamp: o.time }));
+        case 'userFills': case 'userFillsByTime': return S.fills.filter(f => !b.startTime || f.time >= b.startTime);
+        case 'userAbstraction': return 'default';
+        case 'spotClearinghouseState': return { balances: [] };
+        case 'activeAssetData': { const l = levOf(b.coin); return { leverage: { type: l.cross ? 'cross' : 'isolated', value: l.value } }; }
+        case 'maxBuilderFee': return 0;
+        case 'userFees': return { dailyUserVlm: [] };
+        case 'extraAgents': return [];
+        default: return [];
+      }
+    }
+    const ok = statuses => ({ status: 'ok', response: { type: 'order', data: { statuses } } });
+    const trader = {
+      async updateLeverage({ asset, isCross, leverage }) { load(); const c = coinOf(asset); S.lev[c] = { value: leverage, cross: isCross }; if (S.pos[c] && !S.pos[c].iso) S.pos[c].lev = leverage; save(); return { status: 'ok' }; },
+      async agentEnableDexAbstraction() { return { status: 'ok' }; },
+      async cancel({ cancels }) { load(); const ids = new Set(cancels.map(x => x.o)); S.trig = S.trig.filter(o => !ids.has(o.oid)); save(); return { status: 'ok' }; },
+      async updateIsolatedMargin({ asset, ntli }) {
+        load(); const c = coinOf(asset), p = S.pos[c]; if (!p || !p.iso) throw new Error('No isolated trade on that market');
+        const usd = Number(ntli) / 1e6, t = totals();
+        if (usd > 0 && usd > t.value - t.used) throw new Error('Not enough play money');
+        if (usd < 0 && p.margin + usd < Math.abs(p.szi) * markOf(c) / p.lev * 0.5) throw new Error('That would leave too little margin');
+        p.margin += usd; save(); return { status: 'ok' };
+      },
+      async order({ orders }) {
+        load(); const statuses = [];
+        for (const o of orders) {
+          const c = coinOf(o.a), sz = Number(o.s); if (!c) throw new Error('Unknown market');
+          if (o.t?.trigger) { S.trig.push({ oid: S.oid++, coin: c, kind: o.t.trigger.tpsl, px: Number(o.t.trigger.triggerPx), sz, isBuy: o.b, time: Date.now() }); statuses.push({ resting: { oid: S.oid - 1 } }); continue; }
+          const m = mids[c]; if (!m) throw new Error('No live price yet, try again in a second');
+          const p = S.pos[c], adding = !p || Math.sign(p.szi) === (o.b ? 1 : -1);
+          if (o.r && (!p || adding)) throw new Error('Nothing to close');
+          if (adding) { const t = totals(), need = sz * m / levOf(c).value + sz * m * PRACTICE_FEE;
+            if (need > t.value - t.used + 1e-9) throw new Error(`Not enough play money: needs ${money(need)} margin`); }
+          const px = m * (o.b ? 1.0002 : 0.9998); // a touch of slippage, like a real market order
+          fill(c, o.b, o.r ? Math.min(sz, Math.abs(p.szi)) : sz, px);
+          statuses.push({ filled: { totalSz: String(sz), avgPx: String(px), oid: S.oid - 1 } });
+        }
+        save(); return ok(statuses);
+      },
+    };
+    return {
+      on: () => { try { return localStorage.getItem('sp-practice-on') === '1'; } catch { return false; } },
+      setOn(v) { try { v ? localStorage.setItem('sp-practice-on', '1') : localStorage.removeItem('sp-practice-on'); } catch {} },
+      mids(r, dex) { if (!r || typeof r !== 'object') return; for (const [k, v] of Object.entries(r)) mids[k] = Number(v); if (S) check(); },
+      info, trader, reset() { reset(); }, value: () => (load(), totals().value),
+    };
+  })();
+
 
   // ---- Markets -------------------------------------------------------------------------
   // id is Hyperliquid's market name. "xyz:" and "io:" markets are run by Trade.xyz and Entropy (HIP-3).
@@ -1262,8 +1419,8 @@
     lang = LANGS[l] ? l : 'en';
     try { localStorage.setItem('sp-lang', lang); } catch {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
-    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=6')).T[lang] || {}; } catch { DICT = {}; } }
-    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=6')).T[lang] || {}; } catch {} }
+    if (lang !== 'en' && !Object.keys(DICT).length) { try { DICT = (await import('/i18n.js?v=7')).T[lang] || {}; } catch { DICT = {}; } }
+    else if (lang !== 'en') { try { DICT = (await import('/i18n.js?v=7')).T[lang] || {}; } catch {} }
     else DICT = {};
     $('langLbl').textContent = LANGS[lang];
     document.querySelectorAll('#langList button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
@@ -1368,6 +1525,7 @@
     const m = mk[coin];
     let msg = '';
     if (m && !m.tradable) msg = 'Trading opens at launch';
+    else if (user === PRACTICE) msg = '';
     else if (!geo.allowed) msg = geo.reason || 'Not available in your location';
     else if (!serverUp) msg = 'Trading is offline right now';
     $('actions').innerHTML = msg ? `<div class="soon">${msg}</div>`
@@ -1718,6 +1876,7 @@
   }
 
   async function openDeposit() {
+    if (user === PRACTICE) return toast('This is play money. Tap 🎮 Play up top to switch to a real wallet.');
     if (!user) return toast('Connect your wallet first');
     $('depErr').textContent = ''; $('depNote').textContent = ''; $('depAmt').value = '';
     $('depIntro').textContent = `Moves USDC from your wallet on ${BRIDGE[NET].chainName} into your trading account. It arrives in about a minute.`
@@ -1827,7 +1986,7 @@
   // Trade buttons call this: sets up trading on first use if the wallet is connected
   async function readyToTrade() {
     if (trader) return true;
-    if (!user) { toast('Connect your wallet first'); return false; }
+    if (!user) { $('connect').click(); return false; } // shows the wallet options, including practice with play money
     if (acctValue < 0.01) { toast('Deposit USDC first, then you can trade'); openDeposit(); return false; }
     return setupTrading();
   }
@@ -1880,7 +2039,7 @@
   const isPhone = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   function openInMetaMask() {
     const phone = isPhone();
-    $('mmAppH').textContent = 'Connect MetaMask';
+    $('mmAppH').textContent = 'Start trading 🦍';
     $('mmAppP').textContent = phone
       ? 'Your wallet lives in the MetaMask app. Tap below and Simple Perps opens inside MetaMask, ready to connect. Prices and charts still work here.'
       : 'To trade, add the MetaMask extension to this browser, then reload this page and tap Connect.';
@@ -1907,6 +2066,7 @@
   };
 
   $('connect').onclick = async () => {
+    if (user === PRACTICE) { $('pracModal').classList.add('show'); return; }
     if (!ethereum && wcSaved()) { try { const p = await wcInit(); if (p.session) ethereum = p; } catch {} }
     if (!ethereum) return openInMetaMask();
     if (user && !trader) return setupTrading().then(ok => ok && toast('Ready to trade'));
@@ -1929,6 +2089,30 @@
       else toast('Wallet connected. Deposit USDC to start trading');
     } catch (e) { toast(e.code === 4001 ? 'Cancelled in MetaMask' : 'Could not connect: ' + (e.message || e)); }
   };
+
+  // ---- 🎮 Practice mode on/off ----------------------------------------------------------------
+  async function startPractice() {
+    if (user && user !== PRACTICE) return;
+    spPractice.setOn(true);
+    user = PRACTICE; trader = spPractice.trader; acctMode = 'default'; feeOn = false; residence = '';
+    ['mmAppModal', 'pracModal'].forEach(id => $(id).classList.remove('show'));
+    document.body.classList.add('practice');
+    $('pracBar').hidden = false; $('netBadge').textContent = 'PRACTICE';
+    $('connect').textContent = '🎮 Play'; $('acct').style.display = 'block'; $('resNote').innerHTML = 'Practice mode · play money';
+    drawActions(); await loadAccount().catch(() => {}); refresh();
+    if (!window.spPracticeWelcomed) { window.spPracticeWelcomed = true; toast('🎮 Practice mode: $10,000 play money, real prices'); }
+    fetch('/api/growth/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vid: TRK.vid, mode: 'practice' }), keepalive: true }).catch(() => {});
+  }
+  function stopPractice() { spPractice.setOn(false); location.href = location.pathname + '?connect=1'; }
+  $('pracGo').onclick = () => startPractice();
+  $('pracBarBtn').onclick = stopPractice;
+  $('pracReal').onclick = stopPractice;
+  $('pracX').onclick = () => $('pracModal').classList.remove('show');
+  $('pracReset').onclick = async () => { spPractice.reset(); $('pracModal').classList.remove('show'); livePos = null; await loadAccount().catch(() => {}); refresh(); toast('Practice account reset to $10,000'); };
+  new MutationObserver(() => { if ($('pracModal').classList.contains('show')) $('pracBal').textContent = money(spPractice.value()); })
+    .observe($('pracModal'), { attributes: true, attributeFilter: ['class'] });
+  if (spPractice.on()) setTimeout(() => { if (!user) startPractice(); }, 600);
+  if (new URLSearchParams(location.search).get('connect') === '1') setTimeout(() => { history.replaceState(null, '', location.pathname); $('connect').click(); }, 900);
 
   // ---- Placing trades ------------------------------------------------------------------------
   // Hyperliquid prices: at most 5 significant figures and (6 - size decimals) decimal places
@@ -2104,14 +2288,15 @@
 
   async function trade(isBuy) {
     if (!(await readyToTrade())) return;
-    if (!geo.allowed) return toast(geo.reason || 'Trading is not available in your location');
-    if (isBlockedResidence()) return toast('Trading isn\'t available where you live');
+    const practice = user === PRACTICE;
+    if (!practice && !geo.allowed) return toast(geo.reason || 'Trading is not available in your location');
+    if (!practice && isBlockedResidence()) return toast('Trading isn\'t available where you live');
     if (!live().tradable) return toast('This market opens at launch');
     const mid = await midNow();
     const usd = num('usd'), size = coinSize(usd, mid);
     if (!(size > 0)) return toast('Enter a size');
     if (usd < HL_MIN_ORDER) return toast('Minimum order is $10');
-    if (maxOrderUsd && usd > maxOrderUsd) return toast(`Max trade size is ${money(maxOrderUsd)} for now`);
+    if (!practice && maxOrderUsd && usd > maxOrderUsd) return toast(`Max trade size is ${money(maxOrderUsd)} for now`);
     if (balance && usd / num('levR') > balance) return toast(`Not enough balance: needs ${money(usd / num('levR'))} margin`);
     const use = $('tpslOn').checked;
     const tp = use ? num('tpPx') : 0, sl = use ? num('slPx') : 0;
@@ -2121,7 +2306,7 @@
     try {
       await send(isBuy, size, false, { sl, tp });
       const extras = [tp && 'take profit', sl && 'stop loss'].filter(Boolean).join(' and ');
-      toast((isBuy ? 'Long ' : 'Short ') + M().name + ' opened' + (extras ? ' with ' + extras : ''));
+      toast((practice ? '🎮 Practice: ' : '') + (isBuy ? 'Long ' : 'Short ') + M().name + ' opened' + (extras ? ' with ' + extras : ''));
       window.spFx && spFx(isBuy ? 'rocket' : 'short');
       closeSheet(); refresh();
     }
@@ -2241,6 +2426,7 @@
   };
   async function ensureSession() {
     if (!user) throw new Error('Connect your wallet first');
+    if (user === PRACTICE) throw new Error('Connect a real wallet for this. Practice mode is just for trying trades.');
     if (session) return session;
     try { session = localStorage.getItem(sessKey()) || ''; } catch {}
     if (session) return session;
@@ -2965,6 +3151,7 @@
 
   // ---- Follow ----
   async function openFollow(leaderId, nickname) {
+    if (user === PRACTICE) return toast('Auto-follow needs a real wallet. In practice you can tap Copy on a trade instead.');
     if (!(await readyToTrade())) return;
     if (isBlockedResidence() || !geo.allowed) return toast('Following isn\'t available in your location');
     folTarget = board?.traders.find(t => t.id === leaderId) || board?.trades.find(t => t.leaderId === leaderId) || { id: leaderId, nickname };
@@ -3823,7 +4010,7 @@
   try { if (!localStorage.getItem('sp-trk-v')) { trk('visit'); localStorage.setItem('sp-trk-v', '1'); } } catch {}
   // heartbeat while the page is open, so the owner dashboard can show who's here right now (random device id only)
   const beat = () => { if (document.hidden) return; fetch('/api/growth/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ vid: TRK.vid, wallet: user || undefined, mode: proOn ? 'pro' : 'simple' }), keepalive: true }).catch(() => {}); };
+    body: JSON.stringify({ vid: TRK.vid, wallet: user && user !== PRACTICE ? user : undefined, mode: user === PRACTICE ? 'practice' : proOn ? 'pro' : 'simple' }), keepalive: true }).catch(() => {}); };
   setTimeout(beat, 4000); setInterval(beat, 60000); document.addEventListener('visibilitychange', beat);
   window.spTrackConnect = w => { try { if (localStorage.getItem('sp-trk-c') === w) return; localStorage.setItem('sp-trk-c', w); } catch {} trk('connect', { wallet: w.toLowerCase() }); };
 

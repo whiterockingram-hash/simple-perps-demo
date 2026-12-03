@@ -299,7 +299,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   const online = new Map(); // vid -> { at, wallet, mode }
   const wroteToday = new Set();
   async function ping(b) {
-    const vid = String(b.vid || ''), mode = b.mode === 'pro' ? 'pro' : 'simple';
+    const vid = String(b.vid || ''), mode = ['pro', 'practice'].includes(b.mode) ? b.mode : 'simple';
     const wallet = isAddr(String(b.wallet || '').toLowerCase()) ? String(b.wallet).toLowerCase() : null;
     if (!/^[a-z0-9]{12,32}$/.test(vid)) return [400, 'Bad request'];
     if (online.size > 50000) online.clear();
@@ -332,6 +332,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
         (SELECT count(*) FROM daily_active a WHERE a.day = d.day)::int AS active,
         (SELECT count(*) FROM daily_active a WHERE a.day = d.day AND a.wallet IS NOT NULL)::int AS active_wallets,
+        (SELECT count(*) FROM daily_active a WHERE a.day = d.day AND a.mode = 'practice')::int AS practice,
         (SELECT count(*) FROM attribution t WHERE (t.landed_at AT TIME ZONE '${TZ}')::date = d.day)::int AS new_visitors,
         (SELECT count(*) FROM attribution t WHERE (t.connected_at AT TIME ZONE '${TZ}')::date = d.day)::int AS connects,
         (SELECT count(*) FROM apes x WHERE (x.updated_at AT TIME ZONE '${TZ}')::date = d.day)::int AS apes,
@@ -354,11 +355,13 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     }
     const v = {
       at: new Date().toISOString(),
-      online: { now: live.length, withWallet: live.filter(o => o.wallet).length, pro: live.filter(o => o.mode === 'pro').length },
+      online: { now: live.length, withWallet: live.filter(o => o.wallet).length, pro: live.filter(o => o.mode === 'pro').length, practice: live.filter(o => o.mode === 'practice').length },
       active: {
         today: await n(`SELECT count(*)::int AS n FROM daily_active WHERE day = ${TODAY}`),
         week: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE day > ${TODAY} - 7`),
         month: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE day > ${TODAY} - 30`),
+        practiceWeek: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE mode = 'practice' AND day > ${TODAY} - 7`),
+        practiceMonth: await n(`SELECT count(DISTINCT vid)::int AS n FROM daily_active WHERE mode = 'practice' AND day > ${TODAY} - 30`),
         walletsWeek: await n(`SELECT count(DISTINCT wallet)::int AS n FROM daily_active WHERE wallet IS NOT NULL AND day > ${TODAY} - 7`),
       },
       funnel: {
