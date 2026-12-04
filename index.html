@@ -738,6 +738,7 @@
   .sitem{border:2px solid var(--line,#2d3340);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
   .sitem .sprev{height:64px;display:flex;align-items:center;justify-content:center;font-size:34px}
   .sitem img.big{width:100%;border-radius:12px;aspect-ratio:1;object-fit:cover}
+  a.mini.merchlink{display:inline-block;text-decoration:none} .stabs a.merchtab{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-weight:800;border:2px solid var(--line,#2d3340);border-radius:12px;padding:10px 4px}
   .sitem.pz{cursor:pointer;transition:transform .15s} .sitem.pz:hover{transform:translateY(-2px);border-color:#FFD23F}
   .sitem .pzmore{font-size:11px;color:#A79FB8;font-weight:700;margin:0}
   .pzview{position:fixed;inset:0;z-index:9999;background:rgba(8,6,14,.82);display:flex;align-items:center;justify-content:center;padding:14px;animation:pzfade .15s}
@@ -1119,7 +1120,7 @@
     <div class="box tall">
       <button class="x" id="storeX" aria-label="Close">✕</button>
       <h2>🍌 Ape Nation store</h2>
-      <div class="stabs" id="storeTabs"><button data-t="gear" class="on">🧢 Gear</button><button data-t="super" id="superTab" style="display:none">💎 Superstore</button><button data-t="bananas">🍌 Bananas</button></div>
+      <div class="stabs" id="storeTabs"><button data-t="gear" class="on">🧢 Gear</button><button data-t="super" id="superTab" style="display:none">💎 Superstore</button><button data-t="bananas">🍌 Bananas</button><a class="merchtab" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener">👕 Merch ↗</a></div>
       <div id="storeEvent"></div>
       <div id="storeBody"><div class="muted">Loading…</div></div>
     </div>
@@ -4305,10 +4306,11 @@
     const strip = `<div class="apestrip">${APE_STYLES.map(([k]) => `<img src="/apes/${k}.webp" alt="">`).join('')}</div>`;
     $('apeBox').innerHTML = myApe
       ? `<div class="apehero">${apeHtml(myApe, 84)}<div><b style="font-size:20px">${esc(myApe.name)}</b><div class="mnote" style="margin:2px 0 8px">Your ape. It shows on the leaderboard, in the Trollbox and on your share cards.</div>
-          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button></div></div>`
+          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button> <a class="mini merchlink" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener">👕 Merch</a></div></div>`
       : `<div class="mnote" style="margin:0">Pick an ape, give it a name, a colour and an emoji. Every trader gets their own.</div>${strip}
          <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>
-         <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store</button>`;
+         <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store</button>
+         <a class="big plain merchlink" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:14px">👕 Merch shop: tees and hoodies</a>`;
     $('apeEdit').onclick = openApeMaker;
     $('storeOpen').onclick = openStore;
   }
