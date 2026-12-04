@@ -1812,9 +1812,9 @@
       if (want !== coin + tf) return; // user switched while loading
       if (!Array.isArray(rows)) throw new Error('busy');
       candles = rows.map(r => ({ time: Math.floor(r.t / 1000), open: +r.o, high: +r.h, low: +r.l, close: +r.c }));
+      const fresh = candlesKey !== want; /* first load of this coin/timeframe: fit it. Later refreshes keep the user's zoom and stretch */
       candleStep += ' setData'; series.setData(candles); candlesKey = want; candleWait = 2000; candleFails = 0; $('chart').classList.remove('loading');
-      try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch {}
-      chart.timeScale().fitContent();
+      if (fresh) { try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch {} chart.timeScale().fitContent(); }
     } catch (e) { // retry soon, backing off if Hyperliquid says we're asking too often
       candleFails++;
       if (candleFails === 2 || candleFails === 6) diag('chart', { coin, tf, fails: candleFails, err: String(e && e.message || e).slice(0, 200), net: live().net || NET, NET, step: candleStep });
