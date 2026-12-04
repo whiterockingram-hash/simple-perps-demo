@@ -738,7 +738,22 @@
   .sitem{border:2px solid var(--line,#2d3340);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
   .sitem .sprev{height:64px;display:flex;align-items:center;justify-content:center;font-size:34px}
   .sitem img.big{width:100%;border-radius:12px;aspect-ratio:1;object-fit:cover}
-  a.mini.merchlink{display:inline-block;text-decoration:none} .stabs a.merchtab{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-weight:800;border:2px solid var(--line,#2d3340);border-radius:12px;padding:10px 4px}
+  .stabs .merchtab{background:linear-gradient(135deg,#8CFF4A22,#B26BFF33)}
+  .stabs .merchtab.on{border-color:#8CFF4A;color:#8CFF4A}
+  .mhero{position:relative;border-radius:18px;overflow:hidden;border:3px solid #000;box-shadow:4px 4px 0 #000,0 0 24px #8CFF4A55;margin-bottom:12px}
+  .mhero img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+  .mhtxt{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(8,6,14,.92));text-align:left}
+  .mhtxt b{display:block;font-family:var(--display);font-weight:400;font-size:28px;line-height:1;color:#8CFF4A;text-shadow:2px 2px 0 #000;letter-spacing:.5px}
+  .mhtxt span{display:block;font-size:13px;color:#E9E4F5;margin-top:6px}
+  a.mshop{display:block;text-align:center;text-decoration:none;margin-bottom:12px;padding:15px;font-size:18px;font-weight:900;color:#0E0B15;background:#8CFF4A;border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;animation:mpulse 1.8s ease-in-out infinite}
+  @keyframes mpulse{50%{box-shadow:4px 4px 0 #000,0 0 26px #8CFF4AAA}}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mitem{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px 12px;border:2px solid var(--line,#2d3340);border-radius:16px;background:#120E19;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+  .mitem:hover{transform:translateY(-3px) rotate(-.5deg);border-color:#8CFF4A}
+  .mitem img{width:100%;aspect-ratio:480/528;object-fit:contain}
+  .mitem b{font-size:13px;text-align:center;line-height:1.2} .mitem span{font-size:13px;font-weight:800;color:#FFD23F}
+  .mtag{position:absolute;top:8px;left:8px;font-style:normal;font-size:11px;font-weight:900;background:#FF3B5C;color:#fff;border:2px solid #000;border-radius:8px;padding:2px 7px;transform:rotate(-6deg);z-index:1}
+  @media (min-width:700px){.mgrid{grid-template-columns:repeat(4,1fr)}}
   .sitem.pz{cursor:pointer;transition:transform .15s} .sitem.pz:hover{transform:translateY(-2px);border-color:#FFD23F}
   .sitem .pzmore{font-size:11px;color:#A79FB8;font-weight:700;margin:0}
   .pzview{position:fixed;inset:0;z-index:9999;background:rgba(8,6,14,.82);display:flex;align-items:center;justify-content:center;padding:14px;animation:pzfade .15s}
@@ -1120,7 +1135,7 @@
     <div class="box tall">
       <button class="x" id="storeX" aria-label="Close">✕</button>
       <h2>🍌 Ape Nation store</h2>
-      <div class="stabs" id="storeTabs"><button data-t="gear" class="on">🧢 Gear</button><button data-t="super" id="superTab" style="display:none">💎 Superstore</button><button data-t="bananas">🍌 Bananas</button><a class="merchtab" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener">👕 Merch ↗</a></div>
+      <div class="stabs" id="storeTabs"><button data-t="gear" class="on">🧢 Gear</button><button data-t="super" id="superTab" style="display:none">💎 Superstore</button><button data-t="bananas">🍌 Bananas</button><button data-t="merch" class="merchtab">👕 Merch</button></div>
       <div id="storeEvent"></div>
       <div id="storeBody"><div class="muted">Loading…</div></div>
     </div>
@@ -4306,13 +4321,14 @@
     const strip = `<div class="apestrip">${APE_STYLES.map(([k]) => `<img src="/apes/${k}.webp" alt="">`).join('')}</div>`;
     $('apeBox').innerHTML = myApe
       ? `<div class="apehero">${apeHtml(myApe, 84)}<div><b style="font-size:20px">${esc(myApe.name)}</b><div class="mnote" style="margin:2px 0 8px">Your ape. It shows on the leaderboard, in the Trollbox and on your share cards.</div>
-          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button> <a class="mini merchlink" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener">👕 Merch</a></div></div>`
+          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button> <button class="mini" id="merchOpen">👕 Merch</button></div></div>`
       : `<div class="mnote" style="margin:0">Pick an ape, give it a name, a colour and an emoji. Every trader gets their own.</div>${strip}
          <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>
          <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store</button>
-         <a class="big plain merchlink" href="https://simple-perps-shop.fourthwall.com" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:14px">👕 Merch shop: tees and hoodies</a>`;
+         <button class="big plain" id="merchOpen" style="width:100%;margin-top:8px">👕 Ape Nation merch: tees and hoodies</button>`;
     $('apeEdit').onclick = openApeMaker;
-    $('storeOpen').onclick = openStore;
+    $('storeOpen').onclick = () => openStore();
+    $('merchOpen').onclick = () => openStore('merch');
   }
   function drawApeMaker() {
     const d = apeDraft, rares = [['gold', 'Golden Ape'], ['diamond', 'Diamond Ape'], ['laser', 'Laser Ape']];
@@ -4373,9 +4389,11 @@
     if (myApe) setMyApe({ ...myApe, gear: j.gear, effect: j.gear.effect });
     window.spMyApe = { ...(myApe || {}), effect: j.gear.effect };
   }
-  async function openStore() {
-    if (!user) return toast('Connect your wallet first');
+  async function openStore(tab) {
+    if (tab) storeTab = tab;
+    if (!user) { storeTab = 'merch'; $('storeModal').classList.add('show'); return drawStore(); }
     $('storeModal').classList.add('show');
+    if (storeTab === 'merch') drawStore();
     $('storeBody').innerHTML = '<div class="muted">Loading…</div>';
     try { await ensureSession(); useShop(await sapi('me')); drawStore(); }
     catch (e) { $('storeBody').innerHTML = `<div class="muted">${esc(authErr(e))}</div>`; }
@@ -4394,8 +4412,23 @@
     if (!owned) return `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Buy</button>`;
     return on ? `<button class="on" data-unequip="${it.slot}">Wearing ✓</button>` : `<button class="own" data-equip="${it.id}" data-slot="${it.slot}">Wear</button>`;
   }
+  const MERCH_URL = 'https://simple-perps-shop.fourthwall.com';
+  const MERCH = [
+    ['djape', 'Drop the Beat Tee', 29.99, 'new'], ['hercall', 'Her Chart. Her Call. Tee', 29.99, 'new'],
+    ['diamondhands', 'Diamond Hands Tee', 29.99], ['tendies', 'Tendies or Bust Tee', 29.99],
+    ['setastop', 'Set a Stop, Ape Tee', 29.99], ['playerone', 'Player 1 Ready Tee', 29.99],
+    ['apenation', 'Ape Nation Crew Tee', 29.99], ['hoodie', 'Mr Ape Hoodie', 49.99]];
+  function drawMerch() {
+    $('storeEvent').innerHTML = '';
+    $('storeBody').innerHTML = `<div class="mhero"><img src="/merch/hero.webp" alt=""><div class="mhtxt"><b>APE NATION<br>MERCH</b><span>Tees and hoodies for the crew. Printed to order, shipped worldwide.</span></div></div>
+      <a class="big blue mshop" href="${MERCH_URL}" target="_blank" rel="noopener">🛍️ Shop the drop</a>
+      <div class="mgrid">${MERCH.map(([k, n, p, tag]) => `<a class="mitem" href="${MERCH_URL}" target="_blank" rel="noopener">${tag ? '<i class="mtag">NEW</i>' : ''}<img src="/merch/${k}.webp" alt="" loading="lazy"><b>${esc(n)}</b><span>$${p.toFixed(2)} USD</span></a>`).join('')}</div>
+      <div class="mnote" style="margin:10px 0 0;text-align:center">Merch is sold through our Fourthwall shop and paid in regular money. It isn't part of Bananas.</div>`;
+  }
   function drawStore() {
     const S = SHOP;
+    document.querySelectorAll('#storeTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === storeTab));
+    if (storeTab === 'merch' || !S) { $('superTab').style.display = S && S.superstore ? '' : 'none'; return drawMerch(); }
     $('superTab').style.display = S.superstore ? '' : 'none';
     document.querySelectorAll('#storeTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === storeTab));
     $('storeEvent').innerHTML = S.event ? `<div class="evbanner">${evText(S.event)}</div>` : '';
@@ -4444,7 +4477,7 @@
     catch (e) { toast(e.message); }
   }
   $('storeX').onclick = () => $('storeModal').classList.remove('show');
-  $('storeTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || !SHOP) return; storeTab = b.dataset.t; drawStore(); };
+  $('storeTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!SHOP && b.dataset.t !== 'merch') return toast('Connect your wallet first'); storeTab = b.dataset.t; drawStore(); };
   function openPrize(id) {
     const it = (SHOP.superstore || []).find(x => x.id === id); if (!it) return;
     document.querySelector('.pzview')?.remove();
