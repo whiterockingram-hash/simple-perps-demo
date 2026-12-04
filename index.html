@@ -2183,12 +2183,17 @@
       try {
         await loadFeeTier();
         feeOn = Number(await post({ type:'maxBuilderFee', user, builder: BUILDER })) >= feeF;
-        if (!feeOn) {
+        const askKey = `feeAsk:${NET}:${user}:${BUILDER}`;
+        const askedAt = Number(localStorage.getItem(askKey)) || 0;
+        if (!feeOn && Date.now() - askedAt > 12 * 3600e3) { // ask at most twice a day, and never let it block trading
+          localStorage.setItem(askKey, String(Date.now()));
           toast(`Approve the app fee in your wallet (up to ${FEE_MAX_TEXT}; less for big traders)`);
-          await userClient.approveBuilderFee({ builder: BUILDER, maxFeeRate: FEE_MAX_TEXT });
-          feeOn = true;
+          await Promise.race([
+            userClient.approveBuilderFee({ builder: BUILDER, maxFeeRate: FEE_MAX_TEXT }),
+            new Promise((_, no) => setTimeout(() => no(new Error('fee approval timed out')), 30000))]);
+          feeOn = true; localStorage.removeItem(askKey);
         }
-      } catch (e) { feeOn = false; console.log('App fee not active:', e.message); }
+      } catch (e) { feeOn = false; console.log('App fee not active:', e.message); diag('fee-skip', { err: String(e && e.message || e).slice(0, 160) }); }
       trader = new hl.ExchangeClient({ wallet: privateKeyToAccount(key), transport });
       window.spClaimRef && spClaimRef(privateKeyToAccount(key)).catch(() => {});
       // One balance for crypto and stocks: lets stock markets use the same funds (asked once per wallet)
@@ -2201,6 +2206,7 @@
     })().catch(e => {
       if (/deposit/i.test(e.message || '')) { drawDepositPrompts(); toast('Deposit USDC first, then you can trade'); }
       else toast(e.code === 4001 ? 'Cancelled in MetaMask' : 'Could not set up trading: ' + (e.message || e));
+      diag('setup-failed', { err: String(e && e.message || e).slice(0, 160), code: e && e.code });
       return false;
     }).finally(() => { settingUp = null; });
     return settingUp;
