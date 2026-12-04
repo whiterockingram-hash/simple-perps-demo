@@ -160,6 +160,12 @@
   .tcard .spots{font-size:12px;color:#99a;display:flex;justify-content:space-between;align-items:center}
   .tcard .spots i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:0 8px;overflow:hidden;font-style:normal}
   .tcard .spots i u{display:block;height:100%;background:var(--tendie,#f5b13d);text-decoration:none}
+  #boardList .trow{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-top:10px}
+  #boardList .trow .who{align-items:flex-start;font-size:13px}
+  #boardList .trow .who > span{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  #boardList .trow .who .nick{font-size:18px;font-weight:800}
+  #boardList .trow .who .apeav{margin:6px 6px 6px 0}
+  #boardList .trow .what .roe{font-size:26px}
   .tcard .bigcopy{width:100%;padding:12px;border-radius:12px;font-size:16px;font-weight:800}
   .trow{border-top:1px solid rgba(255,255,255,.06);padding:12px 0}
   .trow:first-child{border-top:none}
@@ -2810,7 +2816,7 @@
       const lvls = [`Entry ${pxMoney(t.entryPx)}`, t.markPx ? `Now ${pxMoney(t.markPx)}` : '', t.sl ? `Stop ${pxMoney(t.sl)}` : '', t.tp ? `Sell at ${pxMoney(t.tp)}` : ''].filter(Boolean).join(' · ');
       const rx = RX.map(([k, e]) => `<button data-rx="${k}" data-t="${i}" class="${(t.mine || []).includes(k) ? 'on' : ''}">${e}${t.reactions?.[k] ? `<b>${t.reactions[k]}</b>` : ''}</button>`).join('');
       return `<div class="trow">
-        <div class="who"><span><span class="rank">#${i + 1}</span>${apeHtml(APES[t.leaderId], 28)}<b class="nick${nmClass(APES[t.leaderId])}" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${badgeHtml(APES[t.leaderId])}${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
+        <div class="who"><span><span class="rank">#${i + 1}</span>${apeHtml(APES[t.leaderId] || { style: 'degen' }, 56)}<b class="nick${nmClass(APES[t.leaderId])}" data-prof="${t.leaderId}">${esc(t.nickname)}</b>${badgeHtml(APES[t.leaderId])}${flairHtml(t.traderFlairs)}${t.followers ? ` · ${t.followers} following` : ''}</span>${followBtn}</div>
         <div class="what"><span class="m">${esc(label(t.coin))}<span class="sidepill ${t.side}">${t.side === 'long' ? 'LONG' : 'SHORT'} ${Math.round(t.lev)}x</span>${flairHtml(t.flairs)}</span>
           <span class="roe ${t.roe >= 0 ? 'pos' : 'neg'}">${pctTxt(t.roe)}</span></div>
         <div class="lv"><span>${lvls}</span>${t.leaderId === myId ? '' : `<button class="mini blue" data-copy="${i}">Copy</button>`}</div>
