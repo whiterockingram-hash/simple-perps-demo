@@ -32,6 +32,14 @@ const GEAR = [
   { id: 'bling-rocket', slot: 'bling', name: 'Rocket chain', price: 4500, img: '/store/blingrocket.webp' },
   { id: 'bling-cuban', slot: 'bling', name: 'Iced Cuban', price: 7500, img: '/store/blingcuban.webp' },
   { id: 'bling-medallion', slot: 'bling', name: 'Ape medallion', price: 12000, img: '/store/blingmedallion.webp' },
+  { id: 'bling-banana', slot: 'bling', name: 'Iced Banana chain', price: 6000, img: '/store/blingbanana.webp' },
+  { id: 'bling-bull', slot: 'bling', name: 'Triple rope + bull', price: 9000, img: '/store/blingbull.webp' },
+  { id: 'bling-chart', slot: 'bling', name: 'Green candle chain', price: 15000, img: '/store/blingchart.webp' },
+  { id: 'hat-snapback', slot: 'hat', name: 'Banana snapback', price: 2000, img: '/store/hatsnapback.webp' },
+  { id: 'hat-halo', slot: 'hat', name: 'Golden halo', price: 3500, img: '/store/hathalo.webp' },
+  { id: 'hat-cowboy', slot: 'hat', name: 'Gold cowboy hat', price: 5000, img: '/store/hatcowboy.webp' },
+  { id: 'hat-crown', slot: 'hat', name: 'Royal crown', price: 8000, img: '/store/hatcrown.webp' },
+  { id: 'hat-icecrown', slot: 'hat', name: 'Iced-out crown', price: 20000, img: '/store/haticecrown.webp' },
   { id: 'ape-gold', slot: 'ape', name: 'Golden Ape', price: 10000, img: '/apes/gold.webp' },
   { id: 'ape-diamond', slot: 'ape', name: 'Diamond Ape', price: 25000, img: '/apes/diamond.webp' },
   { id: 'ape-laser', slot: 'ape', name: 'Laser Ape', price: 50000, img: '/apes/laser.webp' },
@@ -92,6 +100,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       CREATE TABLE IF NOT EXISTS store_owned (wallet TEXT NOT NULL, item TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (wallet, item));
       CREATE TABLE IF NOT EXISTS store_gear (wallet TEXT PRIMARY KEY, frame TEXT, name TEXT, badge TEXT, effect TEXT);
       ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS bling TEXT;
+      ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS hat TEXT;
       CREATE TABLE IF NOT EXISTS points_events (id SERIAL PRIMARY KEY, name TEXT NOT NULL, mult REAL NOT NULL, starts_at BIGINT NOT NULL, ends_at BIGINT NOT NULL);
       CREATE TABLE IF NOT EXISTS ref_cashouts (id SERIAL PRIMARY KEY, wallet TEXT NOT NULL, usd NUMERIC NOT NULL, kind TEXT NOT NULL,
         bananas BIGINT, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -137,7 +146,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       q(`SELECT item FROM store_owned WHERE wallet = $1`, [wallet]), q(`SELECT * FROM store_gear WHERE wallet = $1`, [wallet]),
       events(), balanceOf(wallet), refAvailable(wallet).catch(() => ({ earned: 0, available: 0 }))]);
     const g = gear[0] || {};
-    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null, bling: g.bling || null },
+    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null, bling: g.bling || null, hat: g.hat || null },
       event: liveEvent(evs), upcoming: evs.filter(e => Number(e.starts_at) > Date.now()), referral: ref, admin: isAdmin(wallet), ...catalog(wallet) }];
   }
 
@@ -154,12 +163,12 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
         ON CONFLICT (ref) DO NOTHING RETURNING id`, [wallet, item.price, `buy:${wallet}:${item.id}`]);
     if (!spent) return [400, `You need ${item.price.toLocaleString('en-US')} 🍌 for that`];
     await q(`INSERT INTO store_owned (wallet, item) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [wallet, item.id]);
-    if (['frame', 'name', 'badge', 'effect', 'bling'].includes(item.slot)) await equip(wallet, item.slot, item.id);
+    if (['frame', 'name', 'badge', 'effect', 'bling', 'hat'].includes(item.slot)) await equip(wallet, item.slot, item.id);
     return me(wallet);
   }
 
   async function equip(wallet, slot, id) {
-    if (!['frame', 'name', 'badge', 'effect', 'bling'].includes(slot)) return [400, 'Bad slot'];
+    if (!['frame', 'name', 'badge', 'effect', 'bling', 'hat'].includes(slot)) return [400, 'Bad slot'];
     if (id) {
       const item = ITEMS.get(String(id));
       if (!item || item.slot !== slot) return [400, 'Bad item'];
