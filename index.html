@@ -168,6 +168,10 @@
   #boardList .trow .what .roe{font-size:26px}
   .trailrow{align-items:center;gap:8px} .trailrow b{flex:1;text-align:right} .trailrow .mini{padding:6px 12px}
   .trailchips{display:flex;gap:8px;margin:6px 0 12px} .trailchips button{flex:1;padding:12px 0;font:inherit;font-weight:900;font-size:16px;border-radius:12px;border:2px solid #000;background:var(--raise,#241d30);color:inherit;cursor:pointer} .trailchips button.on{background:#8CFF4A;color:#0E0B15}
+  .holdbtn{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  .holdbtn span{position:relative}
+  .holdfill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#FF3B5C,#FF7A59);opacity:.85}
+  .holdbtn.holding .holdfill{width:100%;transition:width .9s linear}
   .tcard .bigcopy{width:100%;padding:12px;border-radius:12px;font-size:16px;font-weight:800}
   .trow{border-top:1px solid rgba(255,255,255,.06);padding:12px 0}
   .trow:first-child{border-top:none}
@@ -903,7 +907,7 @@
       <button data-m="stops"><span>🎯</span>Edit stops</button>
       <button data-m="margin" id="mgMarginBtn"><span>💰</span>Margin</button>
     </div>
-    <button class="big plain" id="closeBtn">Close position</button>
+    <button class="big plain holdbtn" id="closeBtn"><i class="holdfill"></i><span>Hold to close position</span></button>
     <button class="big plain" id="sharePosBtn" style="display:none">📸 Share this trade</button>
     <button class="big plain" id="shareAcctBtn">🦍 Share my account</button>
     <button class="big plain" id="histBtn">📜 Trade history</button>
@@ -2707,7 +2711,22 @@
   };
 
   // Closing always works, even for blocked locations, so nobody is stuck in a trade
-  $('closeBtn').onclick = async () => {
+  // Hold-to-close: a stray tap or bump does nothing; press and hold for 0.9 s to close
+  (() => {
+    const btn = $('closeBtn'), HOLD = 900; let t = 0;
+    const cancel = () => { clearTimeout(t); t = 0; btn.classList.remove('holding'); };
+    btn.addEventListener('pointerdown', e => {
+      if (btn.disabled || e.button > 0) return;
+      cancel(); btn.classList.add('holding');
+      try { navigator.vibrate && navigator.vibrate(10); } catch {}
+      t = setTimeout(() => { t = 0; btn.classList.remove('holding'); try { navigator.vibrate && navigator.vibrate(40); } catch {} closeNow(); }, HOLD);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => { if (t) { cancel(); toast('Hold the button to close'); } }));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toast('Hold the button to close'); } });
+  })();
+  window.spCloseNow = () => closeNow(); // for tests
+  async function closeNow() {
     const btn = $('closeBtn'); if (btn.disabled) return;
     btn.disabled = true; toast('Closing ' + M().name + '…');
     let step = 'ready';
