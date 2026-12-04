@@ -700,6 +700,8 @@
   details.rules summary{cursor:pointer;font-weight:700}
   .apeav{--c:#8CFF4A;--s:34px;position:relative;display:inline-block;width:var(--s);height:var(--s);border-radius:50%;border:3px solid var(--c);background:#1A1524;flex:0 0 auto;vertical-align:middle;margin-right:8px;box-shadow:2px 2px 0 #000}
   .apeav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .apeav img.bling{position:absolute;left:50%;bottom:-14%;width:58%;height:auto;max-height:62%;transform:translateX(-50%);border-radius:0;object-fit:contain;filter:drop-shadow(1px 2px 0 #000) drop-shadow(0 0 4px #FFD23F88);animation:blingshine 2.6s ease-in-out infinite;pointer-events:none}
+  @keyframes blingshine{50%{filter:drop-shadow(1px 2px 0 #000) drop-shadow(0 0 9px #FFD23F)}}
   .apeav i{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:calc(var(--s) * .45);line-height:1;filter:drop-shadow(1px 1px 0 #000)}
   .apegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
   .apegrid button{padding:0;border:3px solid transparent;border-radius:16px;background:#1A1524;cursor:pointer;overflow:hidden;aspect-ratio:1}
@@ -4302,8 +4304,10 @@
   function apeHtml(a, size = 34) {
     if (!a || !a.style) return '';
     const fr = a.gear && a.gear.frame ? ' fr-' + a.gear.frame.replace(/[^a-z-]/g, '') : '';
-    return `<span class="apeav${fr}" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy"><i>${esc(a.emoji || '')}</i></span>`;
+    const bl = a.gear && BLING[a.gear.bling] ? `<img class="bling" src="${BLING[a.gear.bling]}" alt="">` : '';
+    return `<span class="apeav${fr}${bl ? ' hasbling' : ''}" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy">${bl}<i>${esc(a.emoji || '')}</i></span>`;
   }
+  const BLING = { 'bling-clock': '/store/blingclock.webp', 'bling-rocket': '/store/blingrocket.webp', 'bling-cuban': '/store/blingcuban.webp', 'bling-medallion': '/store/blingmedallion.webp' };
   // a name in its store colour, plus the badge they wear
   const BADGES = { 'badge-diamond': '💎', 'badge-banana': '🍌', 'badge-rocket': '🚀', 'badge-crown': '👑' };
   const nmClass = a => a && a.gear && a.gear.name ? ' nm-' + a.gear.name.replace(/[^a-z-]/g, '') : '';
@@ -4401,6 +4405,7 @@
     if (it.slot === 'frame') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '🚀' }), gear: { frame: it.id } }, 52);
     if (it.slot === 'name') return `<b class="nm-${it.id}" style="font-size:18px">${esc((myApe && myApe.name) || 'Your name')}</b>`;
     if (it.slot === 'ape') return `<img class="big" src="${it.img}" alt="">`;
+    if (it.slot === 'bling') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '' }), gear: { ...((myApe && myApe.gear) || {}), bling: it.id } }, 64);
     return it.emoji || '';
   }
   function itemButton(it) {
@@ -4432,7 +4437,7 @@
     $('storeEvent').innerHTML = S.event ? `<div class="evbanner">${evText(S.event)}</div>` : '';
     const head = `<div class="mnote" style="margin:0">Your Bananas</div><div class="bal">${bn(S.bananas)}</div>`;
     if (storeTab === 'gear') {
-      const groups = [['frame', '🖼️ Frames'], ['name', '✨ Name colours'], ['badge', '🏅 Badges'], ['effect', '🎆 Trade effects'], ['ape', '🦍 Rare apes']];
+      const groups = [['frame', '🖼️ Frames'], ['name', '✨ Name colours'], ['badge', '🏅 Badges'], ['bling', '⛓️ Bling'], ['effect', '🎆 Trade effects'], ['ape', '🦍 Rare apes']];
       $('storeBody').innerHTML = head + groups.map(([slot, title]) => `<div class="shead">${title}</div><div class="sgrid">` +
         S.gearItems.filter(i => i.slot === slot).map(it => `<div class="sitem"><div class="sprev">${itemPreview(it)}</div><b>${esc(it.name)}</b><span class="price">${bn(it.price)}</span>${itemButton(it)}</div>`).join('') + '</div>').join('');
     } else if (storeTab === 'super') {
@@ -4441,7 +4446,7 @@
         S.superstore.map(it => `<div class="sitem pz" data-prize="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)}: see details"><img class="big" src="${it.img}" alt=""><b>${esc(it.name)}</b><span class="pzmore">Tap for details</span><span class="price">${bn(it.price)}</span><span class="mnote" style="margin:0">≈ $${Number(it.value).toLocaleString('en-US')}</span>${itemButton(it)}</div>`).join('') + '</div>';
     } else {
       const r = S.referral || { available: 0, earned: 0 };
-      $('storeBody').innerHTML = head + `
+      $('storeBody').innerHTML = `<div class="mhero"><img src="/store/bananabeach.webp" alt=""><div class="mhtxt"><b>BANANA<br>SEASON</b><span>Trade, refer friends and stack Bananas for the Gear store.</span></div></div>` + head + `
         <div class="shead">How you earn 🍌</div>
         <div class="mnote" style="margin:4px 0 12px">${Math.round(S.rates.earnShare * 100)}% of the app fees you pay comes back as Bananas (1 🍌 = 1¢ of store value). During Double Banana events you earn even more. Bananas are for the stores only and can't be cashed out.</div>
         <div class="shead">Referral earnings</div>

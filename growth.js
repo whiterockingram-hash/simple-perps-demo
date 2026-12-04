@@ -187,9 +187,9 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
 
   // ---- Ape Nation: build your ape ----
   const apeOut = r => r && { style: r.style, color: r.color, emoji: r.emoji, name: r.name,
-    ...(r.g_frame || r.g_name || r.g_badge ? { gear: { frame: r.g_frame || null, name: r.g_name || null, badge: r.g_badge || null } } : {}) };
+    ...(r.g_frame || r.g_name || r.g_badge || r.g_bling ? { gear: { frame: r.g_frame || null, name: r.g_name || null, badge: r.g_badge || null, bling: r.g_bling || null } } : {}) };
   async function getApe(wallet) {
-    const [r] = await q(`SELECT a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge FROM apes a LEFT JOIN store_gear g ON g.wallet = a.wallet WHERE a.wallet = $1`, [wallet]);
+    const [r] = await q(`SELECT a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge, g.bling AS g_bling FROM apes a LEFT JOIN store_gear g ON g.wallet = a.wallet WHERE a.wallet = $1`, [wallet]);
     return [200, { ape: apeOut(r) || null, canMr: adminSet.has(wallet) }];
   }
   async function saveApe(wallet, b) {
@@ -217,7 +217,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   const apesCache = { at: 0, v: null };
   async function allApes() {
     if (apesCache.v && Date.now() - apesCache.at < 30e3) return [200, apesCache.v];
-    const rows = await q(`SELECT l.id, a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge FROM apes a JOIN leaders l ON l.wallet = a.wallet LEFT JOIN store_gear g ON g.wallet = a.wallet`);
+    const rows = await q(`SELECT l.id, a.*, g.frame AS g_frame, g.name AS g_name, g.badge AS g_badge, g.bling AS g_bling FROM apes a JOIN leaders l ON l.wallet = a.wallet LEFT JOIN store_gear g ON g.wallet = a.wallet`);
     const v = { leaders: Object.fromEntries(rows.map(r => [r.id, apeOut(r)])) };
     apesCache.at = Date.now(); apesCache.v = v;
     return [200, v];

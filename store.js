@@ -28,6 +28,10 @@ const GEAR = [
   { id: 'fx-banana', slot: 'effect', name: 'Banana rain', price: 1200, emoji: '🍌' },
   { id: 'fx-money', slot: 'effect', name: 'Money rain', price: 2000, emoji: '💵' },
   { id: 'fx-gold', slot: 'effect', name: 'Gold fireworks', price: 4000, emoji: '✨' },
+  { id: 'bling-clock', slot: 'bling', name: 'Big Clock chain', price: 3000, img: '/store/blingclock.webp' },
+  { id: 'bling-rocket', slot: 'bling', name: 'Rocket chain', price: 4500, img: '/store/blingrocket.webp' },
+  { id: 'bling-cuban', slot: 'bling', name: 'Iced Cuban', price: 7500, img: '/store/blingcuban.webp' },
+  { id: 'bling-medallion', slot: 'bling', name: 'Ape medallion', price: 12000, img: '/store/blingmedallion.webp' },
   { id: 'ape-gold', slot: 'ape', name: 'Golden Ape', price: 10000, img: '/apes/gold.webp' },
   { id: 'ape-diamond', slot: 'ape', name: 'Diamond Ape', price: 25000, img: '/apes/diamond.webp' },
   { id: 'ape-laser', slot: 'ape', name: 'Laser Ape', price: 50000, img: '/apes/laser.webp' },
@@ -87,6 +91,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       CREATE TABLE IF NOT EXISTS banana_sync (wallet TEXT PRIMARY KEY, last_time BIGINT NOT NULL);
       CREATE TABLE IF NOT EXISTS store_owned (wallet TEXT NOT NULL, item TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (wallet, item));
       CREATE TABLE IF NOT EXISTS store_gear (wallet TEXT PRIMARY KEY, frame TEXT, name TEXT, badge TEXT, effect TEXT);
+      ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS bling TEXT;
       CREATE TABLE IF NOT EXISTS points_events (id SERIAL PRIMARY KEY, name TEXT NOT NULL, mult REAL NOT NULL, starts_at BIGINT NOT NULL, ends_at BIGINT NOT NULL);
       CREATE TABLE IF NOT EXISTS ref_cashouts (id SERIAL PRIMARY KEY, wallet TEXT NOT NULL, usd NUMERIC NOT NULL, kind TEXT NOT NULL,
         bananas BIGINT, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -132,7 +137,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       q(`SELECT item FROM store_owned WHERE wallet = $1`, [wallet]), q(`SELECT * FROM store_gear WHERE wallet = $1`, [wallet]),
       events(), balanceOf(wallet), refAvailable(wallet).catch(() => ({ earned: 0, available: 0 }))]);
     const g = gear[0] || {};
-    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null },
+    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null, bling: g.bling || null },
       event: liveEvent(evs), upcoming: evs.filter(e => Number(e.starts_at) > Date.now()), referral: ref, admin: isAdmin(wallet), ...catalog(wallet) }];
   }
 
@@ -149,12 +154,12 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
         ON CONFLICT (ref) DO NOTHING RETURNING id`, [wallet, item.price, `buy:${wallet}:${item.id}`]);
     if (!spent) return [400, `You need ${item.price.toLocaleString('en-US')} 🍌 for that`];
     await q(`INSERT INTO store_owned (wallet, item) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [wallet, item.id]);
-    if (['frame', 'name', 'badge', 'effect'].includes(item.slot)) await equip(wallet, item.slot, item.id);
+    if (['frame', 'name', 'badge', 'effect', 'bling'].includes(item.slot)) await equip(wallet, item.slot, item.id);
     return me(wallet);
   }
 
   async function equip(wallet, slot, id) {
-    if (!['frame', 'name', 'badge', 'effect'].includes(slot)) return [400, 'Bad slot'];
+    if (!['frame', 'name', 'badge', 'effect', 'bling'].includes(slot)) return [400, 'Bad slot'];
     if (id) {
       const item = ITEMS.get(String(id));
       if (!item || item.slot !== slot) return [400, 'Bad item'];
