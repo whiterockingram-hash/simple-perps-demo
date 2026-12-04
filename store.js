@@ -40,6 +40,11 @@ const GEAR = [
   { id: 'hat-cowboy', slot: 'hat', name: 'Gold cowboy hat', price: 5000, img: '/store/hatcowboy.webp' },
   { id: 'hat-crown', slot: 'hat', name: 'Royal crown', price: 8000, img: '/store/hatcrown.webp' },
   { id: 'hat-icecrown', slot: 'hat', name: 'Iced-out crown', price: 20000, img: '/store/haticecrown.webp' },
+  { id: 'stash-bananas', slot: 'stash', name: 'Banana pile', price: 1500, img: '/store/stashbananas.webp' },
+  { id: 'stash-cash', slot: 'stash', name: 'Cash stacks', price: 5000, img: '/store/stashcash.webp' },
+  { id: 'stash-diamonds', slot: 'stash', name: 'Diamond pile', price: 8000, img: '/store/stashdiamonds.webp' },
+  { id: 'stash-gold', slot: 'stash', name: 'Gold bricks', price: 12000, img: '/store/stashgold.webp' },
+  { id: 'stash-chest', slot: 'stash', name: 'Treasure chest', price: 18000, img: '/store/stashchest.webp' },
   { id: 'ape-gold', slot: 'ape', name: 'Golden Ape', price: 10000, img: '/apes/gold.webp' },
   { id: 'ape-diamond', slot: 'ape', name: 'Diamond Ape', price: 25000, img: '/apes/diamond.webp' },
   { id: 'ape-laser', slot: 'ape', name: 'Laser Ape', price: 50000, img: '/apes/laser.webp' },
@@ -102,6 +107,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       CREATE TABLE IF NOT EXISTS store_gear (wallet TEXT PRIMARY KEY, frame TEXT, name TEXT, badge TEXT, effect TEXT);
       ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS bling TEXT;
       ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS hat TEXT;
+      ALTER TABLE store_gear ADD COLUMN IF NOT EXISTS stash TEXT;
       CREATE TABLE IF NOT EXISTS points_events (id SERIAL PRIMARY KEY, name TEXT NOT NULL, mult REAL NOT NULL, starts_at BIGINT NOT NULL, ends_at BIGINT NOT NULL);
       CREATE TABLE IF NOT EXISTS ref_cashouts (id SERIAL PRIMARY KEY, wallet TEXT NOT NULL, usd NUMERIC NOT NULL, kind TEXT NOT NULL,
         bananas BIGINT, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -147,7 +153,7 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       q(`SELECT item FROM store_owned WHERE wallet = $1`, [wallet]), q(`SELECT * FROM store_gear WHERE wallet = $1`, [wallet]),
       events(), balanceOf(wallet), refAvailable(wallet).catch(() => ({ earned: 0, available: 0 }))]);
     const g = gear[0] || {};
-    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null, bling: g.bling || null, hat: g.hat || null },
+    return [200, { bananas: bal, owned: owned.map(o => o.item), gear: { frame: g.frame || null, name: g.name || null, badge: g.badge || null, effect: g.effect || null, bling: g.bling || null, hat: g.hat || null, stash: g.stash || null },
       event: liveEvent(evs), upcoming: evs.filter(e => Number(e.starts_at) > Date.now()), referral: ref, admin: isAdmin(wallet), ...catalog(wallet) }];
   }
 
@@ -164,12 +170,12 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
         ON CONFLICT (ref) DO NOTHING RETURNING id`, [wallet, item.price, `buy:${wallet}:${item.id}`]);
     if (!spent) return [400, `You need ${item.price.toLocaleString('en-US')} 🍌 for that`];
     await q(`INSERT INTO store_owned (wallet, item) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [wallet, item.id]);
-    if (['frame', 'name', 'badge', 'effect', 'bling', 'hat'].includes(item.slot)) await equip(wallet, item.slot, item.id);
+    if (['frame', 'name', 'badge', 'effect', 'bling', 'hat', 'stash'].includes(item.slot)) await equip(wallet, item.slot, item.id);
     return me(wallet);
   }
 
   async function equip(wallet, slot, id) {
-    if (!['frame', 'name', 'badge', 'effect', 'bling', 'hat'].includes(slot)) return [400, 'Bad slot'];
+    if (!['frame', 'name', 'badge', 'effect', 'bling', 'hat', 'stash'].includes(slot)) return [400, 'Bad slot'];
     if (id) {
       const item = ITEMS.get(String(id));
       if (!item || item.slot !== slot) return [400, 'Bad item'];
@@ -177,9 +183,9 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       if (!have) return [400, 'Buy it first'];
     }
     let val = id || null;
-    if (slot === 'bling' && id) { // chains stack: up to 3 at once; tapping one you wear takes it off
-      const [g] = await q(`SELECT bling FROM store_gear WHERE wallet = $1`, [wallet]);
-      let list = String((g && g.bling) || '').split(',').filter(x => ITEMS.has(x));
+    if ((slot === 'bling' || slot === 'stash') && id) { // chains stack: up to 3 at once; tapping one you wear takes it off
+      const [g] = await q(`SELECT ${slot} AS v FROM store_gear WHERE wallet = $1`, [wallet]);
+      let list = String((g && g.v) || '').split(',').filter(x => ITEMS.has(x));
       list = list.includes(id) ? list.filter(x => x !== id) : [...list, id].slice(-MAX_CHAINS);
       val = list.join(',') || null;
     }
