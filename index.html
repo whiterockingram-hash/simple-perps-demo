@@ -701,6 +701,7 @@
   .apeav{--c:#8CFF4A;--s:34px;position:relative;display:inline-block;width:var(--s);height:var(--s);border-radius:50%;border:3px solid var(--c);background:#1A1524;flex:0 0 auto;vertical-align:middle;margin-right:8px;box-shadow:2px 2px 0 #000}
   .apeav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
   .apeav img.bling{position:absolute;left:50%;bottom:-14%;width:58%;height:auto;max-height:62%;transform:translateX(-50%);border-radius:0;object-fit:contain;filter:drop-shadow(1px 2px 0 #000) drop-shadow(0 0 4px #FFD23F88);animation:blingshine 2.6s ease-in-out infinite;pointer-events:none}
+  .apeav img.bling.b1{bottom:-24%;width:72%;z-index:1} .apeav img.bling.b2{bottom:-6%;width:46%;z-index:2}
   .apeav img.hat{position:absolute;left:50%;top:-26%;width:74%;height:auto;max-height:52%;transform:translateX(-50%) rotate(-6deg);border-radius:0;object-fit:contain;filter:drop-shadow(1px 2px 0 #000);pointer-events:none;z-index:1}
   .apeav img.hat[src*=halo]{top:-30%;width:70%;transform:translateX(-50%);animation:blingshine 2.6s ease-in-out infinite}
   @keyframes blingshine{50%{filter:drop-shadow(1px 2px 0 #000) drop-shadow(0 0 9px #FFD23F)}}
@@ -4306,7 +4307,7 @@
   function apeHtml(a, size = 34) {
     if (!a || !a.style) return '';
     const fr = a.gear && a.gear.frame ? ' fr-' + a.gear.frame.replace(/[^a-z-]/g, '') : '';
-    const bl = a.gear && BLING[a.gear.bling] ? `<img class="bling" src="${BLING[a.gear.bling]}" alt="">` : '';
+    const bl = a.gear && a.gear.bling ? String(a.gear.bling).split(',').filter(k => BLING[k]).slice(0, 3).map((k, i) => `<img class="bling b${i}" src="${BLING[k]}" alt="">`).join('') : '';
     const ht = a.gear && HATS[a.gear.hat] ? `<img class="hat" src="${HATS[a.gear.hat]}" alt="">` : '';
     return `<span class="apeav${fr}${bl ? ' hasbling' : ''}" style="--c:${esc(a.color || '#8CFF4A')};--s:${size}px"><img src="${apeSrc(a)}" alt="" loading="lazy">${bl}${ht}<i>${esc(a.emoji || '')}</i></span>`;
   }
@@ -4411,11 +4412,12 @@
     if (it.slot === 'name') return `<b class="nm-${it.id}" style="font-size:18px">${esc((myApe && myApe.name) || 'Your name')}</b>`;
     if (it.slot === 'ape') return `<img class="big" src="${it.img}" alt="">`;
     if (it.slot === 'hat') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '' }), gear: { ...((myApe && myApe.gear) || {}), hat: it.id } }, 64);
-    if (it.slot === 'bling') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '' }), gear: { ...((myApe && myApe.gear) || {}), bling: it.id } }, 64);
+    if (it.slot === 'bling') return apeHtml({ ...(myApe || { style: 'drip', color: '#8CFF4A', emoji: '' }), gear: { ...((myApe && myApe.gear) || {}), bling: it.id } }, 64); // preview one chain
     return it.emoji || '';
   }
   function itemButton(it) {
-    const owned = SHOP.owned.includes(it.id), on = SHOP.gear[it.slot] === it.id;
+    const owned = SHOP.owned.includes(it.id), on = it.slot === 'bling' ? String(SHOP.gear.bling || '').split(',').includes(it.id) : SHOP.gear[it.slot] === it.id;
+    if (it.slot === 'bling' && owned) return on ? `<button class="on" data-equip="${it.id}" data-slot="bling">Wearing ✓</button>` : `<button class="own" data-equip="${it.id}" data-slot="bling">${String(SHOP.gear.bling || '').split(',').filter(Boolean).length >= 3 ? 'Swap in' : 'Stack it'}</button>`;
     if (it.slot === 'ape') return owned ? `<button class="own" data-ape="${it.id.slice(4)}">Use in ape maker</button>` : `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Unlock</button>`;
     if (it.slot === 'super') return owned ? `<button class="own" disabled>Owned 🏆</button>` : `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Buy</button>`;
     if (!owned) return `<button data-buy="${it.id}" ${SHOP.bananas < it.price ? 'disabled' : ''}>Buy</button>`;
@@ -4443,7 +4445,7 @@
     $('storeEvent').innerHTML = S.event ? `<div class="evbanner">${evText(S.event)}</div>` : '';
     const head = `<div class="mnote" style="margin:0">Your Bananas</div><div class="bal">${bn(S.bananas)}</div>`;
     if (storeTab === 'gear') {
-      const groups = [['frame', '🖼️ Frames'], ['name', '✨ Name colours'], ['badge', '🏅 Badges'], ['bling', '⛓️ Bling'], ['hat', '👑 Headwear'], ['effect', '🎆 Trade effects'], ['ape', '🦍 Rare apes']];
+      const groups = [['frame', '🖼️ Frames'], ['name', '✨ Name colours'], ['badge', '🏅 Badges'], ['bling', '⛓️ Bling: stack up to 3 chains'], ['hat', '👑 Headwear'], ['effect', '🎆 Trade effects'], ['ape', '🦍 Rare apes']];
       $('storeBody').innerHTML = head + groups.map(([slot, title]) => `<div class="shead">${title}</div><div class="sgrid">` +
         S.gearItems.filter(i => i.slot === slot).map(it => `<div class="sitem"><div class="sprev">${itemPreview(it)}</div><b>${esc(it.name)}</b><span class="price">${bn(it.price)}</span>${itemButton(it)}</div>`).join('') + '</div>').join('');
     } else if (storeTab === 'super') {

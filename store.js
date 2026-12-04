@@ -70,6 +70,7 @@ const SUPER = [
     blurb: 'The legend. A seat on a private spaceflight. For the ape who has everything.',
     details: ['A seat on a commercial private spaceflight, up to the listed value', 'Training and travel included'] },
 ].map(x => ({ ...x, slot: 'super', price: x.value * BANANAS_PER_USD }));
+const MAX_CHAINS = 3;
 const ITEMS = new Map([...GEAR, ...SUPER].map(x => [x.id, x]));
 
 // Bananas earned from a list of fills, applying any double-points event live at each fill's time (pure, tested)
@@ -175,7 +176,14 @@ function createStore({ q, hl, community, refStats, admins = [], log = () => {}, 
       const [have] = await q(`SELECT 1 FROM store_owned WHERE wallet = $1 AND item = $2`, [wallet, id]);
       if (!have) return [400, 'Buy it first'];
     }
-    await q(`INSERT INTO store_gear (wallet, ${slot}) VALUES ($1, $2) ON CONFLICT (wallet) DO UPDATE SET ${slot} = $2`, [wallet, id || null]);
+    let val = id || null;
+    if (slot === 'bling' && id) { // chains stack: up to 3 at once; tapping one you wear takes it off
+      const [g] = await q(`SELECT bling FROM store_gear WHERE wallet = $1`, [wallet]);
+      let list = String((g && g.bling) || '').split(',').filter(x => ITEMS.has(x));
+      list = list.includes(id) ? list.filter(x => x !== id) : [...list, id].slice(-MAX_CHAINS);
+      val = list.join(',') || null;
+    }
+    await q(`INSERT INTO store_gear (wallet, ${slot}) VALUES ($1, $2) ON CONFLICT (wallet) DO UPDATE SET ${slot} = $2`, [wallet, val]);
     onGear(wallet);
     return me(wallet);
   }
