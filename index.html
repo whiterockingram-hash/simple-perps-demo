@@ -166,6 +166,8 @@
   #boardList .trow .who .nick{font-size:18px;font-weight:800}
   #boardList .trow .who .apeav{margin:6px 6px 6px 0}
   #boardList .trow .what .roe{font-size:26px}
+  .trailrow{align-items:center;gap:8px} .trailrow b{flex:1;text-align:right} .trailrow .mini{padding:6px 12px}
+  .trailchips{display:flex;gap:8px;margin:6px 0 12px} .trailchips button{flex:1;padding:12px 0;font:inherit;font-weight:900;font-size:16px;border-radius:12px;border:2px solid #000;background:var(--raise,#241d30);color:inherit;cursor:pointer} .trailchips button.on{background:#8CFF4A;color:#0E0B15}
   .tcard .bigcopy{width:100%;padding:12px;border-radius:12px;font-size:16px;font-weight:800}
   .trow{border-top:1px solid rgba(255,255,255,.06);padding:12px 0}
   .trow:first-child{border-top:none}
@@ -1937,6 +1939,7 @@
   // unrealized P&L on a perps state = its account value minus the margin it has set aside
   const upnlOf = st => st ? (Number(st.marginSummary?.accountValue) || 0) - (Number(st.marginSummary?.totalMarginUsed) || 0) : 0;
   async function loadAccount() {
+    loadTrails().catch(() => {}); // trailing stop status for the position box (refreshes at most every 15 s)
     const dex = dexOf(coin);
     const [main, s, orders, shared] = await Promise.all([
       post({ type:'clearinghouseState', user }),
@@ -1993,9 +1996,69 @@
       <div class="stat upnl"><span>Unrealized P&amp;L</span><b id="pnlVal"></b></div>
       <div class="stat"><span>Liquidation</span><b class="neg">${p.liquidationPx ? pxMoney(p.liquidationPx) : '<span class="pos">None</span> <span class="away">your balance covers it</span>'}</b></div>
       <div class="stat"><span>Stop-loss</span><b class="neg">${slO ? pxMoney(slO.triggerPx) + away(slO.triggerPx) : 'Not set'}</b></div>
-      <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? pxMoney(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>`;
+      <div class="stat"><span>Sell at (take-profit)</span><b class="pos">${tpO ? pxMoney(tpO.triggerPx) + away(tpO.triggerPx) : 'Not set'}</b></div>
+      ${trailRow(coin)}`;
     livePos = { entry: Number(p.entryPx), szi: Number(p.szi), lev: Number(p.leverage?.value) || 1, coin };
     drawPnl(lastMid || Number(p.entryPx), pnl);
+  }
+
+  // ---- Trailing stop: the server moves your stop-loss behind the price, never backwards ----
+  let trails = {}, trailsAt = 0;
+  function trailRow(c) {
+    const t = trails[c];
+    const txt = t && t.active ? `On · ${t.dist_pct}% behind${t.stop_px ? ` · stop ${pxMoney(t.stop_px)}` : ''}` : (t && t.status_reason === 'trade closed' ? 'Off · trade closed' : 'Off');
+    return `<div class="stat trailrow"><span>🎯 Trailing stop</span><b class="${t && t.active ? 'pos' : ''}">${txt}</b><button class="mini" id="trailBtn">${t && t.active ? 'Change' : 'Turn on'}</button></div>`;
+  }
+  async function loadTrails(force) {
+    if (!user || user === PRACTICE || !session) return;
+    if (!force && Date.now() - trailsAt < 15000) return;
+    trailsAt = Date.now();
+    try { const j = await api('trails'); trails = Object.fromEntries((j.trails || []).map(t => [t.coin, t])); } catch {}
+  }
+  document.addEventListener('click', e => { if (e.target.closest('#trailBtn')) openTrail(); });
+  function openTrail() {
+    if (user === PRACTICE) return toast('Trailing stops work on real trades. Connect your wallet to use them.');
+    if (!livePos) return toast('Open a trade first');
+    const t = trails[coin], on = t && t.active;
+    document.querySelector('.trailview')?.remove();
+    const v = document.createElement('div'); v.className = 'pzview trailview';
+    v.innerHTML = `<div class="pzcard" style="max-width:420px"><button class="pzx" aria-label="Close">✕</button><div class="pzbody">
+      <h3>🎯 Trailing stop</h3>
+      <p style="font-size:15px">Your stop-loss follows the price as it moves your way, and never moves back. If the price turns by your distance, the stop closes the trade and keeps most of the gain.</p>
+      <div class="shead">How far behind the price?</div>
+      <div class="trailchips">${[1, 2, 3, 5, 10].map(d => `<button data-d="${d}" class="${(t?.dist_pct || 3) === d ? 'on' : ''}">${d}%</button>`).join('')}</div>
+      <div class="pzfine">Example: long BTC at $50,000 with 3%. Price runs to $55,000, so your stop moves up to $53,350. If it drops 3% from the top, you're out with the gain. It runs on our server even when your phone is off, using a trading key that can never withdraw your money. In fast markets a stop can fill worse than its price.</div>
+      <button class="big up" id="trailGo" style="width:100%">${on ? 'Update trailing stop' : 'Turn on trailing stop'}</button>
+      ${on ? '<button class="big plain" id="trailOff" style="width:100%;margin-top:8px">Turn off (keeps your current stop)</button>' : ''}
+    </div></div>`;
+    let dist = t?.dist_pct || 3;
+    v.onclick = async e => {
+      if (e.target === v || e.target.closest('.pzx')) return v.remove();
+      const chip = e.target.closest('[data-d]');
+      if (chip) { dist = Number(chip.dataset.d); v.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', b === chip)); return; }
+      const go = e.target.closest('#trailGo'), off = e.target.closest('#trailOff');
+      if (!go && !off) return;
+      const btn = go || off; btn.disabled = true;
+      try {
+        await ensureSession();
+        if (off) { await api('trail-stop', { coin }); toast('Trailing stop off. Your current stop stays.'); }
+        else {
+          let r;
+          try { r = await api('trail-start', { coin, distPct: dist }); }
+          catch (err) {
+            if (err.message !== 'needKey') throw err;
+            toast('Approve the trading key in MetaMask (it can trade, never withdraw)');
+            const { generatePrivateKey, privateKeyToAccount } = viemAccounts;
+            const agentKey = generatePrivateKey();
+            await userClient.approveAgent({ agentAddress: privateKeyToAccount(agentKey).address, agentName: 'copy' });
+            r = await api('trail-start', { coin, distPct: dist, agentKey });
+          }
+          toast(`🎯 Trailing stop on: ${dist}% behind the price`);
+        }
+        v.remove(); await loadTrails(true); acctAt = 0; refresh();
+      } catch (err) { btn.disabled = false; toast(err.code === 4001 ? 'Cancelled in MetaMask' : err.message); }
+    };
+    document.body.appendChild(v);
   }
 
   // ---- Location & residence --------------------------------------------------------------

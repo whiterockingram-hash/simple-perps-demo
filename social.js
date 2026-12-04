@@ -197,6 +197,11 @@ function createSocial(opts) {
         entry_px DOUBLE PRECISION, status TEXT NOT NULL DEFAULT 'open',
         opened_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ);
       CREATE INDEX IF NOT EXISTS copies_open ON copies(follow_id) WHERE status = 'open';
+      CREATE TABLE IF NOT EXISTS trails (
+        wallet TEXT NOT NULL, coin TEXT NOT NULL, side TEXT NOT NULL, dist_pct DOUBLE PRECISION NOT NULL,
+        best_px DOUBLE PRECISION NOT NULL, stop_px DOUBLE PRECISION, active BOOLEAN NOT NULL DEFAULT TRUE,
+        status_reason TEXT, last_error TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (wallet, coin));
     `);
     await community.init();
     await growth.init();
@@ -534,7 +539,7 @@ function createSocial(opts) {
     }
   }
 
-  let ticking = false, timer = null, boardTimer = null, statsTimer = null;
+  let ticking = false, timer = null, trailTimer = null, boardTimer = null, statsTimer = null;
   async function tick() {
     if (ticking || !copyEnabled) return;
     ticking = true;
@@ -591,12 +596,110 @@ function createSocial(opts) {
     if (!enabled) { log('Leaderboard and auto-follow off (no DATABASE_URL)'); return; }
     await init();
     await hl.ready();
-    if (copyEnabled) timer = setInterval(tick, TICK_MS);
+    if (copyEnabled) { timer = setInterval(tick, TICK_MS); trailTimer = setInterval(() => trailTick().catch(e => log('trail tick failed', e.message)), TRAIL_MS); }
     growth.start();
     boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 30000);
     statsTimer = setInterval(() => refreshStats().catch(e => log('stats refresh failed', e.message)), 20000);
     setTimeout(() => refreshStats().catch(() => {}), 3000).unref();
     log(`Leaderboard on${copyEnabled ? ', auto-follow on' : ', auto-follow off (no COPY_KEY_SECRET)'}`);
+  }
+
+  // ---- trailing stops ----
+  // The server follows the price and moves the user's stop-loss up behind it (down for shorts). It never moves
+  // a stop backwards. It uses the same Hyperliquid trading key as auto-follow, which can trade but never withdraw.
+  const TRAIL_MS = 5000, trailSeen = new Map(); // wallet|coin -> last time we touched Hyperliquid for it
+  async function saveKey(wallet, agentKey) {
+    const { privateKeyToAccount } = await import('viem/accounts');
+    const agentAddress = privateKeyToAccount(agentKey).address.toLowerCase();
+    let approved = false;
+    for (let i = 0; i < 5 && !approved; i++) {
+      const agents = await hl.agents(wallet).catch(() => []);
+      approved = agents.some(a => String(a.address).toLowerCase() === agentAddress);
+      if (!approved) await new Promise(r => setTimeout(r, 1500));
+    }
+    if (!approved) return 'Hyperliquid has not confirmed the trading key yet. Try again in a moment.';
+    await q(`INSERT INTO copy_keys (follower, agent_address, key_enc) VALUES ($1, $2, $3)
+             ON CONFLICT (follower) DO UPDATE SET agent_address = EXCLUDED.agent_address, key_enc = EXCLUDED.key_enc, updated_at = now()`,
+      [wallet, agentAddress, vault.seal(agentKey)]);
+    clients.delete(wallet);
+    return '';
+  }
+  async function positionOf(wallet, coin) {
+    const st = await hl.state(wallet, 'trade', [dexOfCoin(coin)]);
+    return st.positions.find(p => p.coin === coin) || null;
+  }
+  async function startTrail(wallet, b) {
+    if (!copyEnabled) return [503, 'Trailing stops are not switched on yet'];
+    const coin = String(b.coin || ''), dist = Number(b.distPct);
+    if (!hl.meta()[coin]) return [400, 'Unknown market'];
+    if (!(dist >= 0.3 && dist <= 50)) return [400, 'Trail distance must be between 0.3% and 50%'];
+    if (b.agentKey) {
+      if (!/^0x[0-9a-fA-F]{64}$/.test(b.agentKey)) return [400, 'Bad trading key'];
+      const err = await saveKey(wallet, b.agentKey); if (err) return [403, err];
+    }
+    const [k] = await q(`SELECT 1 FROM copy_keys WHERE follower = $1`, [wallet]);
+    if (!k) return [409, 'needKey'];
+    const pos = await positionOf(wallet, coin);
+    if (!pos) return [400, 'No open trade on this market'];
+    const mid = (await hl.mids('trade'))[coin] || pos.entryPx;
+    const side = pos.szi > 0 ? 'long' : 'short';
+    await q(`INSERT INTO trails (wallet, coin, side, dist_pct, best_px, stop_px, active) VALUES ($1,$2,$3,$4,$5,NULL,TRUE)
+             ON CONFLICT (wallet, coin) DO UPDATE SET side = $3, dist_pct = $4, best_px = $5, stop_px = NULL, active = TRUE,
+             status_reason = NULL, last_error = NULL, updated_at = now()`, [wallet, coin, side, dist, mid]);
+    trailSeen.delete(wallet + '|' + coin);
+    trailTick().catch(e => log('trail tick failed', e.message));
+    return [200, { coin, side, distPct: dist }];
+  }
+  async function stopTrail(wallet, coin, reason = 'stopped by you') {
+    await q(`UPDATE trails SET active = FALSE, status_reason = $3, updated_at = now() WHERE wallet = $1 AND coin = $2`, [wallet, coin, reason]);
+    return [200, {}];
+  }
+  async function listTrails(wallet) {
+    return q(`SELECT coin, side, dist_pct, best_px, stop_px, active, status_reason, last_error FROM trails
+              WHERE wallet = $1 AND (active OR updated_at > now() - interval '1 day') ORDER BY updated_at DESC`, [wallet]);
+  }
+  let trailBusy = false;
+  async function trailTick() {
+    if (trailBusy) return; trailBusy = true;
+    try {
+      const rows = await q(`SELECT * FROM trails WHERE active`);
+      if (!rows.length) return;
+      const mids = await hl.mids('trade');
+      for (const t of rows) {
+        const mid = mids[t.coin]; if (!mid) continue;
+        const long = t.side === 'long', d = t.dist_pct / 100;
+        const best = long ? Math.max(t.best_px, mid) : Math.min(t.best_px, mid);
+        const target = long ? best * (1 - d) : best * (1 + d);
+        const better = t.stop_px == null || (long ? target > t.stop_px * 1.0005 : target < t.stop_px * 0.9995);
+        const key = t.wallet + '|' + t.coin, seen = trailSeen.get(key) || 0;
+        if (best !== t.best_px) await q(`UPDATE trails SET best_px = $3 WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, best]);
+        // touch Hyperliquid when the stop should move (at most every 10 s), or once a minute to check the trade is still open
+        if (!(better && Date.now() - seen > 10000) && Date.now() - seen < 60000) continue;
+        if (!budget.take(1, 'trade')) break;
+        trailSeen.set(key, Date.now());
+        try {
+          const pos = await positionOf(t.wallet, t.coin);
+          if (!pos || (pos.szi > 0) !== long) { await stopTrail(t.wallet, t.coin, 'trade closed'); continue; }
+          if (!better) continue;
+          const m = hl.meta()[t.coin];
+          const old = (await hl.triggers(t.wallet, 'trade', [dexOfCoin(t.coin)])).filter(o => o.coin === t.coin && o.kind === 'sl');
+          const oldBest = old.length ? (long ? Math.max(...old.map(o => o.px)) : Math.min(...old.map(o => o.px))) : null;
+          if (oldBest != null && (long ? oldBest >= target : oldBest <= target)) { // their own stop is already tighter: leave it
+            await q(`UPDATE trails SET stop_px = $3, updated_at = now() WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, oldBest]); continue; }
+          if (long ? target >= mid : target <= mid) continue;
+          const client = await clientFor(t.wallet), size = Math.abs(pos.szi);
+          await client.order({ orders: [{ a: m.asset, b: !long, p: fmtPx(target * (long ? 0.9 : 1.1), m.szDecimals), s: String(size), r: true,
+            t: { trigger: { isMarket: true, triggerPx: fmtPx(target, m.szDecimals), tpsl: 'sl' } } }], grouping: 'positionTpsl' });
+          if (old.length) await client.cancel({ cancels: old.map(o => ({ a: m.asset, o: o.oid })) }).catch(() => {}); // new stop first, so the trade is never unprotected
+          await q(`UPDATE trails SET stop_px = $3, last_error = NULL, updated_at = now() WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, Number(fmtPx(target, m.szDecimals))]);
+          log(`trail moved ${t.wallet.slice(0, 6)} ${t.coin} stop to ${fmtPx(target, m.szDecimals)}`);
+        } catch (e) {
+          if (e.busy) break;
+          await q(`UPDATE trails SET last_error = $3, updated_at = now() WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, String(e.message).slice(0, 200)]);
+          if (/agent|key|not.*authori/i.test(e.message)) { clients.delete(t.wallet); await stopTrail(t.wallet, t.coin, 'trading key no longer valid'); }
+        }
+      }
+    } finally { trailBusy = false; }
   }
 
   // ---- HTTP routes ----
@@ -621,6 +724,7 @@ function createSocial(opts) {
       else if (p === 'profile') reply(await community.profile(url.searchParams.get('id'), viewer));
       else if (p === 'posts') reply(await community.listPosts(url.searchParams.get('tradeId'), viewer));
       else if (p === 'chat') reply(await community.listChat(viewer, url.searchParams.get('since')));
+      else if (p === 'trails') { if (needViewer()) send(res, 200, { trails: await listTrails(viewer), copyEnabled }); }
       else if (p === 'push-key') send(res, 200, { key: push ? (opts.vapidPublic || vapidPublic) : null });
       else send(res, 404, { error: 'Not found' });
       return true;
@@ -646,12 +750,14 @@ function createSocial(opts) {
     else if (p === 'post-delete') { if (needViewer()) reply(await community.deletePost(viewer, b.postId)); }
     else if (p === 'report') { if (needViewer()) reply(await community.reportPost(viewer, b.postId)); }
     else if (p === 'push-sub') { if (needViewer()) reply(await community.savePush(viewer, b.subscription)); }
+    else if (p === 'trail-start') { if (needViewer()) reply(await startTrail(viewer, b)); }
+    else if (p === 'trail-stop') { if (needViewer()) reply(await stopTrail(viewer, String(b.coin || ''))); }
     else if (p === 'watch') { if (needViewer()) reply(await community.watch(viewer, b.leaderId, !!b.on)); }
     else send(res, 404, { error: 'Not found' });
     return true;
   }
 
-  return { start, route, tick, init, query: q, end: () => { clearInterval(timer); clearInterval(boardTimer); clearInterval(statsTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store, traderStats, refreshStats, stats30 };
+  return { start, route, tick, trailTick, startTrail, init, query: q, end: () => { clearInterval(timer); clearInterval(trailTimer); clearInterval(boardTimer); clearInterval(statsTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store, traderStats, refreshStats, stats30 };
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------
