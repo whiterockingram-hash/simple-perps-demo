@@ -738,6 +738,17 @@
   .sitem{border:2px solid var(--line,#2d3340);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
   .sitem .sprev{height:64px;display:flex;align-items:center;justify-content:center;font-size:34px}
   .sitem img.big{width:100%;border-radius:12px;aspect-ratio:1;object-fit:cover}
+  .sitem.pz{cursor:pointer;transition:transform .15s} .sitem.pz:hover{transform:translateY(-2px);border-color:#FFD23F}
+  .sitem .pzmore{font-size:11px;color:#A79FB8;font-weight:700;margin:0}
+  .pzview{position:fixed;inset:0;z-index:9999;background:rgba(8,6,14,.82);display:flex;align-items:center;justify-content:center;padding:14px;animation:pzfade .15s}
+  .pzcard{position:relative;width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#17121F;border:3px solid #000;box-shadow:6px 6px 0 #000;border-radius:22px;animation:pzpop .22s cubic-bezier(.2,1.4,.4,1)}
+  .pzcard>img{width:100%;aspect-ratio:1;max-height:48vh;object-fit:contain;background:#120E19;display:block;border-radius:19px 19px 0 0}
+  .pzbody{padding:16px 18px 18px;text-align:left} .pzbody h3{margin:0 0 6px;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.1}
+  .pzprice{font-size:22px;font-weight:900;color:#FFD23F} .pzbody p{font-size:16px;line-height:1.45;margin:12px 0}
+  .pzbody ul{margin:6px 0 12px;padding-left:20px;font-size:15px;line-height:1.5} .pzfine{font-size:12px;color:#A79FB8;line-height:1.4;margin-bottom:12px}
+  .pzbody .sitem button{padding:14px;font-size:16px}
+  .pzx{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:2px solid #000;background:#F7F4FF;color:#0E0B15;font-size:18px;font-weight:900;cursor:pointer;z-index:1}
+  @keyframes pzpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}} @keyframes pzfade{from{opacity:0}}
   .sitem b{font-size:14px} .sitem .price{font-size:13px;color:#FFD23F;font-weight:800}
   .sitem button{width:100%;padding:8px;border-radius:10px;border:2px solid #000;background:#8CFF4A;color:#0E0B15;font:inherit;font-weight:800;cursor:pointer}
   .sitem button.own{background:transparent;color:inherit;border-color:var(--line,#2d3340)}
@@ -4266,6 +4277,7 @@
   // ---- Ape Nation: every trader builds their own ape ------------------------------------------------
   const APE_STYLES = [['drip', 'Drip'], ['suit', 'The Suit'], ['glitch', 'Glitch'], ['surfer', 'Surfer'], ['moonshot', 'Moonshot'], ['chef', 'Tendies Chef'],
     ['biker', 'Biker'], ['cowboy', 'Cowboy'], ['king', 'The King'], ['dj', 'DJ'], ['degen', 'Degen'], ['skater', 'Skater'],
+    ['queen', '👑 Queen'], ['ceo', '💼 The CEO'], ['glam', '💖 Glam'], ['fit', '💪 Gym Queen'], ['diva', '🎤 Diva'], ['sunny', '🌺 Sunny'],
     ['explorer', '🌴 Explorer'], ['diver', '🐋 Diver'], ['commander', '🚀 Commander'], ['racer', '🏎️ Racer'], ['boss', '🌆 GT Boss']];
   const APE_COLORS = ['#8CFF4A', '#FFD23F', '#FF3B5C', '#3BD5FF', '#B26BFF', '#FF8A00', '#FF5FD2', '#F7F4FF'];
   const APE_EMOJI = ['🚀', '💎', '🙌', '🍗', '🔥', '🌙', '🐂', '🐻', '💀', '🎯', '👑', '⚡', '🍌', '🦍', '💰', '🧠'];
@@ -4393,7 +4405,7 @@
     } else if (storeTab === 'super') {
       $('storeBody').innerHTML = head + (S.superOpen ? '' : '<div class="evbanner" style="background:#FFD23F">🔒 Hidden: only you (admin) can see the Superstore right now.</div>') +
         '<div class="mnote" style="margin:0 0 8px">The big stuff. Prices match real-world value: 1 🍌 = 1¢.</div><div class="sgrid">' +
-        S.superstore.map(it => `<div class="sitem"><img class="big" src="${it.img}" alt=""><b>${esc(it.name)}</b><span class="price">${bn(it.price)}</span><span class="mnote" style="margin:0">≈ $${Number(it.value).toLocaleString('en-US')}</span>${itemButton(it)}</div>`).join('') + '</div>';
+        S.superstore.map(it => `<div class="sitem pz" data-prize="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)}: see details"><img class="big" src="${it.img}" alt=""><b>${esc(it.name)}</b><span class="pzmore">Tap for details</span><span class="price">${bn(it.price)}</span><span class="mnote" style="margin:0">≈ $${Number(it.value).toLocaleString('en-US')}</span>${itemButton(it)}</div>`).join('') + '</div>';
     } else {
       const r = S.referral || { available: 0, earned: 0 };
       $('storeBody').innerHTML = head + `
@@ -4431,7 +4443,32 @@
   }
   $('storeX').onclick = () => $('storeModal').classList.remove('show');
   $('storeTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || !SHOP) return; storeTab = b.dataset.t; drawStore(); };
+  function openPrize(id) {
+    const it = (SHOP.superstore || []).find(x => x.id === id); if (!it) return;
+    document.querySelector('.pzview')?.remove();
+    const v = document.createElement('div'); v.className = 'pzview';
+    v.innerHTML = `<div class="pzcard" role="dialog" aria-modal="true" aria-label="${esc(it.name)}"><button class="pzx" aria-label="Close">✕</button>
+      <img src="${it.img}" alt="">
+      <div class="pzbody"><h3>${esc(it.name)}</h3>
+      <div class="pzprice">${bn(it.price)}</div><div class="mnote" style="margin:0">Real-world value ≈ $${Number(it.value).toLocaleString('en-US')}</div>
+      ${it.blurb ? `<p>${esc(it.blurb)}</p>` : ''}
+      ${(it.details || []).length ? `<div class="shead">What you get</div><ul>${it.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      <div class="pzfine">Pictures are for illustration. Exact prize, eligibility and delivery are confirmed with you before it's sent. Taxes and fees may apply. Bananas can't be exchanged for cash.</div>
+      <div class="sitem" style="border:0;padding:0">${itemButton(it)}</div></div></div>`;
+    v.onclick = async e => {
+      if (e.target === v || e.target.closest('.pzx')) return v.remove();
+      const b = e.target.closest('button[data-buy]'); if (!b || b.disabled) return;
+      b.disabled = true;
+      try { useShop(await sapi('buy', { item: it.id })); v.remove(); drawStore(); toast(`🛍️ ${it.name} is yours! We'll be in touch about delivery.`); window.spFx && spFx('tendies', true); }
+      catch (err) { b.disabled = false; toast(err.message); }
+    };
+    document.body.appendChild(v); v.querySelector('.pzx').focus();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.pzview')?.remove(); });
+  $('storeBody').addEventListener('keydown', e => { const c = e.target.closest?.('[data-prize]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPrize(c.dataset.prize); } });
   $('storeBody').onclick = async e => {
+    const pz = e.target.closest('[data-prize]');
+    if (pz && !e.target.closest('button')) return openPrize(pz.dataset.prize);
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     try {
       if (b.dataset.buy) {
