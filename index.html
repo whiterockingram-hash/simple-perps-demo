@@ -4321,14 +4321,12 @@
     const strip = `<div class="apestrip">${APE_STYLES.map(([k]) => `<img src="/apes/${k}.webp" alt="">`).join('')}</div>`;
     $('apeBox').innerHTML = myApe
       ? `<div class="apehero">${apeHtml(myApe, 84)}<div><b style="font-size:20px">${esc(myApe.name)}</b><div class="mnote" style="margin:2px 0 8px">Your ape. It shows on the leaderboard, in the Trollbox and on your share cards.</div>
-          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button> <button class="mini" id="merchOpen">👕 Merch</button></div></div>`
+          <button class="mini blue" id="apeEdit">Edit my ape</button> <button class="mini" id="storeOpen">🍌 Store</button></div></div>`
       : `<div class="mnote" style="margin:0">Pick an ape, give it a name, a colour and an emoji. Every trader gets their own.</div>${strip}
          <button class="big blue" id="apeEdit" style="width:100%;margin-top:8px">🦍 Build my ape</button>
-         <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store</button>
-         <button class="big plain" id="merchOpen" style="width:100%;margin-top:8px">👕 Ape Nation merch: tees and hoodies</button>`;
+         <button class="big plain" id="storeOpen" style="width:100%;margin-top:8px">🍌 Ape Nation store · 👕 Merch</button>`;
     $('apeEdit').onclick = openApeMaker;
     $('storeOpen').onclick = () => openStore();
-    $('merchOpen').onclick = () => openStore('merch');
   }
   function drawApeMaker() {
     const d = apeDraft, rares = [['gold', 'Golden Ape'], ['diamond', 'Diamond Ape'], ['laser', 'Laser Ape']];
