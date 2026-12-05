@@ -172,6 +172,8 @@
   .holdbtn span{position:relative}
   .holdfill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#FF3B5C,#FF7A59);opacity:.85}
   .holdbtn.holding .holdfill{width:100%;transition:width .9s linear}
+  /* Easier reading: everything a little bigger on phones; the chart is scaled back so taps and drags on it stay exact */
+  @media (max-width:700px){ body{zoom:1.08} #chart{zoom:.926} #price{font-size:clamp(26px,9.2vw,38px)} }
   .tcard .bigcopy{width:100%;padding:12px;border-radius:12px;font-size:16px;font-weight:800}
   .trow{border-top:1px solid rgba(255,255,255,.06);padding:12px 0}
   .trow:first-child{border-top:none}
