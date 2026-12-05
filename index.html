@@ -572,6 +572,10 @@
   body[data-vibe="hype"]{--tendie:#C6FF4A;background:radial-gradient(120% 60% at 50% -10%,#16391f 0%,var(--ink) 55%) fixed,var(--ink)}
   #pracBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:14px;background:linear-gradient(90deg,#3b1d6e,#1d2b5e);border:2px solid #000;box-shadow:3px 3px 0 #000;font-size:13px;color:#fff}
   #pracBar[hidden]{display:none}
+  #tryBar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#B69CFF,#4FE3FF);color:#111;border:2px solid #000;box-shadow:3px 3px 0 #000;font-size:14px;font-weight:700;cursor:pointer;width:100%;text-align:left;font-family:inherit}
+  #tryBar[hidden]{display:none}
+  #tryBar span{font-weight:400;font-size:12px}
+  #tryBar em{margin-left:auto;font-style:normal;background:#111;color:#fff;border-radius:10px;padding:5px 12px}
   #pracBar b{color:#FFD23F;letter-spacing:.5px}
   #pracBar button{margin-left:auto;background:#FFD23F;color:#111;border:2px solid #000;border-radius:10px;font:inherit;font-weight:700;padding:4px 10px;cursor:pointer}
   .pracor{display:flex;align-items:center;gap:10px;color:#99a;font-size:12px;margin:12px 0 10px}
@@ -869,6 +873,7 @@
 <audio id="vAudio" loop preload="none"></audio>
   <div id="splash" aria-hidden="true"><img src="mascot-lg.jpg" alt="" id="splashImg"><div class="splashtxt">Simple Perps</div></div>
   <header><div class="left"><img src="mascot-lg.jpg" class="logo" alt=""><div class="brandtxt"><h1>Simple Perps</h1><div class="brandrow"><span class="badge" id="netBadge">TESTNET</span><div class="modesw" id="modeSw" role="group" aria-label="Layout"><button data-m="simple" class="on" aria-pressed="true">Simple</button><button data-m="pro" aria-pressed="false">Pro</button></div></div></div></div><div class="hright"><button class="wallet" id="connect">Connect</button><div class="hrow"><button class="vibebtn" id="vibeBtn" aria-haspopup="dialog" aria-expanded="false" title="Vibes: music, look and effects"><img class="vbape" src="/apes/dj.webp" alt=""><span class="vlbl" id="vibeLbl">Vibes</span><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i></button><button class="vibebtn" id="shareBtn" aria-haspopup="dialog" aria-expanded="false" title="Share Simple Perps">📤 <span class="vlbl">Share</span></button><button class="vibebtn" id="langBtn" aria-haspopup="dialog" title="Language">🌐 <span class="vlbl" id="langLbl">EN</span></button></div></div></header>
+  <button id="tryBar" hidden>🎮 Try it free <span>$10,000 play money · no wallet</span><em>Start</em></button>
   <div id="pracBar" hidden>🎮 <b>PRACTICE</b> · play money, real prices <button id="pracBarBtn">Use a real wallet</button></div>
   <div id="gameHud" aria-label="Game mode status"><span class="hp" title="Margin health: how far your trades are from liquidation">❤️ HP<span class="bar"><u id="hpBar" style="width:100%"></u></span><span class="hpn" id="hpNum">100</span></span><span class="coins" id="hudCoins" title="Your Bananas (store points, not money)">🍌 0</span></div>
 
@@ -2342,7 +2347,7 @@
   // Trade buttons call this: sets up trading on first use if the wallet is connected
   async function readyToTrade() {
     if (trader) return true;
-    if (!user) { $('connect').click(); return false; } // shows the wallet options, including practice with play money
+    if (!user) { if (!window.ethereum && window.openTry) window.openTry(); else $('connect').click(); return false; } // no wallet app: offer free practice first; otherwise the wallet options
     if (acctValue < 0.01) { toast('Deposit USDC first, then you can trade'); openDeposit(); return false; }
     return setupTrading();
   }
@@ -2479,17 +2484,20 @@
   if (spPractice.on()) setTimeout(() => { if (!user) startPractice(); }, 600);
   // ---- Ad landing: simpleperps.com/?try=tsla opens a "try stocks free" card ------------------------
   { const t = (new URLSearchParams(location.search).get('try') || '').toLowerCase();
-    if (t) {
+    {
       const map = { tsla:'xyz:TSLA', tesla:'xyz:TSLA', nvda:'xyz:NVDA', nvidia:'xyz:NVDA', aapl:'xyz:AAPL', apple:'xyz:AAPL', ant:'xyz:ANT', anthropic:'xyz:ANT', spacex:'xyz:SPCX', spcx:'xyz:SPCX', openai:'io:OAI', oai:'io:OAI' };
       let pick = map[t] || 'xyz:TSLA';
+      window.openTry = () => { mark(); $('tryModal').classList.add('show'); };
+      $('tryBar').onclick = () => window.openTry();
+      setInterval(() => { $('tryBar').hidden = !!user; }, 1000);
       const mark = () => document.querySelectorAll('#tryPick button').forEach(b => b.classList.toggle('on', b.dataset.m === pick));
       mark();
       $('tryPick').onclick = e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.m; mark(); } };
       const go = async () => { $('tryModal').classList.remove('show'); history.replaceState(null, '', location.pathname);
         try { pickMarket(pick); } catch {} if (!user) await startPractice(); };
       $('tryGo').onclick = go;
-      $('tryX').onclick = () => { $('tryModal').classList.remove('show'); try { pickMarket(pick); } catch {} };
-      setTimeout(() => { if (user && user !== PRACTICE) { try { pickMarket(pick); } catch {} return; } $('tryModal').classList.add('show'); }, 700);
+      $('tryX').onclick = () => { $('tryModal').classList.remove('show'); if (t) { history.replaceState(null, '', location.pathname); try { pickMarket(pick); } catch {} } };
+      if (t) setTimeout(() => { if (user && user !== PRACTICE) { try { pickMarket(pick); } catch {} return; } $('tryModal').classList.add('show'); }, 700);
     } }
   if (new URLSearchParams(location.search).get('connect') === '1') setTimeout(() => { history.replaceState(null, '', location.pathname); $('connect').click(); }, 900);
 
