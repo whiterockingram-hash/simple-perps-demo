@@ -577,6 +577,12 @@
   .pracor{display:flex;align-items:center;gap:10px;color:#99a;font-size:12px;margin:12px 0 10px}
   .pracor::before,.pracor::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.12)}
   button.pracgo{background:linear-gradient(90deg,#B69CFF,#4FE3FF);color:#111}
+  #tryModal .box{text-align:center}
+  #tryModal h2{font-size:26px;margin:4px 0 6px}
+  .trypick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .trypick button{background:#1c1830;border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:14px;padding:12px 4px;font-size:15px;font-weight:700;cursor:pointer}
+  .trypick button small{display:block;font-weight:400;color:#99a;font-size:11px;margin-top:2px}
+  .trypick button.on{border-color:#4FE3FF;background:#1d2a3a}
   body.practice #netBadge{background:#B69CFF;color:#111}
   /* 🕹️ Game mode: arcade look, HP bar, bananas and an ape sidekick */
   #gameHud,#sidekick,#gameWorld{display:none}
@@ -1235,6 +1241,25 @@
       <div class="pracor"><span>or</span></div>
       <button class="big pracgo" id="pracGo" style="width:100%">🎮 Practice with $10,000 play money</button>
       <div class="shint">No wallet needed. Real prices, pretend money. Nothing to lose.</div>
+    </div>
+  </div>
+
+  <div class="modal" id="tryModal">
+    <div class="box">
+      <button class="x" id="tryX" aria-label="Close">✕</button>
+      <img src="/apes/dj.webp" alt="" style="width:84px;height:84px;object-fit:contain">
+      <h2>Trade Tesla, Nvidia &amp; Anthropic</h2>
+      <p>Try it free with <b>$10,000 play money</b> at real prices. No wallet, no sign-up.</p>
+      <div class="trypick" id="tryPick">
+        <button data-m="xyz:TSLA" class="on">Tesla<small>TSLA</small></button>
+        <button data-m="xyz:NVDA">Nvidia<small>NVDA</small></button>
+        <button data-m="xyz:AAPL">Apple<small>AAPL</small></button>
+        <button data-m="xyz:ANT">Anthropic<small>Pre-IPO</small></button>
+        <button data-m="xyz:SPCX">SpaceX<small>Pre-IPO</small></button>
+        <button data-m="io:OAI">OpenAI<small>Pre-IPO</small></button>
+      </div>
+      <button class="big pracgo" id="tryGo" style="width:100%">🎮 Start trading free</button>
+      <div class="shint">Pretend money, nothing to lose. Pre-IPO prices are bets on a company's value, not shares.</div>
     </div>
   </div>
 
@@ -2452,6 +2477,20 @@
   new MutationObserver(() => { if ($('pracModal').classList.contains('show')) $('pracBal').textContent = money(spPractice.value()); })
     .observe($('pracModal'), { attributes: true, attributeFilter: ['class'] });
   if (spPractice.on()) setTimeout(() => { if (!user) startPractice(); }, 600);
+  // ---- Ad landing: simpleperps.com/?try=tsla opens a "try stocks free" card ------------------------
+  { const t = (new URLSearchParams(location.search).get('try') || '').toLowerCase();
+    if (t) {
+      const map = { tsla:'xyz:TSLA', tesla:'xyz:TSLA', nvda:'xyz:NVDA', nvidia:'xyz:NVDA', aapl:'xyz:AAPL', apple:'xyz:AAPL', ant:'xyz:ANT', anthropic:'xyz:ANT', spacex:'xyz:SPCX', spcx:'xyz:SPCX', openai:'io:OAI', oai:'io:OAI' };
+      let pick = map[t] || 'xyz:TSLA';
+      const mark = () => document.querySelectorAll('#tryPick button').forEach(b => b.classList.toggle('on', b.dataset.m === pick));
+      mark();
+      $('tryPick').onclick = e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.m; mark(); } };
+      const go = async () => { $('tryModal').classList.remove('show'); history.replaceState(null, '', location.pathname);
+        try { pickMarket(pick); } catch {} if (!user) await startPractice(); };
+      $('tryGo').onclick = go;
+      $('tryX').onclick = () => { $('tryModal').classList.remove('show'); try { pickMarket(pick); } catch {} };
+      setTimeout(() => { if (user && user !== PRACTICE) { try { pickMarket(pick); } catch {} return; } $('tryModal').classList.add('show'); }, 700);
+    } }
   if (new URLSearchParams(location.search).get('connect') === '1') setTimeout(() => { history.replaceState(null, '', location.pathname); $('connect').click(); }, 900);
 
   // ---- Placing trades ------------------------------------------------------------------------

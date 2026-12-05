@@ -66,11 +66,33 @@ function refEarnings(fillsByWallet, share = REF_SHARE) {
 
 function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AOTW_PRIZE || '', admins = [] }) {
   const adminSet = new Set(admins.map(a => String(a).toLowerCase()));
+  // Team wallets (admins, the fee wallet, the old builder wallet). Any device that connects one of these is a team
+  // device: its visits are left out of the HQ numbers so they only show real visitors.
+  const teamWallets = new Set([...adminSet, String(process.env.FEE_WALLET || '0x60778f359ee9fb73384dca85e3138cf7ee781aac').toLowerCase(),
+    '0x96405e5cf188526d6f0d2e8a7a403aa1e6d11b00', ...String(process.env.TEAM_WALLETS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean)]);
+  const staffVids = new Set();
+  async function markStaff(vid) {
+    if (!vid || staffVids.has(vid)) return; staffVids.add(vid); online.delete(vid);
+    await q(`INSERT INTO staff_vids (vid) VALUES ($1) ON CONFLICT DO NOTHING`, [vid]).catch(() => {});
+    await q(`DELETE FROM attribution WHERE vid = $1`, [vid]).catch(() => {});
+    await q(`DELETE FROM daily_active WHERE vid = $1`, [vid]).catch(() => {});
+  }
   let store = null;
   const setStore = s => { store = s; };
   const fills = (user, startTime, kind = 'background') => hl.info({ type: 'userFillsByTime', user, startTime, aggregateByTime: true }, kind);
 
+  async function initStaff() {
+    await q(`CREATE TABLE IF NOT EXISTS staff_vids (vid TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    const tw = [...teamWallets];
+    const have = async t => (await q(`SELECT to_regclass($1) AS r`, [t]))[0].r;
+    if (await have('attribution')) await q(`INSERT INTO staff_vids (vid) SELECT DISTINCT vid FROM attribution WHERE wallet = ANY($1) ON CONFLICT DO NOTHING`, [tw]);
+    if (await have('daily_active')) await q(`INSERT INTO staff_vids (vid) SELECT DISTINCT vid FROM daily_active WHERE wallet = ANY($1) ON CONFLICT DO NOTHING`, [tw]);
+    for (const r of await q(`SELECT vid FROM staff_vids`)) staffVids.add(r.vid);
+    if (await have('attribution')) await q(`DELETE FROM attribution WHERE vid IN (SELECT vid FROM staff_vids) OR wallet = ANY($1)`, [tw]);
+    if (await have('daily_active')) await q(`DELETE FROM daily_active WHERE vid IN (SELECT vid FROM staff_vids) OR wallet = ANY($1)`, [tw]);
+  }
   async function init() {
+    await initStaff().catch(e => log('staff init failed: ' + e.message));
     await q(`
       CREATE TABLE IF NOT EXISTS price_alerts (
         id SERIAL PRIMARY KEY, wallet TEXT NOT NULL, coin TEXT NOT NULL, px DOUBLE PRECISION NOT NULL,
@@ -287,6 +309,8 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   async function track(b) {
     const vid = String(b.vid || ''), src = String(b.src || '').toLowerCase().slice(0, 40), detail = String(b.detail || '').slice(0, 60);
     if (!/^[a-z0-9]{12,32}$/.test(vid) || !/^[a-z0-9._:-]{1,40}$/.test(src)) return [400, 'Bad request'];
+    if (staffVids.has(vid)) return [200, {}];
+    if (b.event === 'connect' && teamWallets.has(String(b.wallet || '').toLowerCase())) { await markStaff(vid); return [200, {}]; }
     if (b.event === 'visit') await q(`INSERT INTO attribution (vid, src, detail) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [vid, src, detail || null]);
     else if (b.event === 'connect') {
       const wallet = String(b.wallet || '').toLowerCase();
@@ -305,6 +329,8 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     const vid = String(b.vid || ''), mode = ['pro', 'practice'].includes(b.mode) ? b.mode : 'simple';
     const wallet = isAddr(String(b.wallet || '').toLowerCase()) ? String(b.wallet).toLowerCase() : null;
     if (!/^[a-z0-9]{12,32}$/.test(vid)) return [400, 'Bad request'];
+    if (wallet && teamWallets.has(wallet)) await markStaff(vid);
+    if (staffVids.has(vid)) return [200, {}];
     if (online.size > 50000) online.clear();
     online.set(vid, { at: Date.now(), wallet, mode });
     const day = new Date().toLocaleDateString('en-CA', { timeZone: TZ }), key = day + vid + (wallet || '');
