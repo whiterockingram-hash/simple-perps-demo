@@ -797,6 +797,7 @@
   html[lang^="zh"]{--display:'Dela Gothic One','Bricolage Grotesque',"PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
   html[lang^="zh"] body{font-family:"Bricolage Grotesque","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
   .manage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+  .manage .trailm{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;padding:12px;border-color:#8CFF4A;color:#8CFF4A} .manage .trailm span{display:inline;margin:0}
   .manage button{padding:10px 4px;border-radius:12px;border:2px solid var(--line,#2d3340);background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2}
   .manage button span{display:block;font-size:17px;margin-bottom:2px}
   .manage button:disabled{opacity:.35}
@@ -906,6 +907,7 @@
       <button data-m="part"><span>✂️</span>Close part</button>
       <button data-m="stops"><span>🎯</span>Edit stops</button>
       <button data-m="margin" id="mgMarginBtn"><span>💰</span>Margin</button>
+      <button data-m="trail" class="trailm"><span>🪜</span>Trailing stop</button>
     </div>
     <button class="big plain holdbtn" id="closeBtn"><i class="holdfill"></i><span>Hold to close position</span></button>
     <button class="big plain" id="sharePosBtn" style="display:none">📸 Share this trade</button>
@@ -2666,6 +2668,7 @@
   $('manageRow').onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled || !curPos) return;
     if (b.dataset.m === 'add') return openSheet(curPos.side === 'long');
+    if (b.dataset.m === 'trail') return openTrail();
     manMode = b.dataset.m; manPct = 50; drawMan(); $('manModal').classList.add('show');
   };
   $('manX').onclick = () => $('manModal').classList.remove('show');
