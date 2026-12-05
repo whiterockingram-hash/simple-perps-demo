@@ -72,6 +72,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="grid" id="comm"></div>
   <h2>Engagement &amp; store</h2>
   <div class="grid" id="eng"></div>
+  <h2>🤖 Paper bot <span style="font-size:13px;color:var(--mute);font-weight:400">play money only · never places real orders</span></h2>
+  <div class="grid" id="botTiles"></div>
+  <div class="two">
+    <div class="card"><table><thead><tr><th>Market</th><th class="n">Trades</th><th class="n">Wins</th><th class="n">P&amp;L</th></tr></thead><tbody id="botMk"></tbody></table>
+      <div class="note" id="botOpen"></div></div>
+    <div class="card"><table><thead><tr><th>Recent trades</th><th class="n">Result</th><th class="n">$</th></tr></thead><tbody id="botRecent"></tbody></table></div>
+  </div>
+  <div class="note" id="botRule"></div>
   <div class="note" id="foot"></div>
 </div>
 <div id="tip"></div>
@@ -153,11 +161,28 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     $('foot').textContent = 'Visitors are counted by a random device ID: one person on two devices counts twice. Online now = a page open in the last 2–3 minutes.';
   }
 
+  const sgn = n => (n >= 0 ? '+' : '−') + usd(Math.abs(n));
+  const px = n => Number(n).toLocaleString('en-US', { maximumSignificantDigits: 6 });
+  async function bot() {
+    let b = null;
+    for (const tok of tokens()) { const r = await fetch('/api/growth/bot', { cache: 'no-store', headers: { 'x-session': tok } }).catch(() => null); if (r && r.ok) { b = await r.json(); break; } }
+    if (!b || b.off) { $('botTiles').innerHTML = tile('Paper bot', 'Off'); return; }
+    const openP = b.open.reduce((a, p) => a + p.upnl, 0), days = b.started ? Math.max(0, (Date.now() - b.started) / 864e5) : 0;
+    $('botTiles').innerHTML = tile('Closed P&L', sgn(b.total), `$${fmt(b.size)} per trade, no leverage`) + tile('Open P&L', sgn(openP), `${b.open.length} open now`)
+      + tile('Trades', fmt(b.trades), b.trades ? `${Math.round(b.wins / b.trades * 100)}% winners` : 'waiting for a signal') + tile('Running', days < 1 ? Math.round(days * 24) + ' h' : days.toFixed(1) + ' days', b.lastTickAt ? 'checked ' + new Date(b.lastTickAt).toLocaleTimeString() : '');
+    $('botMk').innerHTML = b.markets.map(m => `<tr><td>${esc(m.name)}</td><td class="n">${fmt(m.trades)}</td><td class="n">${m.trades ? Math.round(m.wins / m.trades * 100) + '%' : '–'}</td><td class="n" style="color:${m.pnl >= 0 ? 'var(--lime)' : 'var(--red)'}">${sgn(m.pnl)}</td></tr>`).join('');
+    $('botOpen').innerHTML = b.open.length ? 'Open: ' + b.open.map(p => `<b>${esc(p.name)}</b> ${p.side > 0 ? 'long' : 'short'} from ${px(p.entry)}, stop ${px(p.stop)} (${sgn(p.upnl)})`).join(' · ') : 'No open trades';
+    $('botRecent').innerHTML = b.recent.length ? b.recent.map(t => `<tr><td>${esc(t.name)} ${t.side > 0 ? 'long' : 'short'} <span style="color:var(--mute)">${new Date(Number(t.exit_t)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></td><td class="n">${(t.ret * 100).toFixed(2)}%</td><td class="n" style="color:${t.pnl >= 0 ? 'var(--lime)' : 'var(--red)'}">${sgn(t.pnl)}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--mute)">No closed trades yet</td></tr>';
+    $('botRule').textContent = 'Rule: ' + b.rule + '. Fees and slippage (0.055% each way) are included.' + (b.lastError ? ' Last error: ' + b.lastError : '');
+  }
+
   let last = null;
   async function run() {
     const d = await load();
     if (!d) { $('gate').hidden = false; $('dash').hidden = true; $('upd').textContent = ''; return; }
     $('gate').hidden = true; $('dash').hidden = false; last = d; draw(d); // shown first, so the charts can measure their width
+    bot().catch(() => {});
   }
   $('ref').onclick = run;
   addEventListener('resize', () => { if (last) draw(last); });

@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const { hlPost, budget } = require('./budget');
 const { createCommunity, sessionMessage } = require('./community');
 const { createGrowth } = require('./growth');
+const { createBot } = require('./bot');
 const { createStore } = require('./store');
 
 const COPY_LEVERAGE_MAX = 10;          // never copy at more than 10x, whatever the leader uses
@@ -172,6 +173,8 @@ function createSocial(opts) {
   const growth = enabled ? createGrowth({ q, hl, community, log, admins }) : null;
   const store = enabled ? createStore({ q, hl, community, admins, log, refStats: w => growth.refStats(w), onGear: () => growth.bustApes() }) : null;
   if (growth) growth.setStore(store);
+  const bot = enabled && process.env.PAPER_BOT !== '0' ? createBot({ q, hl, log }) : null;
+  if (growth) growth.setBot(bot);
 
   async function init() {
     if (!enabled) return;
@@ -598,6 +601,7 @@ function createSocial(opts) {
     await hl.ready();
     if (copyEnabled) { timer = setInterval(tick, TICK_MS); trailTimer = setInterval(() => trailTick().catch(e => log('trail tick failed', e.message)), TRAIL_MS); }
     growth.start();
+    if (bot) bot.start().catch(e => log('paper bot failed to start', e.message));
     boardTimer = setInterval(() => leaderboard().catch(e => log('board refresh failed', e.message)), 30000);
     statsTimer = setInterval(() => refreshStats().catch(e => log('stats refresh failed', e.message)), 20000);
     setTimeout(() => refreshStats().catch(() => {}), 3000).unref();
@@ -757,7 +761,7 @@ function createSocial(opts) {
     return true;
   }
 
-  return { start, route, tick, trailTick, startTrail, init, query: q, end: () => { clearInterval(timer); clearInterval(trailTimer); clearInterval(boardTimer); clearInterval(statsTimer); growth && growth.stop(); return pool && pool.end(); }, leaderboard, community, growth, store, traderStats, refreshStats, stats30 };
+  return { start, route, tick, trailTick, startTrail, init, query: q, end: () => { clearInterval(timer); clearInterval(trailTimer); clearInterval(boardTimer); clearInterval(statsTimer); growth && growth.stop(); bot && bot.stop(); return pool && pool.end(); }, leaderboard, community, growth, store, traderStats, refreshStats, stats30 };
 }
 
 // ---- Hyperliquid access for the server ------------------------------------------------------------

@@ -79,6 +79,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
   }
   let store = null;
   const setStore = s => { store = s; };
+  let bot = null; const setBot = b => { bot = b; };
   const fills = (user, startTime, kind = 'background') => hl.info({ type: 'userFillsByTime', user, startTime, aggregateByTime: true }, kind);
 
   async function initStaff() {
@@ -508,6 +509,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
       const viewer = await community.sessionWallet(req);
       if (req.method === 'GET') {
         if (p === 'week') reply(await week(url.searchParams.get('wallet')));
+        else if (p === 'bot') { if (!(viewer && adminSet.has(viewer)) && !tokenOk(req)) send(res, 403, { error: 'Admins only' }); else reply([200, bot ? await bot.summary() : { off: true }]); }
         else if (p === 'dashboard') { if (!(viewer && adminSet.has(viewer)) && !tokenOk(req)) send(res, 403, { error: 'Admins only' }); else reply(await dashboard()); }
         else if (p === 'track-stats') { if (!viewer) send(res, 401, { error: 'Sign in first' }); else reply(await trackStats(viewer, url.searchParams.get('days'))); }
         else if (p === 'ref') reply(await refStats(String(url.searchParams.get('wallet') || '').toLowerCase()));
@@ -541,7 +543,7 @@ function createGrowth({ q, hl, community, log = () => {}, prize = process.env.AO
     return true;
   }
 
-  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, track, trackStats, ping, dashboard, online, checkTrades, tradeAlerts, bustApes: () => { apesCache.at = 0; } };
+  return { init, start, stop, route, checkAlerts, claimRef, refStats, week, addAlert, listAlerts, deleteAlert, saveApe, getApe, allApes, setStore, setBot, track, trackStats, ping, dashboard, online, checkTrades, tradeAlerts, bustApes: () => { apesCache.at = 0; } };
 }
 
 module.exports = { RARE_APES, createGrowth, scoreWeek, refEarnings, weekStart, refMessage, RULES, REF_SHARE, APE_STYLES, APE_COLORS, APE_EMOJI };
