@@ -1898,7 +1898,7 @@
       lastMid = px; updateOrder();
       // Account check is the heaviest call (Hyperliquid caps requests per phone), so every ~6s, not every tick.
       // Live P&L still updates every tick from the price.
-      if (user && Date.now() - acctAt > 6000) { acctAt = Date.now(); await loadAccount(); }
+      if (user && Date.now() - acctAt > (trails[coin] && trails[coin].active ? 2500 : 6000)) { acctAt = Date.now(); await loadAccount(); }
     } catch (e) { /* network blip, try again next tick */ }
   }
 
@@ -2019,7 +2019,7 @@
   }
   async function loadTrails(force) {
     if (!user || user === PRACTICE || !session) return;
-    if (!force && Date.now() - trailsAt < 15000) return;
+    if (!force && Date.now() - trailsAt < (Object.values(trails).some(t => t.active) ? 5000 : 15000)) return;
     trailsAt = Date.now();
     try { const j = await api('trails'); trails = Object.fromEntries((j.trails || []).map(t => [t.coin, t])); } catch {}
   }

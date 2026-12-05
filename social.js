@@ -607,7 +607,7 @@ function createSocial(opts) {
   // ---- trailing stops ----
   // The server follows the price and moves the user's stop-loss up behind it (down for shorts). It never moves
   // a stop backwards. It uses the same Hyperliquid trading key as auto-follow, which can trade but never withdraw.
-  const TRAIL_MS = 5000, trailSeen = new Map(); // wallet|coin -> last time we touched Hyperliquid for it
+  const TRAIL_MS = 2000, trailSeen = new Map(); // wallet|coin -> last time we touched Hyperliquid for it
   async function saveKey(wallet, agentKey) {
     const { privateKeyToAccount } = await import('viem/accounts');
     const agentAddress = privateKeyToAccount(agentKey).address.toLowerCase();
@@ -674,7 +674,7 @@ function createSocial(opts) {
         const key = t.wallet + '|' + t.coin, seen = trailSeen.get(key) || 0;
         if (best !== t.best_px) await q(`UPDATE trails SET best_px = $3 WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, best]);
         // touch Hyperliquid when the stop should move (at most every 10 s), or once a minute to check the trade is still open
-        if (!(better && Date.now() - seen > 10000) && Date.now() - seen < 60000) continue;
+        if (!(better && Date.now() - seen > 3000) && Date.now() - seen < 60000) continue;
         if (!budget.take(1, 'trade')) break;
         trailSeen.set(key, Date.now());
         try {

@@ -28,14 +28,14 @@ const { createSocial, makeVault } = require('./social');
   mid = 55000; await q(`UPDATE trails SET updated_at = now()`); await social.trailTick(); // throttled: <10 s since last move
   assert.strictEqual(orders.length, 1, 'throttled');
   // pretend time passed
-  const realNow = Date.now; Date.now = () => realNow() + 11000;
+  const realNow = Date.now; Date.now = () => realNow() + 4000;
   await social.trailTick();
   assert.strictEqual(orders.length, 2); assert.strictEqual(Number(orders[1].orders[0].t.trigger.triggerPx), 53350);
   // price dips: stop must not move back
-  mid = 54000; Date.now = () => realNow() + 22000; await social.trailTick();
+  mid = 54000; Date.now = () => realNow() + 8000; await social.trailTick();
   assert.strictEqual(orders.length, 2, 'never moves backwards');
   // user tightened their own stop above the trail: leave it alone
-  trig = [{ coin: 'BTC', kind: 'sl', px: 54500, oid: 9 }]; mid = 56000; Date.now = () => realNow() + 33000; await social.trailTick();
+  trig = [{ coin: 'BTC', kind: 'sl', px: 54500, oid: 9 }]; mid = 56000; Date.now = () => realNow() + 12000; await social.trailTick();
   assert.strictEqual(orders.length, 2, 'own tighter stop kept'); // 56000*0.97 = 54320 < 54500
   // user deletes every stop: the trail puts its stop back on the next check
   trig = []; Date.now = () => realNow() + 95000; await social.trailTick();
