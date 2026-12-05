@@ -680,9 +680,9 @@ function createSocial(opts) {
         try {
           const pos = await positionOf(t.wallet, t.coin);
           if (!pos || (pos.szi > 0) !== long) { await stopTrail(t.wallet, t.coin, 'trade closed'); continue; }
-          if (!better) continue;
           const m = hl.meta()[t.coin];
           const old = (await hl.triggers(t.wallet, 'trade', [dexOfCoin(t.coin)])).filter(o => o.coin === t.coin && o.kind === 'sl');
+          if (!better && old.length) continue; // nothing to move; but if every stop was removed, put the trailing stop back
           const oldBest = old.length ? (long ? Math.max(...old.map(o => o.px)) : Math.min(...old.map(o => o.px))) : null;
           if (oldBest != null && (long ? oldBest >= target : oldBest <= target)) { // their own stop is already tighter: leave it
             await q(`UPDATE trails SET stop_px = $3, updated_at = now() WHERE wallet = $1 AND coin = $2`, [t.wallet, t.coin, oldBest]); continue; }

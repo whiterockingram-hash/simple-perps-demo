@@ -37,6 +37,10 @@ const { createSocial, makeVault } = require('./social');
   // user tightened their own stop above the trail: leave it alone
   trig = [{ coin: 'BTC', kind: 'sl', px: 54500, oid: 9 }]; mid = 56000; Date.now = () => realNow() + 33000; await social.trailTick();
   assert.strictEqual(orders.length, 2, 'own tighter stop kept'); // 56000*0.97 = 54320 < 54500
+  // user deletes every stop: the trail puts its stop back on the next check
+  trig = []; Date.now = () => realNow() + 50000; await social.trailTick();
+  assert.strictEqual(orders.length, 3, 'stop restored after the user removed all stops');
+  assert.strictEqual(Number(orders[2].orders[0].t.trigger.triggerPx), 54320);
   // trade closed: trail switches off
   pos = null; Date.now = () => realNow() + 100000; await social.trailTick();
   const [t] = await q(`SELECT active, status_reason FROM trails WHERE wallet = $1`, [W]);
