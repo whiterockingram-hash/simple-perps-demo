@@ -2242,6 +2242,26 @@
   // Step 2 sets up one-tap trading (a trading key + the app fee). Hyperliquid only allows step 2 once the
   // wallet has deposited, so a brand-new wallet connects now and finishes step 2 after its first deposit.
   let settingUp = null;
+  // Each phone or laptop has its own one-tap trading key. If Hyperliquid no longer knows this device's key
+  // (another device or wallet replaced it), forget it, ask MetaMask for a fresh one, and retry the action once.
+  const deadKey = e => /does not exist|user or api wallet|not.*registered|must deposit before/i.test(String(e && e.message || e));
+  function healing(client, keyName) {
+    return new Proxy(client, { get(target, prop) {
+      const fn = target[prop];
+      if (typeof fn !== 'function') return fn;
+      return async (...args) => {
+        try { return await fn.apply(target, args); }
+        catch (e) {
+          if (!deadKey(e) || /must deposit/i.test(String(e.message))) throw e;
+          diag('key-heal', { err: String(e.message).slice(0, 120) });
+          localStorage.removeItem(keyName); trader = null; settingUp = null;
+          toast('Your trading key expired on this device. Approve a fresh one in MetaMask');
+          if (!(await setupTrading())) throw e;
+          return trader[prop](...args);
+        }
+      };
+    } });
+  }
   async function setupTrading() {
     await pickBuilder();
     if (trader) return true;
@@ -2253,7 +2273,12 @@
       if (!key) {
         toast('Approve one-tap trading in MetaMask');
         const fresh = generatePrivateKey();
-        await userClient.approveAgent({ agentAddress: privateKeyToAccount(fresh).address, agentName: 'simple' });
+        let dev = localStorage.getItem('sp-dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 6); localStorage.setItem('sp-dev', dev); }
+        try { await userClient.approveAgent({ agentAddress: privateKeyToAccount(fresh).address, agentName: 'simple ' + dev }); }
+        catch (e) { // too many named keys: fall back to the shared name
+          if (e.code === 4001 || /reject|denied|cancel/i.test(String(e.message))) throw e;
+          await userClient.approveAgent({ agentAddress: privateKeyToAccount(fresh).address, agentName: 'simple' });
+        }
         key = fresh; localStorage.setItem(keyName, key);
       }
       // App fee: the user approves it once from their own wallet. If Hyperliquid won't accept it
@@ -2272,7 +2297,7 @@
           feeOn = true; localStorage.removeItem(askKey);
         }
       } catch (e) { feeOn = false; console.log('App fee not active:', e.message); diag('fee-skip', { err: String(e && e.message || e).slice(0, 160) }); }
-      trader = new hl.ExchangeClient({ wallet: privateKeyToAccount(key), transport });
+      trader = healing(new hl.ExchangeClient({ wallet: privateKeyToAccount(key), transport }), keyName);
       window.spClaimRef && spClaimRef(privateKeyToAccount(key)).catch(() => {});
       // One balance for crypto and stocks: lets stock markets use the same funds (asked once per wallet)
       const absKey = `dexAbs:${NET}:${user}`;
